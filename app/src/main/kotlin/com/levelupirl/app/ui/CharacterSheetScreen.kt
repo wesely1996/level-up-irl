@@ -5,13 +5,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,49 +19,54 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.levelupirl.designsystem.DefaultAvatar
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.levelupirl.app.container
+import com.levelupirl.data.repo.PlayerState
+import com.levelupirl.designsystem.AvatarSprites
+import com.levelupirl.designsystem.CoinAmount
 import com.levelupirl.designsystem.LevelUpColors
 import com.levelupirl.designsystem.PanelStyle
+import com.levelupirl.designsystem.PixelBar
 import com.levelupirl.designsystem.PixelButton
 import com.levelupirl.designsystem.PixelPanel
 import com.levelupirl.designsystem.PixelSpriteImage
 import com.levelupirl.designsystem.StatRow
 import com.levelupirl.designsystem.TitleBanner
 import com.levelupirl.domain.stats.Stat
-import com.levelupirl.domain.stats.StatAggregator
 import com.levelupirl.domain.stats.StatScale
-import com.levelupirl.domain.stats.SubStat
+import java.util.Locale
 import kotlin.math.roundToInt
 
-internal fun Stat.color(): Color = when (this) {
-    Stat.STR -> LevelUpColors.Str
-    Stat.DEX -> LevelUpColors.Dex
-    Stat.INT -> LevelUpColors.Int
-    Stat.WIS -> LevelUpColors.Wis
-    Stat.CHA -> LevelUpColors.Cha
-    Stat.EQ -> LevelUpColors.Eq
-}
-
-/**
- * Phase 0 character sheet: avatar + six stats, each expandable into sub-stats.
- * Values are the untested default (average adult) until the assessment exists.
- */
 @Composable
-fun CharacterSheetScreen(onOpenSettings: () -> Unit) {
-    val subValues: Map<SubStat, Double> = emptyMap() // filled by the assessment in phase 2
+fun CharacterSheetScreen(onOpenSettings: () -> Unit, onEditAvatar: () -> Unit) {
+    val player by LocalContext.current.container.repository.player.collectAsStateWithLifecycle(null)
+    val p = player ?: return
     var expanded by rememberSaveable { mutableStateOf<Stat?>(null) }
 
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        TitleBanner("Character Sheet - Level 1", Modifier.fillMaxWidth())
+    ScreenColumn {
+        TitleBanner("Character Sheet - Level ${p.level}", Modifier.fillMaxWidth())
 
         PixelPanel(Modifier.fillMaxWidth(), style = PanelStyle.Wood) {
-            PixelSpriteImage(DefaultAvatar, Modifier.fillMaxWidth().height(180.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PixelSpriteImage(AvatarSprites.build(p.avatar), Modifier.size(width = 110.dp, height = 140.dp))
+                Column(Modifier.padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(p.name, style = MaterialTheme.typography.headlineSmall, color = LevelUpColors.Parchment)
+                    Text("Level ${p.level}", style = MaterialTheme.typography.labelLarge, color = LevelUpColors.Parchment)
+                    PixelBar(p.levelProgress, LevelUpColors.Gold, Modifier.width(140.dp))
+                    Text(
+                        "${(p.levelProgress * 100).roundToInt()}% to level ${p.level + 1}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = LevelUpColors.ParchmentShade,
+                    )
+                    PixelPanel(style = PanelStyle.Parchment) { CoinAmount(p.coins) }
+                }
+            }
         }
+
+        DecayWarnings(p)
 
         PixelPanel(Modifier.fillMaxWidth()) {
             Text(
@@ -74,13 +77,14 @@ fun CharacterSheetScreen(onOpenSettings: () -> Unit) {
             )
             Spacer(Modifier.size(6.dp))
             Stat.entries.forEach { stat ->
-                val value = StatAggregator.aggregate(stat, subValues).roundToInt()
                 StatRow(
                     label = stat.abbreviation,
-                    value = value,
+                    value = p.stat(stat).roundToInt(),
                     color = stat.color(),
                     modifier = Modifier
-                        .clickable { expanded = if (expanded == stat) null else stat }
+                        .clickable(role = Role.Button, onClickLabel = "Show ${stat.displayName} details") {
+                            expanded = if (expanded == stat) null else stat
+                        }
                         .padding(vertical = 4.dp),
                 )
                 if (expanded == stat) {
@@ -88,17 +92,8 @@ fun CharacterSheetScreen(onOpenSettings: () -> Unit) {
                         Text(stat.displayName, style = MaterialTheme.typography.labelLarge, color = LevelUpColors.Ink)
                         stat.subStats.forEach { sub ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    sub.displayName,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = LevelUpColors.InkFaded,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                Text(
-                                    (subValues[sub] ?: StatScale.AVERAGE).roundToInt().toString(),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = LevelUpColors.Ink,
-                                )
+                                InkText(sub.displayName, faded = true, modifier = Modifier.weight(1f))
+                                InkText(String.format(Locale.US, "%.1f", p.subStats[sub] ?: StatScale.AVERAGE))
                             }
                         }
                     }
@@ -106,12 +101,27 @@ fun CharacterSheetScreen(onOpenSettings: () -> Unit) {
             }
         }
 
-        PixelButton(
-            "Start Quick Assessment\n(coming soon)",
-            onClick = {},
-            enabled = false,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        PixelButton("Settings", onClick = onOpenSettings, modifier = Modifier.fillMaxWidth())
+        PixelButton("Start Quick Assessment\n(coming soon)", onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth())
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            PixelButton("Edit character", onClick = onEditAvatar, modifier = Modifier.weight(1f))
+            PixelButton("Settings", onClick = onOpenSettings, modifier = Modifier.weight(1f))
+        }
+        Spacer(Modifier.height(4.dp))
+    }
+}
+
+@Composable
+private fun DecayWarnings(p: PlayerState) {
+    if (p.decayWarnings.isEmpty()) return
+    PixelPanel(Modifier.fillMaxWidth()) {
+        Text("Stat trends", style = MaterialTheme.typography.titleMedium, color = LevelUpColors.Str)
+        p.decayWarnings.forEach { (category, daysLeft) ->
+            val text = if (daysLeft == 0) {
+                "${category.label()} stats (${category.stats()}) are fading −1 a day! Log a ${category.label().lowercase()} activity to stop it."
+            } else {
+                "${category.label()} stats (${category.stats()}) start fading tomorrow. Train today to keep them."
+            }
+            InkText(text, modifier = Modifier.padding(top = 4.dp))
+        }
     }
 }

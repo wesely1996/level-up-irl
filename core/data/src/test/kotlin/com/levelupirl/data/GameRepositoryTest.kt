@@ -1,0 +1,154 @@
+package com.levelupirl.data
+
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.levelupirl.data.backup.BackupManager
+import com.levelupirl.data.db.LevelUpDatabase
+import com.levelupirl.data.repo.GameRepository
+import com.levelupirl.data.repo.TimeProvider
+import com.levelupirl.domain.avatar.AvatarConfig
+import com.levelupirl.domain.economy.Difficulty
+import com.levelupirl.domain.economy.Economy
+import com.levelupirl.domain.stats.Sex
+import com.levelupirl.domain.stats.StatCategory
+import com.levelupirl.domain.stats.SubStat
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+private class FakeTime(var day: Long = 20_000) : TimeProvider {
+    override fun nowMillis(): Long = day * 86_400_000L
+    override fun today(): Long = day
+}
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class GameRepositoryTest {
+    private lateinit var db: LevelUpDatabase
+    private lateinit var repo: GameRepository
+    private val time = FakeTime()
+
+    @Before fun setUp() = runTest {
+        db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LevelUpDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        repo = GameRepository(db, time)
+        repo.createProfile("Ari", 1996, Sex.MALE, AvatarConfig())
+    }
+
+    @After fun tearDown() = db.close()
+
+    private suspend fun player() = repo.player.first()!!
+    private suspend fun sub(s: SubStat) = player().subStats.getValue(s)
+
+    @Test fun newCharacterIsAverage() = runTest {
+        val p = player()
+        assertEquals(1, p.level)
+        assertEquals(0L, p.coins)
+        assertTrue(p.subStats.values.all { it == 100.0 })
+    }
+
+    @Test fun loggingActivityGrantsXpCoinsAndStats() = runTest {
+        repo.logActivity("reading", 30)
+        val p = player()
+        assertEquals(30L, p.totalXp)
+        assertEquals(15L, p.coins)
+        assertEquals(100.9, p.subStats.getValue(SubStat.LANGUAGE), 1e-9)
+    }
+
+    @Test fun diminishingReturnsWithinADay() = runTest {
+        repo.logActivity("reading", 100) // raw 3.0 → effective 2.0 (the daily max)
+        repo.logActivity("reading", 30) // nothing more counts today
+        assertEquals(102.0, sub(SubStat.LANGUAGE), 1e-9)
+        time.day++
+        repo.logActivity("reading", 30) // new day, full rate again
+        assertEquals(102.9, sub(SubStat.LANGUAGE), 1e-9)
+    }
+
+    @Test fun levelUpPaysBonusOnce() = runTest {
+        repo.logActivity("strength_workout", 60) // 60 XP ≥ 50 needed for level 2
+        val p = player()
+        assertEquals(2, p.level)
+        assertEquals(30L + Economy.levelUpCoins(2), p.coins)
+    }
+
+    @Test fun habitStreaksAndUndo() = runTest {
+        val id = repo.addHabit("Drink water", SubStat.SELF_REGULATION, Difficulty.MEDIUM)
+        repo.completeHabit(id)
+        assertNull("second completion on the same day is ignored", repo.completeHabit(id))
+        time.day++
+        repo.completeHabit(id)
+        val habit = repo.habits.first().single()
+        assertEquals(2, habit.streak)
+        val coinsBefore = player().coins
+
+        repo.uncompleteHabit(id)
+        val undone = repo.habits.first().single()
+        assertEquals(1, undone.streak)
+        assertEquals(time.day - 1, undone.lastCompletedDay)
+        assertTrue(player().coins < coinsBefore)
+    }
+
+    @Test fun dailyTickBreaksStreaksAndDecaysAfterGrace() = runTest {
+        val id = repo.addHabit("Push-ups", SubStat.UPPER_BODY, Difficulty.EASY)
+        repo.completeHabit(id)
+        repo.logActivity("reading", 10) // keeps MENTAL active today
+        time.day += 3 // 3 days with no activity at all
+        repo.runDailyTick()
+
+        assertEquals(0, repo.habits.first().single().streak)
+        // PHYSICAL was active on day 0 → decays only on day 3: −1
+        assertEquals(100.3 - 1.0, sub(SubStat.UPPER_BODY), 1e-9)
+        assertEquals(99.0, sub(SubStat.CARDIO), 1e-9)
+        // Running the tick again the same day changes nothing.
+        repo.runDailyTick()
+        assertEquals(99.0, sub(SubStat.CARDIO), 1e-9)
+    }
+
+    @Test fun decayStopsAtNinetyPercentOfBaseline() = runTest {
+        time.day += 60
+        repo.runDailyTick()
+        assertEquals(90.0, sub(SubStat.CARDIO), 1e-9)
+    }
+
+    @Test fun decayWarningAppearsBeforeDecay() = runTest {
+        assertTrue(player().decayWarnings.isEmpty())
+        time.day += 1
+        assertTrue(player().decayWarnings.isEmpty())
+        time.day += 1
+        assertEquals("decays tomorrow", 1, player().decayWarnings[StatCategory.PHYSICAL])
+        time.day += 1
+        assertEquals("decaying now", 0, player().decayWarnings[StatCategory.PHYSICAL])
+    }
+
+    @Test fun redeemingRewardsSpendsCoins() = runTest {
+        val reward = repo.addReward("Chocolate", 10, repeatable = false)
+        assertTrue(repo.redeem(reward) is GameRepository.RedeemResult.NotEnoughCoins)
+        repo.logActivity("reading", 30) // 15 coins
+        assertEquals(GameRepository.RedeemResult.Success, repo.redeem(reward))
+        assertEquals(5L, player().coins)
+        assertTrue("one-time rewards disappear", repo.rewards.first().isEmpty())
+    }
+
+    @Test fun backupRoundTrip() = runTest {
+        repo.logActivity("running", 30)
+        repo.addHabit("Read", SubStat.LANGUAGE, Difficulty.EASY)
+        val backup = BackupManager(db)
+        val json = backup.export(time.nowMillis())
+        val before = player()
+
+        repo.logActivity("running", 30)
+        backup.import(json)
+
+        assertEquals(before, player())
+        assertEquals(1, repo.habits.first().size)
+    }
+}

@@ -1,0 +1,335 @@
+package com.levelupirl.data.repo
+
+import androidx.room.withTransaction
+import com.levelupirl.data.db.AwardEntity
+import com.levelupirl.data.db.CategoryActivityEntity
+import com.levelupirl.data.db.CoinTransactionEntity
+import com.levelupirl.data.db.HabitEntity
+import com.levelupirl.data.db.LevelUpDatabase
+import com.levelupirl.data.db.ProfileEntity
+import com.levelupirl.data.db.RedemptionEntity
+import com.levelupirl.data.db.RewardEntity
+import com.levelupirl.data.db.SubStatEntity
+import com.levelupirl.domain.activity.ActivityCatalog
+import com.levelupirl.domain.avatar.AvatarConfig
+import com.levelupirl.domain.avatar.HairStyle
+import com.levelupirl.domain.economy.Difficulty
+import com.levelupirl.domain.economy.Economy
+import com.levelupirl.domain.habits.StreakRules
+import com.levelupirl.domain.progression.TrainingRules
+import com.levelupirl.domain.progression.XpCurve
+import com.levelupirl.domain.stats.DecayEngine
+import com.levelupirl.domain.stats.Sex
+import com.levelupirl.domain.stats.StatCategory
+import com.levelupirl.domain.stats.StatScale
+import com.levelupirl.domain.stats.SubStat
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlin.math.roundToLong
+
+/**
+ * The single entry point for game actions. Every action runs in one database
+ * transaction, so XP, coins, stats and habit state never get out of sync.
+ */
+class GameRepository(
+    private val db: LevelUpDatabase,
+    private val time: TimeProvider = TimeProvider.System,
+    private val decay: DecayEngine = DecayEngine(),
+) {
+    private val profileDao = db.profileDao()
+    private val statDao = db.statDao()
+    private val habitDao = db.habitDao()
+    private val awardDao = db.awardDao()
+    private val coinDao = db.coinDao()
+    private val rewardDao = db.rewardDao()
+
+    // ---- Observation -------------------------------------------------------
+
+    val hasProfile: Flow<ProfileEntity?> = profileDao.observe()
+
+    val player: Flow<PlayerState?> = combine(
+        profileDao.observe(),
+        statDao.observeSubStats(),
+        statDao.observeCategoryActivity(),
+        coinDao.observeBalance(),
+    ) { profile, subs, categories, coins ->
+        profile ?: return@combine null
+        val today = time.today()
+        val lastActive = categories.associate { it.category to it.lastActiveDay }
+        val warnings = StatCategory.entries.mapNotNull { category ->
+            val inactive = (today - (lastActive[category.name] ?: profile.createdDay)).toInt()
+            val left = decay.daysUntilDecay(inactive)
+            if (left <= 1) category to left else null
+        }.toMap()
+        PlayerState(
+            name = profile.name,
+            avatar = profile.avatar(),
+            level = XpCurve.levelFor(profile.totalXp),
+            levelProgress = XpCurve.progressInLevel(profile.totalXp),
+            totalXp = profile.totalXp,
+            coins = coins,
+            subStats = subs.mapNotNull { e -> SubStat.entries.firstOrNull { it.name == e.subStat }?.let { it to e.value } }.toMap(),
+            decayWarnings = warnings,
+        )
+    }
+
+    val habits: Flow<List<HabitEntity>> = habitDao.observeActive()
+    val rewards: Flow<List<RewardEntity>> = rewardDao.observeActive()
+    val recentRedemptions: Flow<List<RedemptionEntity>> = rewardDao.observeRecentRedemptions(20)
+    val coins: Flow<Long> = coinDao.observeBalance()
+
+    fun todaysAwards(): Flow<List<AwardEntity>> = awardDao.observeForDay(time.today())
+
+    fun today(): Long = time.today()
+
+    // ---- Onboarding --------------------------------------------------------
+
+    suspend fun createProfile(name: String, birthYear: Int, sex: Sex, avatar: AvatarConfig) = db.withTransaction {
+        val today = time.today()
+        profileDao.upsert(
+            ProfileEntity(
+                name = name.trim(),
+                birthYear = birthYear,
+                sex = sex.name,
+                hairStyle = avatar.hairStyle.name,
+                hairColor = avatar.hairColor,
+                skinTone = avatar.skinTone,
+                outfitColor = avatar.outfitColor,
+                pantsColor = avatar.pantsColor,
+                createdDay = today,
+                lastTickDay = today,
+            ),
+        )
+        statDao.upsertSubStats(SubStat.entries.map { SubStatEntity(it.name, StatScale.AVERAGE, StatScale.AVERAGE) })
+        statDao.upsertCategoryActivity(StatCategory.entries.map { CategoryActivityEntity(it.name, today) })
+    }
+
+    suspend fun updateAvatar(avatar: AvatarConfig) = db.withTransaction {
+        val p = profileDao.get() ?: return@withTransaction
+        profileDao.upsert(
+            p.copy(
+                hairStyle = avatar.hairStyle.name,
+                hairColor = avatar.hairColor,
+                skinTone = avatar.skinTone,
+                outfitColor = avatar.outfitColor,
+                pantsColor = avatar.pantsColor,
+            ),
+        )
+    }
+
+    // ---- Activities --------------------------------------------------------
+
+    /** Logs a real-life activity. Returns the award, or null if the activity id is unknown. */
+    suspend fun logActivity(activityId: String, amount: Int): AwardEntity? = db.withTransaction {
+        require(amount > 0) { "amount must be positive" }
+        val activity = ActivityCatalog.find(activityId) ?: return@withTransaction null
+        val raw = activity.gainPerUnit.mapValues { it.value * amount }
+        grant(
+            source = AwardEntity.SOURCE_ACTIVITY,
+            refId = null,
+            label = activity.id,
+            amount = amount,
+            xp = (activity.xpPerUnit * amount).roundToLong(),
+            coins = (activity.coinsPerUnit * amount).roundToLong(),
+            rawGains = raw,
+            reason = "Activity: ${activity.name}",
+        )
+    }
+
+    // ---- Habits ------------------------------------------------------------
+
+    suspend fun addHabit(name: String, subStat: SubStat, difficulty: Difficulty): Long =
+        habitDao.insert(HabitEntity(name = name.trim(), subStat = subStat.name, difficulty = difficulty.name, createdDay = time.today()))
+
+    suspend fun archiveHabit(id: Long) = db.withTransaction {
+        habitDao.get(id)?.let { habitDao.update(it.copy(archived = true)) }
+    }
+
+    /** Checks a habit off for today. Returns null if it was already done today. */
+    suspend fun completeHabit(id: Long): AwardEntity? = db.withTransaction {
+        val habit = habitDao.get(id) ?: return@withTransaction null
+        val today = time.today()
+        if (habit.lastCompletedDay == today) return@withTransaction null
+        val streak = StreakRules.afterCompletion(habit.lastCompletedDay, today, habit.streak)
+        val difficulty = Difficulty.valueOf(habit.difficulty)
+        val subStat = SubStat.valueOf(habit.subStat)
+        habitDao.update(habit.copy(streak = streak, bestStreak = maxOf(habit.bestStreak, streak), lastCompletedDay = today))
+        grant(
+            source = AwardEntity.SOURCE_HABIT,
+            refId = habit.id,
+            label = habit.name,
+            amount = 1,
+            xp = Economy.HABIT_XP,
+            coins = Economy.habitCoins(difficulty, streak),
+            rawGains = mapOf(subStat to Economy.HABIT_STAT_GAIN),
+            reason = "Habit: ${habit.name}",
+            prevStreak = habit.streak,
+            prevLastCompletedDay = habit.lastCompletedDay,
+            prevBestStreak = habit.bestStreak,
+        )
+    }
+
+    fun isDoneToday(habit: HabitEntity): Boolean = habit.lastCompletedDay == time.today()
+
+    /** Unchecks a habit completed today. */
+    suspend fun uncompleteHabit(id: Long) = db.withTransaction {
+        val award = awardDao.find(AwardEntity.SOURCE_HABIT, id, time.today()) ?: return@withTransaction
+        undoAward(award.id)
+    }
+
+    // ---- Undo --------------------------------------------------------------
+
+    /** Reverses an award from today exactly: XP, coins, stat gains and habit state. */
+    suspend fun undoAward(awardId: Long) = db.withTransaction {
+        val award = awardDao.get(awardId) ?: return@withTransaction
+        if (award.day != time.today()) return@withTransaction
+        val profile = profileDao.get() ?: return@withTransaction
+        profileDao.upsert(profile.copy(totalXp = (profile.totalXp - award.xp).coerceAtLeast(0)))
+        coinDao.deleteForAward(award.id)
+        val gains = Gains.decode(award.gains)
+        val subs = statDao.subStats().associateBy { it.subStat }
+        statDao.upsertSubStats(
+            gains.mapNotNull { (sub, gain) -> subs[sub.name]?.let { it.copy(value = (it.value - gain).coerceAtLeast(StatScale.MIN)) } },
+        )
+        if (award.source == AwardEntity.SOURCE_HABIT && award.refId != null) {
+            habitDao.get(award.refId)?.let {
+                habitDao.update(
+                    it.copy(
+                        streak = award.prevStreak ?: 0,
+                        lastCompletedDay = award.prevLastCompletedDay,
+                        bestStreak = award.prevBestStreak ?: it.bestStreak,
+                    ),
+                )
+            }
+        }
+        awardDao.delete(award.id)
+    }
+
+    // ---- Rewards -----------------------------------------------------------
+
+    suspend fun addReward(title: String, price: Long, repeatable: Boolean): Long {
+        require(price > 0)
+        return rewardDao.insert(RewardEntity(title = title.trim(), price = price, repeatable = repeatable))
+    }
+
+    suspend fun archiveReward(id: Long) = db.withTransaction {
+        rewardDao.get(id)?.let { rewardDao.update(it.copy(archived = true)) }
+    }
+
+    sealed interface RedeemResult {
+        data object Success : RedeemResult
+        data class NotEnoughCoins(val missing: Long) : RedeemResult
+        data object NotFound : RedeemResult
+    }
+
+    suspend fun redeem(rewardId: Long): RedeemResult = db.withTransaction {
+        val reward = rewardDao.get(rewardId)?.takeIf { !it.archived } ?: return@withTransaction RedeemResult.NotFound
+        val balance = coinDao.balance()
+        if (balance < reward.price) return@withTransaction RedeemResult.NotEnoughCoins(reward.price - balance)
+        val now = time.nowMillis()
+        coinDao.insert(CoinTransactionEntity(amount = -reward.price, reason = "Reward: ${reward.title}", at = now))
+        rewardDao.insertRedemption(RedemptionEntity(rewardId = reward.id, title = reward.title, price = reward.price, at = now))
+        if (!reward.repeatable) rewardDao.update(reward.copy(archived = true))
+        RedeemResult.Success
+    }
+
+    // ---- Daily tick --------------------------------------------------------
+
+    /**
+     * Applies decay and breaks streaks for every day since the last tick (catching up after the
+     * phone was off). Idempotent: running it twice on the same day does nothing the second time.
+     */
+    suspend fun runDailyTick() = db.withTransaction {
+        val profile = profileDao.get() ?: return@withTransaction
+        val today = time.today()
+        if (profile.lastTickDay >= today) return@withTransaction
+
+        val lastActive = statDao.categoryActivity().associate { it.category to it.lastActiveDay }
+        val subs = statDao.subStats().associateBy { it.subStat }.toMutableMap()
+        val firstDay = maxOf(profile.lastTickDay + 1, today - MAX_CATCH_UP_DAYS)
+        for (day in firstDay..today) {
+            for ((name, entity) in subs) {
+                val sub = SubStat.entries.firstOrNull { it.name == name } ?: continue
+                val category = sub.parent.category
+                val inactive = (day - (lastActive[category.name] ?: profile.createdDay)).toInt()
+                val loss = decay.dailyDecay(entity.value, entity.baseline, inactive)
+                if (loss > 0) subs[name] = entity.copy(value = entity.value - loss)
+            }
+        }
+        statDao.upsertSubStats(subs.values.toList())
+
+        val broken = habitDao.all().filter { it.streak > 0 && StreakRules.isBroken(it.lastCompletedDay, today) }
+        if (broken.isNotEmpty()) habitDao.updateAll(broken.map { it.copy(streak = 0) })
+
+        profileDao.upsert(profile.copy(lastTickDay = today))
+    }
+
+    // ---- Internals ---------------------------------------------------------
+
+    private suspend fun grant(
+        source: String,
+        refId: Long?,
+        label: String,
+        amount: Int,
+        xp: Long,
+        coins: Long,
+        rawGains: Map<SubStat, Double>,
+        reason: String,
+        prevStreak: Int? = null,
+        prevLastCompletedDay: Long? = null,
+        prevBestStreak: Int? = null,
+    ): AwardEntity {
+        val today = time.today()
+        val now = time.nowMillis()
+        val profile = checkNotNull(profileDao.get()) { "No profile" }
+
+        // Diminishing returns: how much raw training each sub-stat already got today.
+        val rawToday = mutableMapOf<SubStat, Double>()
+        awardDao.forDay(today).forEach { a ->
+            Gains.decode(a.rawGains).forEach { (sub, v) -> rawToday.merge(sub, v, Double::plus) }
+        }
+        val effective = rawGains.mapValues { (sub, raw) -> TrainingRules.effectiveGain(raw, rawToday[sub] ?: 0.0) }
+
+        val subs = statDao.subStats().associateBy { it.subStat }
+        statDao.upsertSubStats(
+            effective.map { (sub, gain) ->
+                val current = subs[sub.name] ?: SubStatEntity(sub.name, StatScale.AVERAGE, StatScale.AVERAGE)
+                current.copy(value = current.value + gain)
+            },
+        )
+        statDao.upsertCategoryActivity(
+            rawGains.keys.map { it.parent.category }.distinct().map { CategoryActivityEntity(it.name, today) },
+        )
+
+        val award = AwardEntity(
+            source = source, refId = refId, label = label, amount = amount, day = today, at = now,
+            xp = xp, coins = coins, gains = Gains.encode(effective), rawGains = Gains.encode(rawGains),
+            prevStreak = prevStreak, prevLastCompletedDay = prevLastCompletedDay, prevBestStreak = prevBestStreak,
+        )
+        val awardId = awardDao.insert(award)
+        if (coins != 0L) coinDao.insert(CoinTransactionEntity(amount = coins, reason = reason, at = now, awardId = awardId))
+
+        // XP and level-up bonus (paid once per level, never revoked).
+        val newXp = profile.totalXp + xp
+        val newLevel = XpCurve.levelFor(newXp)
+        var highestRewarded = profile.highestLevelRewarded
+        while (highestRewarded < newLevel) {
+            highestRewarded++
+            coinDao.insert(CoinTransactionEntity(amount = Economy.levelUpCoins(highestRewarded), reason = "Level $highestRewarded reached", at = now))
+        }
+        profileDao.upsert(profile.copy(totalXp = newXp, highestLevelRewarded = highestRewarded))
+        return award.copy(id = awardId)
+    }
+
+    private companion object {
+        const val MAX_CATCH_UP_DAYS = 365L
+    }
+}
+
+internal fun ProfileEntity.avatar() = AvatarConfig(
+    hairStyle = HairStyle.entries.firstOrNull { it.name == hairStyle } ?: HairStyle.SHORT,
+    hairColor = hairColor,
+    skinTone = skinTone,
+    outfitColor = outfitColor,
+    pantsColor = pantsColor,
+)

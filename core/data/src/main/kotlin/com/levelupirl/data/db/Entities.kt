@@ -1,0 +1,131 @@
+package com.levelupirl.data.db
+
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.PrimaryKey
+import kotlinx.serialization.Serializable
+
+/** The player. There is exactly one row, with [id] = [ProfileEntity.ID]. */
+@Serializable
+@Entity(tableName = "profile")
+data class ProfileEntity(
+    @PrimaryKey val id: Int = ID,
+    val name: String,
+    val birthYear: Int,
+    val sex: String,
+    val hairStyle: String,
+    val hairColor: Int,
+    val skinTone: Int,
+    val outfitColor: Int,
+    val pantsColor: Int,
+    val totalXp: Long = 0,
+    /** Highest level whose coin bonus was paid, so the bonus can't be farmed. */
+    val highestLevelRewarded: Int = 1,
+    /** Hidden stat; never shown in the UI. */
+    val willpower: Double = 100.0,
+    val createdDay: Long,
+    /** Last epoch day processed by the daily tick (decay, streaks). */
+    val lastTickDay: Long,
+) {
+    companion object {
+        const val ID = 1
+    }
+}
+
+/** Current value of one sub-stat. [baseline] is the last assessed value (100 until assessed). */
+@Serializable
+@Entity(tableName = "sub_stat")
+data class SubStatEntity(
+    @PrimaryKey val subStat: String,
+    val value: Double,
+    val baseline: Double,
+)
+
+/** Last day the player trained anything in a stat category. Drives decay. */
+@Serializable
+@Entity(tableName = "category_activity")
+data class CategoryActivityEntity(
+    @PrimaryKey val category: String,
+    val lastActiveDay: Long,
+)
+
+@Serializable
+@Entity(tableName = "habit")
+data class HabitEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val subStat: String,
+    val difficulty: String,
+    val streak: Int = 0,
+    val bestStreak: Int = 0,
+    val lastCompletedDay: Long? = null,
+    val archived: Boolean = false,
+    val createdDay: Long,
+)
+
+/**
+ * Everything one action (habit check, activity log) awarded, so it can be undone exactly.
+ * [gains] is the effective sub-stat gain, encoded as "SUB_STAT=amount;…".
+ */
+@Serializable
+@Entity(
+    tableName = "award",
+    indices = [Index("day"), Index(value = ["source", "refId", "day"])],
+)
+data class AwardEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val source: String,
+    /** Habit id for habit awards; null for activity logs. */
+    val refId: Long?,
+    /** Activity id for activity logs; habit name for habit awards (display only). */
+    val label: String,
+    val amount: Int,
+    val day: Long,
+    val at: Long,
+    val xp: Long,
+    val coins: Long,
+    val gains: String,
+    /** Raw (pre-diminishing) training points per sub-stat, for the daily diminishing-returns budget. */
+    val rawGains: String,
+    /** Habit state before this completion, restored on undo. */
+    val prevStreak: Int? = null,
+    val prevLastCompletedDay: Long? = null,
+    val prevBestStreak: Int? = null,
+) {
+    companion object {
+        const val SOURCE_HABIT = "habit"
+        const val SOURCE_ACTIVITY = "activity"
+    }
+}
+
+/** Coin ledger. The balance is always the sum of this table. */
+@Serializable
+@Entity(tableName = "coin_transaction", indices = [Index("awardId")])
+data class CoinTransactionEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val amount: Long,
+    val reason: String,
+    val at: Long,
+    val awardId: Long? = null,
+)
+
+/** A real-life reward the player defined, e.g. "1 h gaming" for 200 coins. */
+@Serializable
+@Entity(tableName = "reward")
+data class RewardEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val title: String,
+    val price: Long,
+    val repeatable: Boolean = true,
+    val archived: Boolean = false,
+)
+
+@Serializable
+@Entity(tableName = "redemption", indices = [Index("rewardId")])
+data class RedemptionEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val rewardId: Long,
+    val title: String,
+    val price: Long,
+    val at: Long,
+)

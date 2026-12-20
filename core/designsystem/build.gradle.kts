@@ -22,6 +22,7 @@ android {
 }
 
 dependencies {
+    api(project(":core:domain"))
     api(platform(libs.compose.bom))
     api(libs.compose.ui)
     api(libs.compose.ui.graphics)
@@ -29,4 +30,6 @@ dependencies {
     api(libs.compose.material3)
     implementation(libs.compose.ui.tooling.preview)
     debugImplementation(libs.compose.ui.tooling)
+
+    testImplementation(libs.junit)
 }

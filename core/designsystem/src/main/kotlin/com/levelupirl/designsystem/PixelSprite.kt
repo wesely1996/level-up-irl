@@ -34,39 +34,3 @@ fun PixelSpriteImage(sprite: PixelSprite, modifier: Modifier = Modifier) {
     }
 }
 
-/** Default adventurer avatar (original art), 16×20. h=hair s=skin e=eyes j=jacket t=shirt p=pants b=boots o=outline */
-val DefaultAvatar = PixelSprite(
-    rows = listOf(
-        "....oooooooo....",
-        "...ohhhhhhhho...",
-        "..ohhhhhhhhhho..",
-        "..ohhsssssshho..",
-        "..ohsssssssssho.",
-        "..osseesseessso.",
-        "..osssssssssso..",
-        "...osssmmsssso..",
-        "....ossssssoo...",
-        "...ojjjttttjjo..",
-        "..ojjjjttttjjjo.",
-        "..ojsjjttttjjso.",
-        "..osojjttttjjoso",
-        "...o.ojjjjjjo.o.",
-        ".....oppppppo...",
-        ".....opppoppo...",
-        ".....opppoppo...",
-        ".....opppoppo...",
-        "....obbbo.obbbo.",
-        "....ooooo.ooooo.",
-    ),
-    palette = mapOf(
-        'o' to Color(0xFF241509),
-        'h' to Color(0xFF6B3E1F),
-        's' to Color(0xFFF0C29A),
-        'e' to Color(0xFF241509),
-        'm' to Color(0xFFC77D63),
-        'j' to Color(0xFF5E7A3A),
-        't' to Color(0xFFE8DCC0),
-        'p' to Color(0xFF3B4A6B),
-        'b' to Color(0xFF4A2E1A),
-    ),
-)

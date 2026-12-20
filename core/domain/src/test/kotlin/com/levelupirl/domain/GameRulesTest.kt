@@ -61,8 +61,12 @@ class DecayEngineTest {
         assertEquals(21.0, engine.decayFor(120.0, 110.0, 100), 1e-9) // floor 99
 
     @Test fun warningCountdown() {
-        assertEquals(2, engine.daysUntilDecay(0))
+        assertEquals(3, engine.daysUntilDecay(0))
+        assertEquals(1, engine.daysUntilDecay(2))
         assertEquals(0, engine.daysUntilDecay(3))
+        // Consistent with dailyDecay: the countdown hits 0 exactly when decay starts.
+        assertEquals(0.0, engine.dailyDecay(120.0, 100.0, 2), 1e-9)
+        assertEquals(1.0, engine.dailyDecay(120.0, 100.0, 3), 1e-9)
     }
 }
 
