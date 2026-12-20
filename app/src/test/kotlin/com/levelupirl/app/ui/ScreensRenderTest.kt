@@ -55,7 +55,7 @@ class ScreensRenderTest {
     private fun seed() = runBlocking {
         val repo = app.container.repository
         repo.createProfile("Nikola", 1996, Sex.MALE, AvatarConfig(HairStyle.SHORT, 0, 1, 0, 0))
-        val water = repo.addHabit("Drink 2 L of water", SubStat.SELF_REGULATION, Difficulty.EASY)
+        val water = repo.addHabit("Drink 2 L of water", SubStat.CARDIO, Difficulty.EASY)
         repo.addHabit("50 push-ups", SubStat.UPPER_BODY, Difficulty.HARD)
         repo.addHabit("Read 30 minutes", SubStat.LANGUAGE, Difficulty.MEDIUM)
         repo.completeHabit(water)
@@ -149,14 +149,6 @@ class ScreensRenderTest {
         compose.onNodeWithText("I'm ready, start").performClick()
         waitForText("Question 1 / 10")
         snapshot("10-quiz")
-    }
-
-    @Test fun emotionFaces() {
-        seed()
-        render("11-emotions") { TestScreen("emotion_faces", onDone = {}, onNextTest = {}) }
-        compose.onNodeWithText("I'm ready, start").performClick()
-        waitForText("How does this person feel?")
-        snapshot("11-emotions")
     }
 
     @Test fun completingASelfReportTestSavesTheScore() {

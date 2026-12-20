@@ -32,7 +32,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.levelupirl.app.ui.InkText
-import com.levelupirl.designsystem.EmotionFaces
 import com.levelupirl.designsystem.LevelUpColors
 import com.levelupirl.designsystem.PanelStyle
 import com.levelupirl.designsystem.PixelBar
@@ -192,7 +191,6 @@ internal fun MultipleChoiceRunner(test: AssessmentTest, onFinish: (Double) -> Un
 
     PixelPanel(Modifier.fillMaxWidth()) {
         Text("Question ${index + 1} / ${questions.size}", style = MaterialTheme.typography.labelLarge, color = LevelUpColors.InkFaded)
-        q.face?.let { PixelSpriteImage(EmotionFaces.build(it), Modifier.fillMaxWidth().height(140.dp).padding(vertical = 8.dp)) }
         Text(q.prompt, style = MaterialTheme.typography.bodyLarge, color = LevelUpColors.Ink, modifier = Modifier.padding(top = 6.dp))
     }
     q.options.forEachIndexed { i, option ->

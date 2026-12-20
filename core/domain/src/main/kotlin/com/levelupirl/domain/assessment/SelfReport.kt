@@ -18,11 +18,4 @@ internal object SelfReport {
         Statement("I feel anxious when I'm the center of attention.", reverse = true),
     )
 
-    val awareness = listOf(
-        Statement("I can usually name the emotion I'm feeling."),
-        Statement("I notice how my mood affects my decisions."),
-        Statement("My feelings often take me by surprise.", reverse = true),
-        Statement("I know my strengths and weaknesses well."),
-        Statement("I rarely think about why I react the way I do.", reverse = true),
-    )
 }

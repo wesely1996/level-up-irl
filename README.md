@@ -1,7 +1,7 @@
 # Level Up IRL
 
 A cozy, offline-first pixel-art Android app that turns real-life self-improvement into an RPG.
-Your avatar's stats (STR, DEX, INT, WIS, CHA, EQ, each with detailed sub-stats) come from real assessments.
+Your avatar's stats (STR, DEX, INT, WIS, CHA, each with detailed sub-stats) come from real assessments.
 100 is the average adult and there is no cap. They grow when you train and fade when you don't. Complete habits and quests to earn
 coins, then spend them on real-life treats you define or on cosmetics for your character and book-nook room.
 

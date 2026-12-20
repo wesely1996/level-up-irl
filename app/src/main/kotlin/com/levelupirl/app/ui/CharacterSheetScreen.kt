@@ -105,7 +105,7 @@ fun CharacterSheetScreen(onOpenSettings: () -> Unit, onEditAvatar: () -> Unit, o
         }
 
         PixelButton(
-            if (tested.isEmpty()) "Start Quick Assessment\n(push-ups, quizzes, IQ & EQ)" else "Assessment & retests (${tested.size}/${TestBattery.all.size})",
+            if (tested.isEmpty()) "Start Quick Assessment\n(push-ups, quizzes, puzzles)" else "Assessment & retests (${tested.size}/${TestBattery.all.size})",
             onClick = onOpenAssessment,
             modifier = Modifier.fillMaxWidth(),
         )

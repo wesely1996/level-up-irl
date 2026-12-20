@@ -96,23 +96,6 @@ object TestBattery {
         ),
         likert("expression_self", "Expression check-in", SubStat.EXPRESSION),
         likert("social_self", "Social confidence check-in", SubStat.SOCIAL_CONFIDENCE),
-        // ---- EQ
-        likert("awareness_self", "Self-awareness check-in", SubStat.SELF_AWARENESS),
-        AssessmentTest(
-            "empathy_scenarios", "Empathy scenarios", SubStat.EMPATHY, TestKind.MULTIPLE_CHOICE,
-            "Pick the most helpful response in each situation. There are no trick questions.",
-            maxRaw = 12.0, norm = single(8.0, 2.0),
-        ),
-        AssessmentTest(
-            "emotion_faces", "Reading faces", SubStat.EMOTION_RECOGNITION, TestKind.MULTIPLE_CHOICE,
-            "Which emotion does each face show?",
-            maxRaw = PUZZLE_QUESTIONS.toDouble(), norm = single(6.0, 1.3),
-        ),
-        AssessmentTest(
-            "regulation_scenarios", "Staying calm scenarios", SubStat.SELF_REGULATION, TestKind.MULTIPLE_CHOICE,
-            "Pick the response that handles each situation best.",
-            maxRaw = 12.0, norm = single(8.0, 2.0),
-        ),
     )
 
     private fun quiz(id: String, name: String, subStat: SubStat) = AssessmentTest(

@@ -2,16 +2,11 @@ package com.levelupirl.domain.assessment
 
 import kotlin.random.Random
 
-enum class Emotion(val label: String) {
-    HAPPY("Happy"), SAD("Sad"), ANGRY("Angry"), SURPRISED("Surprised"), AFRAID("Afraid"), DISGUSTED("Disgusted"),
-}
-
-/** A multiple-choice item. [points] has one entry per option. [face] is shown for emotion items. */
+/** A multiple-choice item. [points] has one entry per option. */
 data class Question(
     val prompt: String,
     val options: List<String>,
     val points: List<Int>,
-    val face: Emotion? = null,
 ) {
     init {
         require(options.size == points.size && options.size >= 2)
@@ -35,16 +30,12 @@ object QuestionSource {
         "sequences" -> List(TestBattery.PUZZLE_QUESTIONS) { i -> Generators.sequence(random, i) }
         "logic_puzzles" -> List(TestBattery.PUZZLE_QUESTIONS) { i -> Generators.ordering(random, i) }
         "word_problems" -> List(TestBattery.PUZZLE_QUESTIONS) { i -> Generators.wordProblem(random, i) }
-        "emotion_faces" -> emotionFaces(random)
-        "empathy_scenarios" -> Scenarios.empathy.map { it.shuffled(random) }
-        "regulation_scenarios" -> Scenarios.regulation.map { it.shuffled(random) }
         else -> error("$testId is not a multiple-choice test")
     }
 
     fun statements(testId: String): List<Statement> = when (testId) {
         "expression_self" -> SelfReport.expression
         "social_self" -> SelfReport.social
-        "awareness_self" -> SelfReport.awareness
         else -> error("$testId is not a self-report test")
     }
 
@@ -59,15 +50,6 @@ object QuestionSource {
 
     private fun quiz(bank: List<Question>, random: Random): List<Question> =
         bank.shuffled(random).take(TestBattery.QUIZ_QUESTIONS).map { it.shuffled(random) }
-
-    private fun emotionFaces(random: Random): List<Question> {
-        val faces = (Emotion.entries + Emotion.entries.shuffled(random).take(TestBattery.PUZZLE_QUESTIONS - Emotion.entries.size))
-            .shuffled(random)
-        return faces.map { emotion ->
-            val options = (listOf(emotion) + (Emotion.entries - emotion).shuffled(random).take(3)).shuffled(random)
-            Question("How does this person feel?", options.map { it.label }, options.map { if (it == emotion) 1 else 0 }, face = emotion)
-        }
-    }
 }
 
 /** Shuffles options while keeping their points attached. */

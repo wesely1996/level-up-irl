@@ -81,7 +81,7 @@ class GameRepositoryTest {
     }
 
     @Test fun habitStreaksAndUndo() = runTest {
-        val id = repo.addHabit("Drink water", SubStat.SELF_REGULATION, Difficulty.MEDIUM)
+        val id = repo.addHabit("Drink water", SubStat.CARDIO, Difficulty.MEDIUM)
         repo.completeHabit(id)
         assertNull("second completion on the same day is ignored", repo.completeHabit(id))
         time.day++
@@ -200,5 +200,25 @@ class AssessmentRepositoryTest {
     @Test fun quittingMidTestLowersWillpower() = runTest {
         repo.recordTestAbandoned("plank_hold")
         assertEquals(98.0, repo.willpower(), 1e-9)
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class RemovedStatTest {
+    @Test fun habitWithRemovedSubStatStillPaysCoinsAndXp() = runTest {
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LevelUpDatabase::class.java)
+            .allowMainThreadQueries().build()
+        val repo = GameRepository(db, FakeTime())
+        repo.createProfile("Ari", 1996, Sex.MALE, AvatarConfig())
+        // Simulates a habit saved before the EQ stat was removed.
+        val id = db.habitDao().insert(
+            com.levelupirl.data.db.HabitEntity(name = "Meditate", subStat = "SELF_REGULATION", difficulty = "EASY", createdDay = 20_000),
+        )
+        val award = repo.completeHabit(id)!!
+        assertEquals(5L, award.coins)
+        assertEquals(10L, award.xp)
+        assertEquals("", award.gains)
+        db.close()
     }
 }

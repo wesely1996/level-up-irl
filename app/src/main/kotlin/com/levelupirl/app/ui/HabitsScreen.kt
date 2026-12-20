@@ -35,6 +35,7 @@ import com.levelupirl.domain.economy.Difficulty
 import com.levelupirl.domain.economy.Economy
 import com.levelupirl.domain.stats.Stat
 import com.levelupirl.domain.stats.SubStat
+import com.levelupirl.domain.stats.subStatOrNull
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -53,7 +54,7 @@ fun HabitsScreen() {
             }
             habits.forEach { habit ->
                 val done = repo.isDoneToday(habit)
-                val subStat = SubStat.valueOf(habit.subStat)
+                val subStat = subStatOrNull(habit.subStat)
                 val difficulty = Difficulty.valueOf(habit.difficulty)
                 Row(
                     Modifier
@@ -74,7 +75,7 @@ fun HabitsScreen() {
                     Column(Modifier.weight(1f).padding(start = 10.dp)) {
                         Text(habit.name, style = MaterialTheme.typography.bodyLarge, color = LevelUpColors.Ink)
                         InkText(
-                            "+${subStat.parent.abbreviation} ${subStat.displayName} · streak ${habit.streak}" +
+                            (subStat?.let { "+${it.parent.abbreviation} ${it.displayName} · " } ?: "") + "streak ${habit.streak}" +
                                 if (habit.bestStreak > habit.streak) " (best ${habit.bestStreak})" else "",
                             faded = true,
                         )

@@ -30,6 +30,7 @@ import com.levelupirl.domain.stats.Sex
 import com.levelupirl.domain.stats.StatCategory
 import com.levelupirl.domain.stats.StatScale
 import com.levelupirl.domain.stats.SubStat
+import com.levelupirl.domain.stats.subStatOrNull
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -161,7 +162,7 @@ class GameRepository(
         if (habit.lastCompletedDay == today) return@withTransaction null
         val streak = StreakRules.afterCompletion(habit.lastCompletedDay, today, habit.streak)
         val difficulty = Difficulty.valueOf(habit.difficulty)
-        val subStat = SubStat.valueOf(habit.subStat)
+        val subStat = subStatOrNull(habit.subStat) // null if its stat was removed from the game
         habitDao.update(habit.copy(streak = streak, bestStreak = maxOf(habit.bestStreak, streak), lastCompletedDay = today))
         grant(
             source = AwardEntity.SOURCE_HABIT,
@@ -170,7 +171,7 @@ class GameRepository(
             amount = 1,
             xp = Economy.HABIT_XP,
             coins = Economy.habitCoins(difficulty, streak),
-            rawGains = mapOf(subStat to Economy.HABIT_STAT_GAIN),
+            rawGains = subStat?.let { mapOf(it to Economy.HABIT_STAT_GAIN) } ?: emptyMap(),
             reason = "Habit: ${habit.name}",
             prevStreak = habit.streak,
             prevLastCompletedDay = habit.lastCompletedDay,

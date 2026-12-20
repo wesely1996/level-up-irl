@@ -4,7 +4,7 @@ package com.levelupirl.domain.stats
 enum class StatCategory { PHYSICAL, MENTAL, CREATIVE_SOCIAL }
 
 /**
- * The six visible core stats. Each one breaks down into [SubStat]s that the
+ * The five visible core stats (EQ is a possible later feature). Each one breaks down into [SubStat]s that the
  * character sheet can expand for a detailed view.
  */
 enum class Stat(val abbreviation: String, val displayName: String, val category: StatCategory) {
@@ -13,7 +13,6 @@ enum class Stat(val abbreviation: String, val displayName: String, val category:
     INT("INT", "Intelligence", StatCategory.MENTAL),
     WIS("WIS", "Wisdom", StatCategory.MENTAL),
     CHA("CHA", "Charisma & Creativity", StatCategory.CREATIVE_SOCIAL),
-    EQ("EQ", "Emotional Intelligence", StatCategory.CREATIVE_SOCIAL),
     ;
 
     val subStats: List<SubStat> get() = SubStat.entries.filter { it.parent == this }
@@ -54,12 +53,10 @@ enum class SubStat(val parent: Stat, val displayName: String, val weight: Double
     EXPRESSION(Stat.CHA, "Expression"),
     SOCIAL_CONFIDENCE(Stat.CHA, "Social confidence"),
 
-    // EQ
-    SELF_AWARENESS(Stat.EQ, "Self-awareness"),
-    EMPATHY(Stat.EQ, "Empathy"),
-    EMOTION_RECOGNITION(Stat.EQ, "Emotion recognition"),
-    SELF_REGULATION(Stat.EQ, "Self-regulation"),
 }
+
+/** Looks up a persisted sub-stat name; null for names no longer in the game (e.g. the removed EQ stat). */
+fun subStatOrNull(name: String): SubStat? = SubStat.entries.firstOrNull { it.name == name }
 
 /** Combines sub-stat values into their parent core stat value. */
 object StatAggregator {

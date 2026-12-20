@@ -1,7 +1,7 @@
 # Level Up IRL — Development Plan
 
 > An offline-first, lightweight Android app that turns real-life self-improvement
-> (exercise, learning, creativity, emotional growth) into a cozy pixel-art RPG.
+> (exercise, learning, creativity) into a cozy pixel-art RPG.
 > Your avatar's stats mirror *you*: they grow when you train and fade when you don't.
 
 ---
@@ -27,7 +27,7 @@ inspiration from their mechanics only. All art, names and content are original.
 
 ### 2.1 Stats
 
-Six visible core stats (taken from the mockup) plus one **hidden** stat. Each core stat breaks
+Five visible core stats (from the mockup, without EQ, which is a possible later feature, see §10) plus one **hidden** stat. Each core stat breaks
 down into **sub-stats**: tapping a stat on the character sheet expands its breakdown. A core stat is the
 weighted mean of its sub-stats (implemented: `core/domain/.../stats/Stat.kt`).
 
@@ -38,7 +38,6 @@ weighted mean of its sub-stats (implemented: `core/domain/.../stats/Stat.kt`).
 | **INT** Intelligence | Knowledge & learning | Reading, courses, studying | Multi-subject quizzes (science, history, geography, language, math) |
 | **WIS** Wisdom | Reasoning, logic, problem solving | Puzzles, chess, coding, riddles | Pattern/matrix puzzles, sequences, working-memory (digit span) |
 | **CHA** Charisma & Creativity | Creativity, expression, social confidence | Drawing, music, writing, socializing | Divergent-thinking prompts (alternate uses), self-report questionnaire |
-| **EQ** Emotional Intelligence | Self-awareness, empathy, regulation | Journaling, meditation, mindful practice | Emotion recognition (pixel faces), situational-judgment scenarios |
 | **WIL** Willpower *(hidden)* | Patience & follow-through | Pushing past prescribed targets, finishing tests | Derived from behavior (see 2.3a) |
 
 **Sub-stats:**
@@ -50,7 +49,6 @@ weighted mean of its sub-stats (implemented: `core/domain/.../stats/Stat.kt`).
 | INT | Science · History · Geography · Language & literature · Mathematics |
 | WIS | Logic · Pattern recognition · Working memory · Problem solving |
 | CHA | Creativity · Expression · Social confidence |
-| EQ | Self-awareness · Empathy · Emotion recognition · Self-regulation |
 
 Each assessment test and each activity feeds one or more **sub-stats**. Core stats are never stored, only computed.
 
@@ -70,7 +68,7 @@ z    = (raw_result − population_mean) / population_sd
 - Floor is 1.
 - Each stat is a mix of **assessed baseline** and **trained progress**:
   `current = baseline + trainedBonus − decay`. A retest re-anchors the baseline.
-- Disclaimer in-app: these are game approximations and not clinical IQ/EQ or medical fitness measures.
+- Disclaimer in-app: these are game approximations and not clinical IQ or medical fitness measures.
 
 ### 2.3 Assessment ("Quick Start Check")
 
@@ -112,7 +110,7 @@ every task aims to maximize improvement (progressive overload):
 
 ### 2.5 Degradation ("use it or lose it")
 
-- Each stat has a **category** (Physical: STR/DEX, Mental: INT/WIS, Creative/Social: CHA/EQ).
+- Each stat has a **category** (Physical: STR/DEX, Mental: INT/WIS, Creative/Social: CHA).
 - Grace period: **2 days** with no activity in the stat's category.
 - After that: `−1` per day (scaled by how far the stat is above baseline), applied once per day by a
   `WorkManager` job (`DailyTickWorker`). The job also runs on app open to catch up, because it must work offline and survive reboots.
@@ -196,7 +194,7 @@ The curated lessons are **not bundled in the APK**, to keep it light:
 | **Quick Log** | 2×1 | Tap → choose a habit/activity → logged without opening the app |
 | **Today's Quests** | 4×2 | Checklist of today's habits/quests, check them off from the home screen |
 | **Character Card** | 2×2 | Avatar + level + XP bar + coin count |
-| **Stat Watch** | 4×1 | Six mini stat bars, decay warning highlight |
+| **Stat Watch** | 4×1 | Five mini stat bars, decay warning highlight |
 
 The widgets read from the same Room database through a repository, and they refresh on data change and on the daily tick.
 
@@ -313,7 +311,7 @@ Each phase ends with a releasable APK built by CI on merge to `main`.
 - [x] Onboarding: name, birth year, sex (for norms), character creator (4 hair styles, hair/skin/outfit/trouser palettes)
 - [x] Character sheet: avatar, level + XP bar, coins, stats with expandable sub-stats, decay warning card
 - [x] Habits: create (stat/sub-stat + difficulty), check off / undo for today, streaks with coin multiplier, archive
-- [x] Activity log: 30 built-in activities across all 24 sub-stats, amount entry with reward preview, undo for today
+- [x] Activity log: 27 built-in activities across all 20 sub-stats, amount entry with reward preview, undo for today
 - [x] Training gains with daily diminishing returns per sub-stat
 - [x] XP/level engine, level-up coin bonus (paid once per level), auditable coin ledger
 - [x] Daily tick (WorkManager + on app open): decay with catch-up after days offline, streak breaking; idempotent
@@ -323,13 +321,12 @@ Each phase ends with a releasable APK built by CI on merge to `main`.
 - [ ] Moved to phase 3, together with notifications: notification settings (per-category on/off, pause)
 
 ### Phase 2: Assessment ✅
-- [x] Battery of 24 tests, exactly one per sub-stat, so any single sub-stat can be retested
+- [x] Battery of 20 tests, exactly one per sub-stat, so any single sub-stat can be retested
 - [x] Resumable: progress saved per test, free breaks between tests; quitting mid-test (with confirmation) → PatienceEvent and −2 hidden willpower
 - [x] Physical (8): push-ups, squats 60 s, plank, wall sit, line hops 30 s, jumping jacks 60 s, reaction time (in-app), one-leg balance with eyes closed; guided timers and stopwatch with beeps
 - [x] Quizzes (5 subjects × 20 questions, 10 per run, shuffled)
 - [x] Procedural number patterns, ordering logic and word problems (verified by tests across 200 seeds); digit-span memory test
-- [x] Creativity (alternate uses, 2 min); self-report check-ins for expression, social confidence and self-awareness (reverse-coded items)
-- [x] EQ: pixel-face emotion recognition, empathy and self-regulation situational-judgment scenarios
+- [x] Creativity (alternate uses, 2 min); self-report check-ins for expression and social confidence (reverse-coded items)
 - [x] Norm tables v1 (age- and sex-adjusted for physical tests) → 100-scale; a result re-anchors the sub-stat value and its decay baseline
 - [x] Retest cooldowns: 7 days for physical tests, 3 for mental ones
 - [x] Database v2 with a tested automatic migration from v1; backup format v2 includes results
@@ -436,3 +433,18 @@ The same key becomes the **upload key** for Play App Signing in 2027.
 | 5 | Public builds | **Only releases are public**, published when the version changes. There is an in-app "Check for updates" button. |
 | 6 | Distribution | GitHub releases now, **Play Store in 2027**. |
 | 7 | Lessons | **Downloaded on demand**, removed after 7 days unviewed (configurable), with an option to download all and keep them forever. |
+
+---
+
+## 10. Possible later features
+
+### EQ (Emotional Intelligence) stat
+Removed from the first release to keep scope down. A full implementation existed in commit `81bd978`
+(Phase 2) and can be restored from git history:
+- Sub-stats: Self-awareness · Empathy · Emotion recognition · Self-regulation
+- Tests: self-awareness check-in (self-report), empathy and staying-calm situational-judgment scenarios,
+  pixel-face emotion recognition
+- Activities: journaling (self-awareness), meditation (self-regulation), emotion-reading exercises, volunteering (empathy)
+- Data: removed sub-stat names are ignored when loading, and habits that trained them keep paying coins and XP
+  (`subStatOrNull`), so the stat can return without a migration problem.
+
