@@ -1,0 +1,12 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Pixel-art open book with a gold star (original art). Grid unit = 1. -->
+    <path android:fillColor="#FF2E1B10" android:pathData="M5,8h14v1h1v8h-6v1h-4v-1h-6v-8h1z" />
+    <path android:fillColor="#FFF3E3C3" android:pathData="M6,9h5v7h-5z M13,9h5v7h-5z" />
+    <path android:fillColor="#FFDDC49A" android:pathData="M11,9h1v8h-1z M12,9h1v8h-1z" />
+    <path android:fillColor="#FF7A5C3E" android:pathData="M7,11h3v1h-3z M7,13h3v1h-3z M14,13h3v1h-3z" />
+    <path android:fillColor="#FFE8A83A" android:pathData="M15,4h1v1h1v1h-1v1h-1v-1h-1v-1h1z M14,10h3v2h-3z" />
+</vector>

@@ -31,22 +31,26 @@ jobs:
             echo "::notice::No gradlew found yet; skipping checks."
           fi
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         if: steps.project.outputs.exists == 'true'
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - name: Set up Gradle
         if: steps.project.outputs.exists == 'true'
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Install Android platform
+        if: steps.project.outputs.exists == 'true'
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" > /dev/null
+
       - name: Unit tests
         if: steps.project.outputs.exists == 'true'
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon testDebugUnitTest
+          ./gradlew --no-daemon testDebugUnitTest :core:domain:test
 
       - name: Android lint
         if: steps.project.outputs.exists == 'true'

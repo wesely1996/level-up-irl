@@ -13,7 +13,7 @@
 | **Honest stats** | Stats come from real assessments, not just checkbox spam. 100 = the average adult in every stat. No upper cap. |
 | **Use it or lose it** | Stats slowly degrade if their category is neglected, the same way real fitness and skills do. |
 | **Cozy, not grindy** | "Book nook" aesthetic: warm wood, candle light, bookshelves, plants, parchment UI, combined with D&D-style character sheets and leveling. |
-| **Offline & light** | Everything works without internet. Small APK target (< 25 MB without the optional AI model). No accounts, no ads, no tracking. |
+| **Offline & light** | Everything works without internet. The release APK is ~1 MB today; the budget is < 25 MB. Lessons and the optional AI model are downloaded on demand. No accounts, no ads, no tracking. |
 | **Rewards that matter** | Coins earned in-app buy real-life treats the user defines ("30 min gaming" = 150 coins) and cosmetic items for the avatar and the room. |
 
 **Visual reference:** the attached 4-screen mockup (Character Sheet, Daily Quests & Habits,
@@ -27,7 +27,9 @@ inspiration from their mechanics only. All art, names and content are original.
 
 ### 2.1 Stats
 
-Six core stats (taken from the mockup) and one hidden or secondary stat:
+Six visible core stats (taken from the mockup) plus one **hidden** stat. Each core stat breaks
+down into **sub-stats**: tapping a stat on the character sheet expands its breakdown. A core stat is the
+weighted mean of its sub-stats (implemented: `core/domain/.../stats/Stat.kt`).
 
 | Stat | Domain | Raised by | Measured by (assessment) |
 |---|---|---|---|
@@ -35,12 +37,22 @@ Six core stats (taken from the mockup) and one hidden or secondary stat:
 | **DEX** Dexterity | Agility, coordination, cardio, reaction | Running, sports, dance, yoga | Jumping jacks (60 s), reaction-time taps, balance hold |
 | **INT** Intelligence | Knowledge & learning | Reading, courses, studying | Multi-subject quizzes (science, history, geography, language, math) |
 | **WIS** Wisdom | Reasoning, logic, problem solving | Puzzles, chess, coding, riddles | Pattern/matrix puzzles, sequences, working-memory (digit span) |
-| **CHA** Charisma | Creativity & expression | Drawing, music, writing, socializing | Divergent-thinking prompts (alternate uses), self-report questionnaire |
+| **CHA** Charisma & Creativity | Creativity, expression, social confidence | Drawing, music, writing, socializing | Divergent-thinking prompts (alternate uses), self-report questionnaire |
 | **EQ** Emotional Intelligence | Self-awareness, empathy, regulation | Journaling, meditation, mindful practice | Emotion recognition (pixel faces), situational-judgment scenarios |
-| **WIL** Willpower *(secondary)* | Patience & follow-through | Completing tests, streaks, finishing goals | Derived from behavior (see 2.3) |
+| **WIL** Willpower *(hidden)* | Patience & follow-through | Pushing past prescribed targets, finishing tests | Derived from behavior (see 2.3a) |
 
-> Open question: should creativity get its own stat (CRE) instead of sharing CHA?
-> The data model below supports adding stats without migrations of existing values.
+**Sub-stats:**
+
+| Stat | Sub-stats |
+|---|---|
+| STR | Upper body · Lower body · Core · Muscular endurance |
+| DEX | Agility · Cardio endurance · Reaction time · Balance & flexibility |
+| INT | Science · History · Geography · Language & literature · Mathematics |
+| WIS | Logic · Pattern recognition · Working memory · Problem solving |
+| CHA | Creativity · Expression · Social confidence |
+| EQ | Self-awareness · Empathy · Emotion recognition · Self-regulation |
+
+Each assessment test and each activity feeds one or more **sub-stats**. Core stats are never stored, only computed.
 
 ### 2.2 The 100-point scale
 
@@ -52,7 +64,7 @@ z    = (raw_result − population_mean) / population_sd
 ```
 
 - `population_mean` and `population_sd` come from bundled **norm tables** (JSON), and
-  physical norms are segmented by age band and sex (optional; the user can skip it for unisex norms).
+  physical norms are segmented by **age band and sex** (asked during onboarding). Mental tests use one adult norm.
 - 100 = average adult, 115 = top ~16 %, 130 = top ~2 %. **No upper cap**: a stat keeps climbing
   through training XP even after the norm curve flattens.
 - Floor is 1.
@@ -74,6 +86,23 @@ z    = (raw_result − population_mean) / population_sd
 - **Retest:** any single test can be retaken (cooldown, e.g. 7 days per test for physical, 3 days
   for mental, so that it can't be farmed). A better result boosts that stat's baseline.
 
+### 2.3a Willpower (hidden)
+
+Willpower is **never shown** to the player. It sets how close to their limit generated tasks are, and
+every task aims to maximize improvement (progressive overload):
+
+| Willpower | Task intensity | Example (max 20 push-ups) |
+|---|---|---|
+| Low (≤ 70) | 80 % of measured max, 4 sets | 4 × 16 |
+| Average (100) | ~87 %, 3 sets | 3 × 17 |
+| High (≥ 145) | up to 97 %, 3 sets | 3 × 19 |
+
+- The same scaling applies to time-based tasks (plank seconds, reading minutes) and to quiz/puzzle difficulty.
+- **Raising it:** beat the prescribed target on every set ("push past the cap") → +1.5 WIL.
+- **Lowering it:** quitting in the middle of a test → −2 WIL. Breaks *between* tests are free.
+- A small weekly overload (+2 %/week since the last assessment, up to +12 %) keeps the stimulus growing; it never exceeds the player's measured max.
+- Implemented and tested in `core/domain/.../willpower/Willpower.kt`.
+
 ### 2.4 Progression & XP
 
 - **Character level** comes from total XP (curve: `xpForLevel(n) = 50 × n^1.6`, tunable).
@@ -89,6 +118,8 @@ z    = (raw_result − population_mean) / population_sd
   `WorkManager` job (`DailyTickWorker`). The job also runs on app open to catch up, because it must work offline and survive reboots.
 - **Decay floor**: a stat never decays below 90 % of its last assessed baseline (realistic detraining).
 - **Early warning** card ("STR falling −1 in 2 days, do push-ups!"), as on screen 2 of the mockup, plus an optional notification.
+- **No vacation mode.** Decay always applies. The player can **pause notifications** (for 1 day / 1 week / until turned back on)
+  or **turn them off** entirely, per category (habit reminders, decay warnings, goal prompts).
 
 ### 2.6 Goals & quests
 
@@ -131,15 +162,32 @@ Three tiers. The app must be fully functional at tier 0:
 
 | Tier | Engine | Online? | Use |
 |---|---|---|---|
-| 0 | **Rule-based coach**: templated goal suggestions, a curated offline lesson library (markdown) per stat | No | Default, always available |
+| 0 | **Rule-based coach**: templated goal suggestions + the curated lesson library (see 2.10a) | No (lessons: on demand) | Default, always available |
 | 1 | **On-device small LLM**: optional download (~0.5–1.5 GB) of a quantized open-weight small model (Gemma-class 1–2B) run via MediaPipe LLM Inference or llama.cpp (JNI), optionally fine-tuned/LoRA'd on coaching + lesson data | No (after download) | Personalized goals, short lessons, quiz generation |
 | 2 | **Bring-your-own API key**: Anthropic Claude, OpenAI, Google Gemini (pluggable `LlmProvider`) | Yes (opt-in) | Highest-quality lessons, faster generation |
 
 - API keys are stored with **Android Keystore-backed encryption**. They are never logged or exported in backups.
-- Tier 2 is the **only** network feature. The `INTERNET` permission is used solely by it, and it is clearly labeled.
+- Tier 2 is the only feature that sends player content (prompts) online, and only to the provider the player chose. It is clearly labeled. Other network use is limited to downloads (see 3.4).
 - All tiers implement one interface: `CoachEngine { suggestGoals(), generateLesson(stat, level), explainResult() }`.
 - Generated lessons are cached locally so they can be re-read offline.
 - The model is **not bundled in the APK**. It is downloaded from inside the app on demand (or sideloaded from a file), so the APK stays light.
+
+### 2.10a Lesson library: downloaded on demand
+
+The curated lessons are **not bundled in the APK**, to keep it light:
+
+- **Hosting:** lesson packs (markdown + small images) live in this repository under `content/lessons/`
+  and are published as versioned files that the app downloads over HTTPS. A `manifest.json` lists every lesson
+  with its id, stat/sub-stat, level, size and hash. The source sits behind a `LessonSource` interface, so it can move to
+  Google Drive or a CDN later without app changes. A public GitHub host is recommended over Google Drive: Drive direct
+  links are rate-limited and show a virus-scan page for larger files.
+- **On demand (default):** a lesson is downloaded the first time it is opened, then cached on the device.
+- **Automatic cleanup:** a cached lesson that hasn't been **viewed for 7 days** is deleted by the daily worker.
+- **Settings → Lessons storage:**
+  - *Cleanup after:* 3 / 7 (default) / 14 / 30 days, or *Never*.
+  - *Download all lessons* (shows total size) → keeps everything offline forever and turns cleanup off.
+  - *Delete downloaded lessons* + current storage used.
+- AI-generated lessons (tier 1 and 2) are stored locally and follow the same cleanup rule, unless the player pins them.
 
 ### 2.11 Widgets (Jetpack Glance)
 
@@ -173,7 +221,8 @@ The widgets read from the same Room database through a repository, and they refr
 | Secrets | Android Keystore + `EncryptedSharedPreferences`/Tink | Secure key storage |
 | Tests | JUnit5, Turbine, Robolectric, Compose UI tests, Paparazzi (screenshot) | |
 | Static analysis | Android Lint, ktlint, detekt | |
-| Min / target SDK | minSdk 26 (Android 8.0), target latest stable | Covers ~97 % of devices, Glance needs ≥ 23 |
+| Build tooling | Gradle 9.9, AGP 9.5 (built-in Kotlin), Kotlin 2.5, Compose BOM 2026.12 | Current stable |
+| Min / compile / target SDK | minSdk 26 (Android 8.0), compileSdk 37.2, targetSdk 37 | Covers ~97 % of devices, Glance needs ≥ 23 |
 
 ### 3.2 Module layout
 
@@ -222,6 +271,14 @@ CoinTransaction(id, amount, reason, refId, at)           — auditable ledger
 ### 3.4 Backup & privacy
 
 - All data stays on device. **Export/import** a JSON backup file (via the Storage Access Framework) from the start, because there is no cloud.
+- Network use is limited to: update check (button), lesson downloads, the optional AI model download, and BYOK AI calls.
+  None of them sends personal data.
+
+### 3.5 Updates
+
+- **Settings → Check for updates** (implemented): queries the latest public GitHub Release, compares it with the installed
+  version and offers the APK download.
+- The **Play Store build** (2027) gets its own product flavor that hides this button and uses Play's in-app update API instead.
 - Android Auto Backup is enabled for the DB but excludes the encrypted API keys.
 
 ---
@@ -242,18 +299,23 @@ Each phase ends with a releasable APK built by CI on merge to `main`.
 
 ### Phase 0: Foundations (week 1–2)
 - [x] Development plan (this doc)
-- [x] CI/CD: PR checks + release APK build on merge to `main`
-- [ ] Gradle project skeleton (version catalog, modules above, Hilt, Compose, Room)
-- [ ] Signing config reading CI secrets, `versionCode` from CI run number
-- [ ] ktlint/detekt/lint wired into PR checks
-- [ ] Design system v0: parchment frame, wood panel, pixel button, stat bar, pixel font
+- [x] CI/CD: PR checks; build on merge to `main`; public release only on version change
+- [x] Gradle project skeleton: version catalog, `:app`, `:core:domain`, `:core:designsystem`, Compose
+- [x] Signing config reading CI secrets; `versionName`/`versionCode` from `version.properties`
+- [x] Android lint in PR checks (warnings are errors)
+- [x] Design system v0: parchment/wood/gold pixel frames, pixel button, stat bar, title banner, pixel font, code-defined sprites
+- [x] Domain rules v0 with tests: 100-scale normalization, age/sex norm groups, sub-stats, decay, XP curve, hidden willpower & task prescription, version comparison
+- [x] Character sheet v0 (avatar + expandable sub-stats) and Settings with **Check for updates**
+- [ ] ktlint/detekt
+- [ ] Hilt + Room (land with the first persisted feature in phase 1)
 
 ### Phase 1: MVP "Character & Habits" (week 3–6)
 - [ ] Onboarding + character creator (limited parts)
 - [ ] Character sheet screen (stats, level, XP, room background)
 - [ ] Habits CRUD + activity log + stat mapping
 - [ ] XP/level/coins engine + coin ledger
-- [ ] Daily tick worker: streaks, decay engine, decay warnings
+- [ ] Daily tick worker: streaks, decay engine, decay warnings, lesson cache cleanup
+- [ ] Notification settings: per-category on/off and pause (1 day / 1 week / until resumed)
 - [ ] Custom IRL rewards shop
 - [ ] JSON backup export/import
 
@@ -280,7 +342,8 @@ Each phase ends with a releasable APK built by CI on merge to `main`.
 - [ ] Achievements/badges
 
 ### Phase 5: AI coach (week 17–22)
-- [ ] `CoachEngine` interface + rule-based coach + offline lesson library
+- [ ] `CoachEngine` interface + rule-based coach
+- [ ] Lesson library: `content/lessons/` + manifest, on-demand download, 7-day cleanup, "download all", storage settings
 - [ ] BYOK providers (Claude / OpenAI / Gemini), secure key storage, provider settings screen
 - [ ] On-device model: download manager, MediaPipe runtime, prompt templates, lesson caching
 - [ ] Fine-tune/LoRA dataset & evaluation for coaching tone and lesson quality (stretch)
@@ -289,7 +352,7 @@ Each phase ends with a releasable APK built by CI on merge to `main`.
 - [ ] Accessibility (TalkBack labels, scalable text that respects pixel grid, color-blind safe stat colors)
 - [ ] Localization scaffold
 - [ ] Performance: APK size budget check in CI, baseline profiles, cold start < 1 s
-- [ ] Play Store listing (AAB build job), privacy policy (no data collected)
+- [ ] Play Store release in 2027: `play` flavor (Play in-app updates instead of GitHub check), AAB build job, Play App Signing with the existing key as upload key, listing, privacy policy (no data collected)
 
 ---
 
@@ -299,51 +362,35 @@ Located in `.github/workflows/`:
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| `pr-checks.yml` | Pull request → `main` | Unit tests + lint. **Does not build an APK.** |
-| `release-apk.yml` | Push to `main` (i.e. a merged PR), or manual dispatch | Builds a signed release APK when signing secrets exist, otherwise an installable debug APK, uploads it as a workflow artifact and publishes a GitHub pre-release with the APK attached. |
+| `pr-checks.yml` | Pull request → `main` | Unit tests + Android lint. **Does not build an APK.** |
+| `release-apk.yml` | Push to `main` (a merged PR), or manual run | Runs tests and builds the release APK. If `VERSION_NAME` in `version.properties` has **no `vX.Y.Z` release yet**, it publishes a **public GitHub Release** with the signed APK attached. Otherwise nothing is published. |
 
-Both workflows skip cleanly while no Gradle project exists yet (phase 0).
+**Releasing a new version:** bump `VERSION_NAME` in `version.properties` in your PR → merge → release `vX.Y.Z` appears,
+and installed apps see it under Settings → Check for updates. `versionCode` is derived as
+`MAJOR*10000 + MINOR*100 + PATCH`.
 
-**Signing secrets** (Settings → Secrets and variables → Actions):
+**Signing is required for releases.** Android only installs an update when it is signed with the same key as the
+installed app, so the workflow refuses to publish a release without the signing secrets. Create the key once and keep a
+backup outside GitHub (losing it means users must uninstall to update):
+
+```bash
+keytool -genkeypair -v -keystore release.jks -alias levelupirl \
+  -keyalg RSA -keysize 4096 -validity 10000
+base64 -w0 release.jks   # → ANDROID_KEYSTORE_BASE64
+```
+
+Repository → Settings → Secrets and variables → Actions:
 
 | Secret | Content |
 |---|---|
-| `ANDROID_KEYSTORE_BASE64` | `base64 -w0 release.jks` |
+| `ANDROID_KEYSTORE_BASE64` | output of `base64 -w0 release.jks` |
 | `ANDROID_KEYSTORE_PASSWORD` | keystore password |
-| `ANDROID_KEY_ALIAS` | key alias |
+| `ANDROID_KEY_ALIAS` | `levelupirl` (or your alias) |
 | `ANDROID_KEY_PASSWORD` | key password |
 
-The app's `build.gradle.kts` must read these from environment variables:
+The same key becomes the **upload key** for Play App Signing in 2027.
 
-```kotlin
-signingConfigs {
-    create("release") {
-        val ks = System.getenv("ANDROID_KEYSTORE_PATH")
-        if (ks != null) {
-            storeFile = file(ks)
-            storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
-            keyAlias = System.getenv("ANDROID_KEY_ALIAS")
-            keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
-        }
-    }
-}
-buildTypes {
-    release {
-        isMinifyEnabled = true
-        isShrinkResources = true
-        if (System.getenv("ANDROID_KEYSTORE_PATH") != null) {
-            signingConfig = signingConfigs.getByName("release")
-        }
-    }
-}
-defaultConfig {
-    versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
-}
-```
-
-**Branch protection (recommended):** protect `main`, require PRs and require `pr-checks` to pass.
-
----
+**Branch protection (recommended):** protect `main`, require PRs and require `PR Checks` to pass.
 
 ## 7. Testing strategy
 
@@ -361,19 +408,22 @@ defaultConfig {
 |---|---|
 | Self-reported physical tests are inaccurate/cheatable | It's the user's own journey; cooldowns, plausibility caps, later sensor-assisted counting |
 | Norm data quality (what is "average" for push-ups, quizzes?) | Start with published fitness norms + calibrated question difficulty, keep tables versioned and adjustable |
-| On-device LLM size vs "lightweight" | Model is an optional download and never in the APK; the rule-based coach is always there |
-| Degradation feels punishing | Grace period, decay floor, warnings before decay, "vacation mode" to pause decay |
-| "Fully offline" vs BYOK AI | BYOK is strictly opt-in, clearly the only online feature |
+| On-device LLM size vs "lightweight" | Model and lessons are on-demand downloads, never in the APK; the rule-based coach is always there |
+| Degradation feels punishing | Grace period, decay floor, warnings before decay; notifications can be paused but decay cannot |
+| "Fully offline" vs online features | Everything core works offline. Online use is opt-in and limited to the update check, lesson/model downloads and BYOK AI |
 | Pixel art workload | Layered sprites + palette swaps, CC0 starter packs, ship small item catalog and grow it |
 | Copyright/IP | Original art & names. IQ-style puzzles are procedurally generated, never copied from real tests |
 
 ---
 
-## 9. Open questions for the product owner
+## 9. Decisions log
 
-1. Separate **CRE** (creativity) stat, or keep creativity under CHA?
-2. Should **WIL/Patience** be a visible 7th stat or a hidden modifier?
-3. Age/sex-adjusted physical norms (more accurate) or unisex (simpler, more private)?
-4. Vacation/sick mode that pauses decay: yes/no and how often?
-5. Should the CI pre-release on every merge be public on GitHub Releases, or only a workflow artifact?
-6. Distribution: Play Store, F-Droid, or GitHub-only APK?
+| # | Question | Decision |
+|---|---|---|
+| 1 | Separate creativity stat? | No. **CHA = Charisma & Creativity.** Every stat has expandable sub-stats. |
+| 2 | Willpower visible? | **Hidden.** Scales task intensity from 80 % to 97 % of the player's max (2.3a). |
+| 3 | Physical norms | **Age- and sex-adjusted.** |
+| 4 | Vacation mode | **None.** Notifications can be paused or turned off instead. |
+| 5 | Public builds | **Only releases are public**, published when the version changes. There is an in-app "Check for updates" button. |
+| 6 | Distribution | GitHub releases now, **Play Store in 2027**. |
+| 7 | Lessons | **Downloaded on demand**, removed after 7 days unviewed (configurable), with an option to download all and keep them forever. |

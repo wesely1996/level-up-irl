@@ -1,25 +1,27 @@
 name: Release APK
 
-# Builds the APK only when code lands on main (i.e. a PR is merged).
+# Runs when code lands on main (a merged PR).
+# - Always: unit tests + build, to prove main is healthy. Nothing is published.
+# - Only when VERSION_NAME in version.properties is new (no matching vX.Y.Z
+#   release yet): publishes a public GitHub Release with the signed APK.
+#   The app's Settings → "Check for updates" reads these releases.
 on:
   push:
     branches: [main]
   workflow_dispatch:
 
 concurrency:
-  group: release-apk-${{ github.ref }}
+  group: release-apk
   cancel-in-progress: false
 
 permissions:
-  contents: write # needed to publish the GitHub pre-release
+  contents: write # needed to create the release and its tag
 
 jobs:
   build:
-    name: Build APK
+    name: Build & release
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    env:
-      VERSION_CODE: ${{ github.run_number }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -31,19 +33,44 @@ jobs:
             echo "exists=true" >> "$GITHUB_OUTPUT"
           else
             echo "exists=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::No gradlew found yet; skipping APK build."
+            echo "::notice::No gradlew found yet; skipping."
           fi
 
-      - name: Set up JDK 17
+      - name: Detect version change
+        id: version
+        if: steps.project.outputs.exists == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(grep -E '^VERSION_NAME=' version.properties | cut -d= -f2 | tr -d '[:space:]')
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::VERSION_NAME '$version' is not MAJOR.MINOR.PATCH"; exit 1
+          fi
+          tag="v$version"
+          if gh api "repos/${GITHUB_REPOSITORY}/releases/tags/$tag" --silent 2>/dev/null; then
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::$tag is already released; building without publishing."
+          else
+            echo "release=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::New version $tag; a release will be published."
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Set up JDK 21
         if: steps.project.outputs.exists == 'true'
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - name: Set up Gradle
         if: steps.project.outputs.exists == 'true'
         uses: gradle/actions/setup-gradle@v4
+
+      - name: Install Android platform
+        if: steps.project.outputs.exists == 'true'
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" > /dev/null
 
       - name: Decode signing keystore
         id: signing
@@ -57,63 +84,39 @@ jobs:
             echo "signed=true" >> "$GITHUB_OUTPUT"
           else
             echo "signed=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::No signing secrets configured; building a debug APK instead."
           fi
 
-      - name: Run unit tests
+      - name: Require signing for releases
+        if: steps.version.outputs.release == 'true' && steps.signing.outputs.signed != 'true'
+        run: |
+          echo "::error::Version ${{ steps.version.outputs.tag }} is new, but no signing secrets are set. Releases must be signed with the same key every time, or users can't update. See docs/DEVELOPMENT_PLAN.md §6."
+          exit 1
+
+      - name: Unit tests
         if: steps.project.outputs.exists == 'true'
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon testDebugUnitTest
+          ./gradlew --no-daemon testDebugUnitTest :core:domain:test
 
-      - name: Build signed release APK
-        if: steps.project.outputs.exists == 'true' && steps.signing.outputs.signed == 'true'
+      - name: Build release APK
+        if: steps.project.outputs.exists == 'true'
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew --no-daemon :app:assembleRelease
 
-      - name: Build debug APK
-        if: steps.project.outputs.exists == 'true' && steps.signing.outputs.signed != 'true'
-        run: ./gradlew --no-daemon :app:assembleDebug
-
-      - name: Collect APK
-        id: apk
-        if: steps.project.outputs.exists == 'true'
-        run: |
-          mkdir -p dist
-          if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
-            variant=release
-          else
-            variant=debug
-          fi
-          src=$(find app/build/outputs/apk/$variant -name '*.apk' | head -n 1)
-          if [ -z "$src" ]; then
-            echo "::error::No APK produced"; exit 1
-          fi
-          name="level-up-irl-${variant}-${VERSION_CODE}.apk"
-          cp "$src" "dist/$name"
-          echo "name=$name" >> "$GITHUB_OUTPUT"
-          echo "variant=$variant" >> "$GITHUB_OUTPUT"
-          ls -lh dist
-
-      - name: Upload APK artifact
-        if: steps.project.outputs.exists == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ steps.apk.outputs.name }}
-          path: dist/${{ steps.apk.outputs.name }}
-          retention-days: 30
-
-      - name: Publish GitHub pre-release
-        if: steps.project.outputs.exists == 'true'
+      - name: Publish GitHub release
+        if: steps.version.outputs.release == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
         run: |
-          tag="build-${VERSION_CODE}"
-          gh release create "$tag" "dist/${{ steps.apk.outputs.name }}" \
+          apk=$(find app/build/outputs/apk/release -name '*.apk' ! -name '*unsigned*' | head -n 1)
+          if [ -z "$apk" ]; then echo "::error::No signed APK found"; exit 1; fi
+          mkdir -p dist
+          cp "$apk" "dist/level-up-irl-$TAG.apk"
+          gh release create "$TAG" "dist/level-up-irl-$TAG.apk" \
             --target "$GITHUB_SHA" \
-            --prerelease \
-            --title "Build ${VERSION_CODE} (${{ steps.apk.outputs.variant }})" \
-            --notes "Automated ${{ steps.apk.outputs.variant }} build from ${GITHUB_SHA::7} on main."
+            --title "Level Up IRL $TAG" \
+            --generate-notes
