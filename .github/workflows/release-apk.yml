@@ -1,0 +1,119 @@
+name: Release APK
+
+# Builds the APK only when code lands on main (i.e. a PR is merged).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: release-apk-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write # needed to publish the GitHub pre-release
+
+jobs:
+  build:
+    name: Build APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      VERSION_CODE: ${{ github.run_number }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check for Gradle project
+        id: project
+        run: |
+          if [ -f gradlew ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No gradlew found yet; skipping APK build."
+          fi
+
+      - name: Set up JDK 17
+        if: steps.project.outputs.exists == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        if: steps.project.outputs.exists == 'true'
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Decode signing keystore
+        id: signing
+        if: steps.project.outputs.exists == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::No signing secrets configured; building a debug APK instead."
+          fi
+
+      - name: Run unit tests
+        if: steps.project.outputs.exists == 'true'
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon testDebugUnitTest
+
+      - name: Build signed release APK
+        if: steps.project.outputs.exists == 'true' && steps.signing.outputs.signed == 'true'
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon :app:assembleRelease
+
+      - name: Build debug APK
+        if: steps.project.outputs.exists == 'true' && steps.signing.outputs.signed != 'true'
+        run: ./gradlew --no-daemon :app:assembleDebug
+
+      - name: Collect APK
+        id: apk
+        if: steps.project.outputs.exists == 'true'
+        run: |
+          mkdir -p dist
+          if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
+            variant=release
+          else
+            variant=debug
+          fi
+          src=$(find app/build/outputs/apk/$variant -name '*.apk' | head -n 1)
+          if [ -z "$src" ]; then
+            echo "::error::No APK produced"; exit 1
+          fi
+          name="level-up-irl-${variant}-${VERSION_CODE}.apk"
+          cp "$src" "dist/$name"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "variant=$variant" >> "$GITHUB_OUTPUT"
+          ls -lh dist
+
+      - name: Upload APK artifact
+        if: steps.project.outputs.exists == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.apk.outputs.name }}
+          path: dist/${{ steps.apk.outputs.name }}
+          retention-days: 30
+
+      - name: Publish GitHub pre-release
+        if: steps.project.outputs.exists == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="build-${VERSION_CODE}"
+          gh release create "$tag" "dist/${{ steps.apk.outputs.name }}" \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --title "Build ${VERSION_CODE} (${{ steps.apk.outputs.variant }})" \
+            --notes "Automated ${{ steps.apk.outputs.variant }} build from ${GITHUB_SHA::7} on main."

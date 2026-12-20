@@ -1,0 +1,62 @@
+name: PR Checks
+
+# Fast feedback on pull requests. Never builds an APK; that only happens on main.
+on:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Unit tests & lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check for Gradle project
+        id: project
+        run: |
+          if [ -f gradlew ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No gradlew found yet; skipping checks."
+          fi
+
+      - name: Set up JDK 17
+        if: steps.project.outputs.exists == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        if: steps.project.outputs.exists == 'true'
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Unit tests
+        if: steps.project.outputs.exists == 'true'
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon testDebugUnitTest
+
+      - name: Android lint
+        if: steps.project.outputs.exists == 'true'
+        run: ./gradlew --no-daemon lintDebug
+
+      - name: Upload reports
+        if: failure() && steps.project.outputs.exists == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr-check-reports
+          path: |
+            **/build/reports/**
+          retention-days: 7
