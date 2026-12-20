@@ -57,13 +57,10 @@ object ActivityCatalog {
         minutes("drawing", "Drawing / painting", CREATIVITY to 0.03, EXPRESSION to 0.02),
         minutes("music", "Music practice", CREATIVITY to 0.02, EXPRESSION to 0.03),
         minutes("writing", "Creative writing", CREATIVITY to 0.03, EXPRESSION to 0.02, LANGUAGE to 0.005),
-        minutes("socializing", "Quality time with people", SOCIAL_CONFIDENCE to 0.03, EMPATHY to 0.01, EMOTION_RECOGNITION to 0.01, default = 60),
+        minutes("socializing", "Quality time with people", SOCIAL_CONFIDENCE to 0.04, default = 60),
         minutes("public_speaking", "Public speaking", SOCIAL_CONFIDENCE to 0.05, EXPRESSION to 0.02, default = 15),
-        // Emotional
-        minutes("journaling", "Journaling", SELF_AWARENESS to 0.04, EXPRESSION to 0.005, default = 15),
-        minutes("meditation", "Meditation", SELF_REGULATION to 0.05, SELF_AWARENESS to 0.01, default = 10),
-        minutes("emotion_practice", "Emotion-reading exercise", EMOTION_RECOGNITION to 0.05, EMPATHY to 0.01, default = 10),
-        minutes("helping", "Helping / volunteering", EMPATHY to 0.04, SOCIAL_CONFIDENCE to 0.01, default = 60),
+        minutes("journaling", "Journaling", EXPRESSION to 0.03, LANGUAGE to 0.005, default = 15),
+        minutes("helping", "Helping / volunteering", SOCIAL_CONFIDENCE to 0.03, default = 60),
     )
 
     private val byId = all.associateBy { it.id }

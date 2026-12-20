@@ -29,7 +29,6 @@ object LevelUpColors {
     val Int = Color(0xFF3D7DD8)
     val Wis = Color(0xFF5AB0E6)
     val Cha = Color(0xFFE8B53A)
-    val Eq = Color(0xFFD9506A)
 }
 
 val PixelFont = FontFamily(

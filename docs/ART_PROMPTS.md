@@ -14,7 +14,7 @@ screen prompt into your image generator. Generate several, then pick the best on
 > (#3A2614), small leafy green plants (#5E8C3A). Clean, readable pixel font. Chunky 3-pixel panel borders
 > with notched corners, soft inner shading, no gradients outside the pixel grid, no blur, no anti-aliasing.
 > Stat colors: STR red #D9483B, DEX green #4FA845, INT blue #3D7DD8, WIS light blue #5AB0E6,
-> CHA gold #E8B53A, EQ rose #D9506A. Calm, warm, inviting; like a reading corner at night lit by a lamp.
+> CHA gold #E8B53A. Calm, warm, inviting; like a reading corner at night lit by a lamp.
 > Original design, no existing game characters or logos.
 
 ---
@@ -51,8 +51,8 @@ a candle; **Level 25** a two-storey library tower with a spiral staircase.
 > [style block] Mobile screen titled "CHARACTER SHEET – LEVEL 7" on a parchment scroll banner at the
 > top. Below it a framed window into the book-nook room showing the pixel character standing on the rug.
 > Beside or below: character name, level, a gold XP bar ("62% to level 8"), and a coin purse showing
-> "1,240" with a gold coin icon. Then a parchment panel listing six stats as horizontal segmented bars
-> with values: STR 112, DEX 96, INT 131, WIS 118, CHA 104, EQ 109, with a small note "Average adult =
+> "1,240" with a gold coin icon. Then a parchment panel listing five stats as horizontal segmented bars
+> with values: STR 112, DEX 96, INT 131, WIS 118, CHA 104, with a small note "Average adult =
 > 100". One stat (INT) is expanded like an accordion, showing sub-stats: Science 128, History 119,
 > Geography 110, Language 145, Math 152. A small warning card with a red exclamation icon: "Physical
 > stats start fading tomorrow, train today!". Bottom: a wooden tab bar with 4 tabs: Hero, Habits, Log,
@@ -141,7 +141,7 @@ a candle; **Level 25** a two-storey library tower with a spiral staircase.
 
 > [style block] Four Android home-screen widgets on a wallpaper: (1) a 2×1 "Quick log" widget with a gold
 > "+" and the 3 most used activity icons; (2) a 4×2 "Today's quests" checklist with pixel checkboxes;
-> (3) a 2×2 character card with the avatar, level and XP bar, and the coin count; (4) a 4×1 strip of six
+> (3) a 2×2 character card with the avatar, level and XP bar, and the coin count; (4) a 4×1 strip of five
 > tiny colored stat bars with one blinking red warning.
 
 ## 15. App icon

@@ -24,7 +24,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-private class FakeTime(var day: Long = 20_000) : TimeProvider {
+internal class FakeTime(var day: Long = 20_000) : TimeProvider {
     override fun nowMillis(): Long = day * 86_400_000L
     override fun today(): Long = day
 }
@@ -81,7 +81,7 @@ class GameRepositoryTest {
     }
 
     @Test fun habitStreaksAndUndo() = runTest {
-        val id = repo.addHabit("Drink water", SubStat.SELF_REGULATION, Difficulty.MEDIUM)
+        val id = repo.addHabit("Drink water", SubStat.CARDIO, Difficulty.MEDIUM)
         repo.completeHabit(id)
         assertNull("second completion on the same day is ignored", repo.completeHabit(id))
         time.day++
@@ -150,5 +150,75 @@ class GameRepositoryTest {
 
         assertEquals(before, player())
         assertEquals(1, repo.habits.first().size)
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class AssessmentRepositoryTest {
+    private lateinit var db: LevelUpDatabase
+    private lateinit var repo: GameRepository
+    private val time = FakeTime(day = java.time.LocalDate.of(2026, 6, 1).toEpochDay())
+
+    @Before fun setUp() = runTest {
+        db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LevelUpDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        repo = GameRepository(db, time)
+        repo.createProfile("Ari", 1996, Sex.MALE, AvatarConfig()) // 30 in 2026 → AGE_30_39
+    }
+
+    @After fun tearDown() = db.close()
+
+    private suspend fun sub(s: SubStat) = repo.player.first()!!.subStats.getValue(s)
+
+    @Test fun resultReanchorsSubStatUsingAgeNorms() = runTest {
+        // Male 30–39 push-up norm: mean 27 × 0.85 = 22.95, sd 12 × 0.85 = 10.2
+        val outcome = repo.recordTestResult("push_ups_max", 33.15) as GameRepository.TestOutcome.Scored
+        assertEquals(115.0, outcome.result.score, 1e-6)
+        assertEquals(100.0, outcome.result.previousValue, 1e-9)
+        assertEquals(115.0, sub(SubStat.UPPER_BODY), 1e-6)
+        // Decay floor now follows the new baseline.
+        time.day += 60
+        repo.runDailyTick()
+        assertEquals(115.0 * 0.9, sub(SubStat.UPPER_BODY), 1e-6)
+    }
+
+    @Test fun retestCooldown() = runTest {
+        repo.recordTestResult("quiz_math", 7.0)
+        assertEquals(GameRepository.TestOutcome.OnCooldown(3), repo.recordTestResult("quiz_math", 9.0))
+        time.day += 3
+        assertTrue(repo.recordTestResult("quiz_math", 9.0) is GameRepository.TestOutcome.Scored)
+        assertEquals(9.0, repo.latestTestResults.first().getValue("quiz_math").raw, 1e-9)
+    }
+
+    @Test fun implausibleResultsAreRejected() = runTest {
+        assertEquals(GameRepository.TestOutcome.Invalid, repo.recordTestResult("push_ups_max", 5000.0))
+        assertEquals(GameRepository.TestOutcome.Invalid, repo.recordTestResult("nope", 1.0))
+    }
+
+    @Test fun quittingMidTestLowersWillpower() = runTest {
+        repo.recordTestAbandoned("plank_hold")
+        assertEquals(98.0, repo.willpower(), 1e-9)
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class RemovedStatTest {
+    @Test fun habitWithRemovedSubStatStillPaysCoinsAndXp() = runTest {
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LevelUpDatabase::class.java)
+            .allowMainThreadQueries().build()
+        val repo = GameRepository(db, FakeTime())
+        repo.createProfile("Ari", 1996, Sex.MALE, AvatarConfig())
+        // Simulates a habit saved before the EQ stat was removed.
+        val id = db.habitDao().insert(
+            com.levelupirl.data.db.HabitEntity(name = "Meditate", subStat = "SELF_REGULATION", difficulty = "EASY", createdDay = 20_000),
+        )
+        val award = repo.completeHabit(id)!!
+        assertEquals(5L, award.coins)
+        assertEquals(10L, award.xp)
+        assertEquals("", award.gains)
+        db.close()
     }
 }

@@ -35,14 +35,17 @@ import com.levelupirl.designsystem.PixelPanel
 import com.levelupirl.designsystem.PixelSpriteImage
 import com.levelupirl.designsystem.StatRow
 import com.levelupirl.designsystem.TitleBanner
+import com.levelupirl.domain.assessment.TestBattery
 import com.levelupirl.domain.stats.Stat
 import com.levelupirl.domain.stats.StatScale
 import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable
-fun CharacterSheetScreen(onOpenSettings: () -> Unit, onEditAvatar: () -> Unit) {
-    val player by LocalContext.current.container.repository.player.collectAsStateWithLifecycle(null)
+fun CharacterSheetScreen(onOpenSettings: () -> Unit, onEditAvatar: () -> Unit, onOpenAssessment: () -> Unit) {
+    val repo = LocalContext.current.container.repository
+    val player by repo.player.collectAsStateWithLifecycle(null)
+    val tested by repo.latestTestResults.collectAsStateWithLifecycle(emptyMap())
     val p = player ?: return
     var expanded by rememberSaveable { mutableStateOf<Stat?>(null) }
 
@@ -101,7 +104,11 @@ fun CharacterSheetScreen(onOpenSettings: () -> Unit, onEditAvatar: () -> Unit) {
             }
         }
 
-        PixelButton("Start Quick Assessment\n(coming soon)", onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth())
+        PixelButton(
+            if (tested.isEmpty()) "Start Quick Assessment\n(push-ups, quizzes, puzzles)" else "Assessment & retests (${tested.size}/${TestBattery.all.size})",
+            onClick = onOpenAssessment,
+            modifier = Modifier.fillMaxWidth(),
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             PixelButton("Edit character", onClick = onEditAvatar, modifier = Modifier.weight(1f))
             PixelButton("Settings", onClick = onOpenSettings, modifier = Modifier.weight(1f))

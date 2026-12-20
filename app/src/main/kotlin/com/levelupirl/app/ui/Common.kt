@@ -23,7 +23,6 @@ internal fun Stat.color(): Color = when (this) {
     Stat.INT -> LevelUpColors.Int
     Stat.WIS -> LevelUpColors.Wis
     Stat.CHA -> LevelUpColors.Cha
-    Stat.EQ -> LevelUpColors.Eq
 }
 
 internal fun StatCategory.label(): String = when (this) {

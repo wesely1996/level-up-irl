@@ -1,6 +1,7 @@
 package com.levelupirl.data.db
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -15,9 +16,12 @@ import androidx.room.RoomDatabase
         CoinTransactionEntity::class,
         RewardEntity::class,
         RedemptionEntity::class,
+        TestResultEntity::class,
+        PatienceEventEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 abstract class LevelUpDatabase : RoomDatabase() {
     abstract fun profileDao(): ProfileDao
@@ -27,6 +31,7 @@ abstract class LevelUpDatabase : RoomDatabase() {
     abstract fun coinDao(): CoinDao
     abstract fun rewardDao(): RewardDao
     abstract fun maintenanceDao(): MaintenanceDao
+    abstract fun assessmentDao(): AssessmentDao
 
     companion object {
         fun create(context: Context): LevelUpDatabase =
