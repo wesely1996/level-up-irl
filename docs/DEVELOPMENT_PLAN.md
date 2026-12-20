@@ -322,14 +322,19 @@ Each phase ends with a releasable APK built by CI on merge to `main`.
 - [x] Tests: 60+ tests incl. Room repository tests and rendered screenshots of every screen
 - [ ] Moved to phase 3, together with notifications: notification settings (per-category on/off, pause)
 
-### Phase 2: Assessment (week 7–10)
-- [ ] Test framework: resumable battery, break between tests, abandonment → PatienceEvent
-- [ ] Physical tests (timer + self report)
-- [ ] Quiz engine + offline question bank v1 (≥ 300 questions across 5 subjects)
-- [ ] Procedural pattern/sequence puzzles, digit span, reaction time
-- [ ] EQ: emotion recognition + situational judgment
-- [ ] Norm tables + normalization to the 100 scale
-- [ ] Single-test retest with cooldowns
+### Phase 2: Assessment ✅
+- [x] Battery of 24 tests, exactly one per sub-stat, so any single sub-stat can be retested
+- [x] Resumable: progress saved per test, free breaks between tests; quitting mid-test (with confirmation) → PatienceEvent and −2 hidden willpower
+- [x] Physical (8): push-ups, squats 60 s, plank, wall sit, line hops 30 s, jumping jacks 60 s, reaction time (in-app), one-leg balance with eyes closed; guided timers and stopwatch with beeps
+- [x] Quizzes (5 subjects × 20 questions, 10 per run, shuffled)
+- [x] Procedural number patterns, ordering logic and word problems (verified by tests across 200 seeds); digit-span memory test
+- [x] Creativity (alternate uses, 2 min); self-report check-ins for expression, social confidence and self-awareness (reverse-coded items)
+- [x] EQ: pixel-face emotion recognition, empathy and self-regulation situational-judgment scenarios
+- [x] Norm tables v1 (age- and sex-adjusted for physical tests) → 100-scale; a result re-anchors the sub-stat value and its decay baseline
+- [x] Retest cooldowns: 7 days for physical tests, 3 for mental ones
+- [x] Database v2 with a tested automatic migration from v1; backup format v2 includes results
+- [ ] Grow the question bank to ≥ 60 per subject (content task, ongoing)
+- [ ] Optional accelerometer rep counting (later)
 
 ### Phase 3: Goals, quests & widgets (week 11–13)
 - [ ] Weekly/monthly goal picker with forced period prompts

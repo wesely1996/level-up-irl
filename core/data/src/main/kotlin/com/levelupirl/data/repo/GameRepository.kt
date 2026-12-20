@@ -10,6 +10,13 @@ import com.levelupirl.data.db.ProfileEntity
 import com.levelupirl.data.db.RedemptionEntity
 import com.levelupirl.data.db.RewardEntity
 import com.levelupirl.data.db.SubStatEntity
+import com.levelupirl.data.db.PatienceEventEntity
+import com.levelupirl.data.db.TestResultEntity
+import com.levelupirl.domain.assessment.Cooldown
+import com.levelupirl.domain.assessment.TestBattery
+import com.levelupirl.domain.stats.AgeBand
+import com.levelupirl.domain.willpower.Willpower
+import java.time.LocalDate
 import com.levelupirl.domain.activity.ActivityCatalog
 import com.levelupirl.domain.avatar.AvatarConfig
 import com.levelupirl.domain.avatar.HairStyle
@@ -25,6 +32,7 @@ import com.levelupirl.domain.stats.StatScale
 import com.levelupirl.domain.stats.SubStat
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlin.math.roundToLong
 
 /**
@@ -42,6 +50,7 @@ class GameRepository(
     private val awardDao = db.awardDao()
     private val coinDao = db.coinDao()
     private val rewardDao = db.rewardDao()
+    private val assessmentDao = db.assessmentDao()
 
     // ---- Observation -------------------------------------------------------
 
@@ -232,6 +241,56 @@ class GameRepository(
         if (!reward.repeatable) rewardDao.update(reward.copy(archived = true))
         RedeemResult.Success
     }
+
+    // ---- Assessment --------------------------------------------------------
+
+    /** Latest result per test id. */
+    val latestTestResults: Flow<Map<String, TestResultEntity>> =
+        assessmentDao.observeLatest().map { list -> list.associateBy { it.testId } }
+
+    /** Days until a test can be retaken (0 = available). */
+    fun cooldownDaysLeft(testId: String, latest: TestResultEntity?): Int =
+        Cooldown.daysLeft(checkNotNull(TestBattery.find(testId)), latest?.day, time.today())
+
+    sealed interface TestOutcome {
+        data class Scored(val result: TestResultEntity) : TestOutcome
+        data class OnCooldown(val daysLeft: Int) : TestOutcome
+        data object Invalid : TestOutcome
+    }
+
+    /**
+     * Records a finished test: normalizes the raw result against the player's norm group
+     * and re-anchors the sub-stat (value and baseline) to the measured score.
+     */
+    suspend fun recordTestResult(testId: String, raw: Double): TestOutcome = db.withTransaction {
+        val test = TestBattery.find(testId) ?: return@withTransaction TestOutcome.Invalid
+        if (raw < 0 || raw > test.maxRaw) return@withTransaction TestOutcome.Invalid
+        val left = Cooldown.daysLeft(test, assessmentDao.latest(testId)?.day, time.today())
+        if (left > 0) return@withTransaction TestOutcome.OnCooldown(left)
+        val profile = profileDao.get() ?: return@withTransaction TestOutcome.Invalid
+
+        val score = test.score(raw, ageBand(profile), Sex.valueOf(profile.sex))
+        val current = statDao.subStats().firstOrNull { it.subStat == test.subStat.name }
+        statDao.upsertSubStats(listOf(SubStatEntity(test.subStat.name, value = score, baseline = score)))
+        val result = TestResultEntity(
+            testId = test.id, subStat = test.subStat.name, raw = raw, score = score,
+            previousValue = current?.value ?: StatScale.AVERAGE, day = time.today(), at = time.nowMillis(),
+        )
+        TestOutcome.Scored(result.copy(id = assessmentDao.insertResult(result)))
+    }
+
+    /** The player quit in the middle of a running test: patience (hidden willpower) drops. */
+    suspend fun recordTestAbandoned(testId: String) = db.withTransaction {
+        val profile = profileDao.get() ?: return@withTransaction
+        assessmentDao.insertPatienceEvent(PatienceEventEntity(testId = testId, at = time.nowMillis()))
+        profileDao.upsert(profile.copy(willpower = Willpower.afterAbandoningTest(profile.willpower)))
+    }
+
+    /** Hidden willpower, for task generation only. Never display it. */
+    suspend fun willpower(): Double = profileDao.get()?.willpower ?: StatScale.AVERAGE
+
+    private fun ageBand(profile: ProfileEntity): AgeBand =
+        AgeBand.of(LocalDate.ofEpochDay(time.today()).year - profile.birthYear)
 
     // ---- Daily tick --------------------------------------------------------
 

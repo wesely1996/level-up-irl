@@ -11,6 +11,7 @@ coins, then spend them on real-life treats you define or on cosmetics for your c
   only when `VERSION_NAME` in [`version.properties`](version.properties) changes.
 
 ![Phase 1 screens](docs/screenshots/phase1.png)
+![Phase 2 assessment](docs/screenshots/phase2.png)
 
 ## Project layout
 

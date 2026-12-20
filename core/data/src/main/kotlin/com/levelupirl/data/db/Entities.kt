@@ -129,3 +129,27 @@ data class RedemptionEntity(
     val price: Long,
     val at: Long,
 )
+
+/** One completed assessment test. The latest result per test drives cooldowns and the battery screen. */
+@Serializable
+@Entity(tableName = "test_result", indices = [Index("testId")])
+data class TestResultEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val testId: String,
+    val subStat: String,
+    val raw: Double,
+    val score: Double,
+    /** Sub-stat value before this result, shown as the change. */
+    val previousValue: Double,
+    val day: Long,
+    val at: Long,
+)
+
+/** The player quit in the middle of a test. Lowers hidden willpower. */
+@Serializable
+@Entity(tableName = "patience_event")
+data class PatienceEventEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val testId: String,
+    val at: Long,
+)

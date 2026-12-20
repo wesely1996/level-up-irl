@@ -18,6 +18,8 @@ import com.levelupirl.app.ui.AvatarEditScreen
 import com.levelupirl.app.ui.MainScreen
 import com.levelupirl.app.ui.OnboardingScreen
 import com.levelupirl.app.ui.SettingsScreen
+import com.levelupirl.app.ui.assessment.AssessmentScreen
+import com.levelupirl.app.ui.assessment.TestScreen
 import com.levelupirl.designsystem.LevelUpColors
 import com.levelupirl.designsystem.LevelUpTheme
 
@@ -43,10 +45,26 @@ class MainActivity : ComponentActivity() {
                                     MainScreen(
                                         onOpenSettings = { nav.navigate("settings") },
                                         onEditAvatar = { nav.navigate("avatar") },
+                                        onOpenAssessment = { nav.navigate("assessment") },
                                     )
                                 }
                                 composable("settings") { SettingsScreen(onBack = { nav.popBackStack() }) }
                                 composable("avatar") { AvatarEditScreen(onDone = { nav.popBackStack() }) }
+                                composable("assessment") {
+                                    AssessmentScreen(
+                                        onStartTest = { nav.navigate("test/$it") },
+                                        onBack = { nav.popBackStack() },
+                                    )
+                                }
+                                composable("test/{id}") { entry ->
+                                    TestScreen(
+                                        testId = entry.arguments?.getString("id").orEmpty(),
+                                        onDone = { nav.popBackStack() },
+                                        onNextTest = { next ->
+                                            nav.navigate("test/$next") { popUpTo("assessment") }
+                                        },
+                                    )
+                                }
                             }
                         }
                     }

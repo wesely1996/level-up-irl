@@ -15,6 +15,10 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.levelupirl.app.LevelUpApp
+import com.levelupirl.app.ui.assessment.AssessmentScreen
+import com.levelupirl.app.ui.assessment.TestScreen
+import kotlinx.coroutines.flow.first
+import org.junit.Assert.assertEquals
 import com.levelupirl.designsystem.LevelUpColors
 import com.levelupirl.designsystem.LevelUpTheme
 import com.levelupirl.domain.avatar.AvatarConfig
@@ -124,5 +128,51 @@ class ScreensRenderTest {
     @Test fun settings() {
         seed()
         render("07-settings") { SettingsScreen(onBack = {}) }
+    }
+
+    @Test fun assessmentBattery() {
+        seed()
+        runBlocking { app.container.repository.recordTestResult("push_ups_max", 31.0) }
+        render("08-assessment") { AssessmentScreen(onStartTest = {}, onBack = {}) }
+        waitForText("scored")
+        snapshot("08-assessment")
+    }
+
+    @Test fun testIntro() {
+        seed()
+        render("09-test-intro") { TestScreen("push_ups_max", onDone = {}, onNextTest = {}) }
+    }
+
+    @Test fun quizQuestion() {
+        seed()
+        render("10-quiz") { TestScreen("quiz_science", onDone = {}, onNextTest = {}) }
+        compose.onNodeWithText("I'm ready, start").performClick()
+        waitForText("Question 1 / 10")
+        snapshot("10-quiz")
+    }
+
+    @Test fun emotionFaces() {
+        seed()
+        render("11-emotions") { TestScreen("emotion_faces", onDone = {}, onNextTest = {}) }
+        compose.onNodeWithText("I'm ready, start").performClick()
+        waitForText("How does this person feel?")
+        snapshot("11-emotions")
+    }
+
+    @Test fun completingASelfReportTestSavesTheScore() {
+        seed()
+        render("12-likert") { TestScreen("social_self", onDone = {}, onNextTest = {}) }
+        compose.onNodeWithText("I'm ready, start").performClick()
+        compose.waitForIdle()
+        snapshot("12-likert")
+        // Answer 5 to positive items and 1 to reverse-coded ones would be max; answer 3 throughout → raw 3.0
+        repeat(5) {
+            compose.onNodeWithText("3").performClick()
+            compose.waitForIdle()
+        }
+        waitForText("Result")
+        snapshot("13-result")
+        val result = runBlocking { app.container.repository.latestTestResults.first().getValue("social_self") }
+        assertEquals(3.0, result.raw, 1e-9)
     }
 }

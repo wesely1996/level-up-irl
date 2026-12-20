@@ -1,0 +1,123 @@
+package com.levelupirl.domain.assessment
+
+/**
+ * Offline quiz bank v1: 20 questions per subject, mixed difficulty (about a third
+ * each easy / medium / hard). The first option of each item is correct; options
+ * are shuffled at runtime. Grow this to ≥ 60 per subject (roadmap).
+ */
+internal object QuestionBank {
+    val science = listOf(
+        q("What gas do plants absorb from the air for photosynthesis?", "Carbon dioxide", "Oxygen", "Nitrogen", "Helium"),
+        q("What is the chemical symbol for gold?", "Au", "Ag", "Gd", "Go"),
+        q("How many bones are in the adult human body?", "206", "186", "226", "256"),
+        q("What is the closest planet to the Sun?", "Mercury", "Venus", "Mars", "Earth"),
+        q("Water boils at what temperature at sea level?", "100 °C", "90 °C", "110 °C", "120 °C"),
+        q("Which organ pumps blood through the body?", "Heart", "Lungs", "Liver", "Kidneys"),
+        q("What is the hardest natural substance?", "Diamond", "Quartz", "Granite", "Iron"),
+        q("What part of the cell contains most of its DNA?", "Nucleus", "Ribosome", "Cell membrane", "Cytoplasm"),
+        q("What force keeps the planets in orbit around the Sun?", "Gravity", "Magnetism", "Friction", "Static electricity"),
+        q("What is the pH of pure water at 25 °C?", "7", "0", "5", "10"),
+        q("Which particle has a negative charge?", "Electron", "Proton", "Neutron", "Photon"),
+        q("Approximately how fast does light travel in a vacuum?", "300,000 km/s", "30,000 km/s", "3,000 km/s", "3,000,000 km/s"),
+        q("What is the most abundant gas in Earth's atmosphere?", "Nitrogen", "Oxygen", "Carbon dioxide", "Argon"),
+        q("Which blood cells mainly fight infections?", "White blood cells", "Red blood cells", "Platelets", "Plasma cells only"),
+        q("What is the SI unit of electrical resistance?", "Ohm", "Volt", "Ampere", "Watt"),
+        q("Which element has the atomic number 1?", "Hydrogen", "Helium", "Oxygen", "Carbon"),
+        q("What type of energy does a stretched spring store?", "Elastic potential energy", "Thermal energy", "Kinetic energy", "Nuclear energy"),
+        q("What process do cells use to divide into two identical cells?", "Mitosis", "Meiosis", "Osmosis", "Fermentation"),
+        q("Which scientist proposed the theory of general relativity?", "Albert Einstein", "Isaac Newton", "Niels Bohr", "Galileo Galilei"),
+        q("What is the approximate age of the universe?", "13.8 billion years", "4.5 billion years", "1 billion years", "100 billion years"),
+    )
+
+    val history = listOf(
+        q("In which year did World War II end?", "1945", "1939", "1918", "1950"),
+        q("Who was the first person to walk on the Moon?", "Neil Armstrong", "Yuri Gagarin", "Buzz Aldrin", "John Glenn"),
+        q("Which ancient civilization built the pyramids of Giza?", "Egyptians", "Romans", "Greeks", "Persians"),
+        q("In which year did the Berlin Wall fall?", "1989", "1961", "1991", "1975"),
+        q("Who was the first President of the United States?", "George Washington", "Abraham Lincoln", "Thomas Jefferson", "John Adams"),
+        q("Which empire was ruled by Julius Caesar?", "Roman", "Ottoman", "Byzantine", "Mongol"),
+        q("In which year did Christopher Columbus first reach the Americas?", "1492", "1512", "1453", "1607"),
+        q("Which war was fought between the North and South regions of the United States?", "American Civil War", "War of 1812", "Revolutionary War", "Spanish–American War"),
+        q("Who wrote the 95 Theses in 1517, starting the Reformation?", "Martin Luther", "John Calvin", "Henry VIII", "Erasmus"),
+        q("The French Revolution began in which year?", "1789", "1815", "1689", "1848"),
+        q("Which city was the capital of the Byzantine Empire?", "Constantinople", "Rome", "Athens", "Alexandria"),
+        q("Who led the Mongol Empire at its founding?", "Genghis Khan", "Kublai Khan", "Attila", "Tamerlane"),
+        q("Which event started World War I in 1914?", "Assassination of Archduke Franz Ferdinand", "Invasion of Poland", "Sinking of the Titanic", "Russian Revolution"),
+        q("Which country was the first to send a human into space?", "Soviet Union", "United States", "China", "United Kingdom"),
+        q("The Magna Carta was signed in which country?", "England", "France", "Spain", "Scotland"),
+        q("Who was the leader of India's non-violent independence movement?", "Mahatma Gandhi", "Jawaharlal Nehru", "Muhammad Ali Jinnah", "Subhas Chandra Bose"),
+        q("Which civilization built Machu Picchu?", "Inca", "Aztec", "Maya", "Olmec"),
+        q("In which year was the United Nations founded?", "1945", "1919", "1955", "1939"),
+        q("Which ship sank on its maiden voyage in 1912?", "Titanic", "Lusitania", "Britannic", "Mayflower"),
+        q("Which wall was built across northern Britain by the Romans around AD 122?", "Hadrian's Wall", "Antonine Wall", "Offa's Dyke", "Great Wall"),
+    )
+
+    val geography = listOf(
+        q("What is the capital of Australia?", "Canberra", "Sydney", "Melbourne", "Perth"),
+        q("Which is the largest ocean on Earth?", "Pacific", "Atlantic", "Indian", "Arctic"),
+        q("Which is the longest river in South America?", "Amazon", "Paraná", "Orinoco", "Magdalena"),
+        q("Mount Everest is located in which mountain range?", "Himalayas", "Andes", "Alps", "Rockies"),
+        q("Which country has the largest population in Africa?", "Nigeria", "Egypt", "Ethiopia", "South Africa"),
+        q("What is the capital of Canada?", "Ottawa", "Toronto", "Vancouver", "Montreal"),
+        q("Which desert is the largest hot desert in the world?", "Sahara", "Gobi", "Kalahari", "Arabian"),
+        q("Which country is both in Europe and Asia?", "Turkey", "Greece", "Egypt", "Iran"),
+        q("What is the smallest country in the world by area?", "Vatican City", "Monaco", "San Marino", "Liechtenstein"),
+        q("Which river flows through Belgrade, Budapest and Vienna?", "Danube", "Rhine", "Elbe", "Volga"),
+        q("What is the capital of Japan?", "Tokyo", "Kyoto", "Osaka", "Hiroshima"),
+        q("Which continent has the most countries?", "Africa", "Asia", "Europe", "South America"),
+        q("The Andes run along which side of South America?", "West", "East", "North", "Center"),
+        q("Which country has the most natural lakes?", "Canada", "Russia", "United States", "Finland"),
+        q("What is the capital of Brazil?", "Brasília", "Rio de Janeiro", "São Paulo", "Salvador"),
+        q("Which line of latitude divides the Earth into Northern and Southern hemispheres?", "Equator", "Prime Meridian", "Tropic of Cancer", "Arctic Circle"),
+        q("Which sea separates Europe from Africa?", "Mediterranean Sea", "Red Sea", "Black Sea", "Caspian Sea"),
+        q("What is the highest waterfall in the world?", "Angel Falls", "Niagara Falls", "Victoria Falls", "Iguazu Falls"),
+        q("Which country is home to the city of Marrakesh?", "Morocco", "Algeria", "Tunisia", "Egypt"),
+        q("Which is the largest country by area?", "Russia", "Canada", "China", "United States"),
+    )
+
+    val language = listOf(
+        q("Which word is a synonym of \"happy\"?", "Joyful", "Gloomy", "Tired", "Angry"),
+        q("Who wrote \"Romeo and Juliet\"?", "William Shakespeare", "Charles Dickens", "Jane Austen", "Mark Twain"),
+        q("What is the plural of \"mouse\" (the animal)?", "Mice", "Mouses", "Meese", "Mouse"),
+        q("Which word is an antonym of \"generous\"?", "Stingy", "Kind", "Giving", "Noble"),
+        q("Which of these is a verb?", "Run", "Blue", "Quickly", "Table"),
+        q("Who wrote \"1984\"?", "George Orwell", "Aldous Huxley", "Ray Bradbury", "H. G. Wells"),
+        q("What is a haiku's syllable pattern?", "5-7-5", "7-5-7", "5-5-5", "4-6-4"),
+        q("Which sentence is correct?", "Their house is bigger than ours.", "There house is bigger then ours.", "They're house is bigger than ours.", "Their house is bigger then ours."),
+        q("What figure of speech is \"as brave as a lion\"?", "Simile", "Metaphor", "Alliteration", "Hyperbole"),
+        q("Who wrote \"Pride and Prejudice\"?", "Jane Austen", "Charlotte Brontë", "Emily Dickinson", "Virginia Woolf"),
+        q("What does \"ubiquitous\" mean?", "Found everywhere", "Very rare", "Extremely large", "Impossible to see"),
+        q("Which word is spelled correctly?", "Necessary", "Neccessary", "Necesary", "Neccesary"),
+        q("Who wrote \"Don Quixote\"?", "Miguel de Cervantes", "Gabriel García Márquez", "Lope de Vega", "Jorge Luis Borges"),
+        q("In \"The quick fox jumps\", what is \"quick\"?", "Adjective", "Adverb", "Noun", "Verb"),
+        q("What is the past tense of \"to bring\"?", "Brought", "Bringed", "Brang", "Brung"),
+        q("Which epic poem is attributed to Homer?", "The Odyssey", "The Aeneid", "Beowulf", "Paradise Lost"),
+        q("What does the prefix \"pre-\" mean?", "Before", "After", "Against", "Again"),
+        q("Which literary device repeats the same starting sound, as in \"Peter Piper picked\"?", "Alliteration", "Onomatopoeia", "Irony", "Rhyme"),
+        q("Who wrote \"War and Peace\"?", "Leo Tolstoy", "Fyodor Dostoevsky", "Anton Chekhov", "Ivan Turgenev"),
+        q("What does \"ephemeral\" mean?", "Lasting a very short time", "Lasting forever", "Very heavy", "Full of light"),
+    )
+
+    val math = listOf(
+        q("What is 7 × 8?", "56", "54", "64", "48"),
+        q("What is 15% of 200?", "30", "15", "20", "35"),
+        q("What is the square root of 144?", "12", "14", "11", "16"),
+        q("What is 3/4 as a decimal?", "0.75", "0.34", "0.43", "0.7"),
+        q("How many degrees are in the angles of a triangle combined?", "180", "360", "90", "270"),
+        q("Solve: 2x + 6 = 14. What is x?", "4", "3", "5", "10"),
+        q("What is the next prime number after 13?", "17", "15", "19", "16"),
+        q("What is 2 to the power of 10?", "1024", "512", "2048", "1000"),
+        q("What is the area of a rectangle 6 by 9?", "54", "30", "45", "63"),
+        q("What is 1/3 + 1/6?", "1/2", "2/9", "1/9", "2/3"),
+        q("What is the value of π rounded to two decimals?", "3.14", "3.41", "3.12", "3.16"),
+        q("How many sides does a hexagon have?", "6", "5", "7", "8"),
+        q("What is 999 + 111?", "1110", "1100", "1010", "1111"),
+        q("A circle has radius 3. What is its area (π ≈ 3.14)?", "28.26", "18.84", "9.42", "56.52"),
+        q("What is the mean of 4, 8, 6 and 2?", "5", "4", "6", "20"),
+        q("What is 12² − 10²?", "44", "4", "40", "24"),
+        q("If a = 3 and b = 4, what is the length of the hypotenuse c?", "5", "7", "6", "12"),
+        q("What is 0.2 × 0.3?", "0.06", "0.6", "0.006", "6"),
+        q("How many minutes are in 3.5 hours?", "210", "350", "180", "230"),
+        q("What is the probability of rolling a 6 on a fair six-sided die?", "1/6", "1/3", "1/2", "6/6"),
+    )
+}

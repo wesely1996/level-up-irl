@@ -160,3 +160,34 @@ interface MaintenanceDao {
     @Query("DELETE FROM reward") suspend fun clearRewards()
     @Query("DELETE FROM redemption") suspend fun clearRedemptions()
 }
+
+@Dao
+interface AssessmentDao {
+    @Insert
+    suspend fun insertResult(result: TestResultEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertResults(results: List<TestResultEntity>)
+
+    /** Latest result per test. */
+    @Query("SELECT * FROM test_result WHERE id IN (SELECT MAX(id) FROM test_result GROUP BY testId)")
+    fun observeLatest(): Flow<List<TestResultEntity>>
+
+    @Query("SELECT * FROM test_result WHERE testId = :testId ORDER BY id DESC LIMIT 1")
+    suspend fun latest(testId: String): TestResultEntity?
+
+    @Query("SELECT * FROM test_result")
+    suspend fun allResults(): List<TestResultEntity>
+
+    @Insert
+    suspend fun insertPatienceEvent(event: PatienceEventEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertPatienceEvents(events: List<PatienceEventEntity>)
+
+    @Query("SELECT * FROM patience_event")
+    suspend fun allPatienceEvents(): List<PatienceEventEntity>
+
+    @Query("DELETE FROM test_result") suspend fun clearResults()
+    @Query("DELETE FROM patience_event") suspend fun clearPatienceEvents()
+}

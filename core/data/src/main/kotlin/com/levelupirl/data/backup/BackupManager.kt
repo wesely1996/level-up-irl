@@ -10,6 +10,8 @@ import com.levelupirl.data.db.ProfileEntity
 import com.levelupirl.data.db.RedemptionEntity
 import com.levelupirl.data.db.RewardEntity
 import com.levelupirl.data.db.SubStatEntity
+import com.levelupirl.data.db.PatienceEventEntity
+import com.levelupirl.data.db.TestResultEntity
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -26,10 +28,12 @@ data class BackupFile(
     val coins: List<CoinTransactionEntity>,
     val rewards: List<RewardEntity>,
     val redemptions: List<RedemptionEntity>,
+    val testResults: List<TestResultEntity> = emptyList(),
+    val patienceEvents: List<PatienceEventEntity> = emptyList(),
 ) {
     companion object {
         const val FORMAT = "level-up-irl-backup"
-        const val FORMAT_VERSION = 1
+        const val FORMAT_VERSION = 2
     }
 }
 
@@ -48,6 +52,8 @@ class BackupManager(private val db: LevelUpDatabase) {
             coins = db.coinDao().all(),
             rewards = db.rewardDao().all(),
             redemptions = db.rewardDao().allRedemptions(),
+            testResults = db.assessmentDao().allResults(),
+            patienceEvents = db.assessmentDao().allPatienceEvents(),
         )
         json.encodeToString(BackupFile.serializer(), file)
     }
@@ -67,6 +73,7 @@ class BackupManager(private val db: LevelUpDatabase) {
             val m = db.maintenanceDao()
             m.clearRedemptions(); m.clearRewards(); m.clearCoins(); m.clearAwards()
             m.clearHabits(); m.clearCategoryActivity(); m.clearSubStats(); m.clearProfile()
+            db.assessmentDao().clearResults(); db.assessmentDao().clearPatienceEvents()
             db.profileDao().upsert(file.profile.single())
             db.statDao().upsertSubStats(file.subStats)
             db.statDao().upsertCategoryActivity(file.categoryActivity)
@@ -75,6 +82,8 @@ class BackupManager(private val db: LevelUpDatabase) {
             db.coinDao().insertAll(file.coins)
             db.rewardDao().insertAll(file.rewards)
             db.rewardDao().insertRedemptions(file.redemptions)
+            db.assessmentDao().insertResults(file.testResults)
+            db.assessmentDao().insertPatienceEvents(file.patienceEvents)
         }
     }
 }
