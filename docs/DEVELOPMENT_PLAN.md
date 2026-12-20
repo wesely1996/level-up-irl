@@ -213,13 +213,13 @@ The widgets read from the same Room database through a repository, and they refr
 | Pixel rendering | `FilterQuality.None`, integer scaling, 9-patch-style frame composables | Crisp pixels |
 | Font | Open-licensed pixel font (e.g. *Pixelify Sans*, OFL) | Licensing |
 | Persistence | Room (SQLite) + DataStore (prefs) | Offline-first |
-| DI | Hilt | Standard for Android, Glance/WorkManager integration |
+| DI | Manual `AppContainer` | The app is small; avoids a DI framework's build time and APK weight. Revisit if the graph grows |
 | Background | WorkManager (daily tick, reminders) | Doze-safe, survives reboot |
 | Widgets | Jetpack Glance | Compose-like widget API |
 | On-device AI | MediaPipe LLM Inference API (fallback: llama.cpp via JNI) | Runs small models on device |
 | Networking (BYOK only) | Ktor client or OkHttp | Small |
 | Secrets | Android Keystore + `EncryptedSharedPreferences`/Tink | Secure key storage |
-| Tests | JUnit5, Turbine, Robolectric, Compose UI tests, Paparazzi (screenshot) | |
+| Tests | JUnit 4, Robolectric (Room + Compose), screenshot rendering via Robolectric native graphics | Runs on the JVM, no emulator needed in CI |
 | Static analysis | Android Lint, ktlint, detekt | |
 | Build tooling | Gradle 9.9, AGP 9.5 (built-in Kotlin), Kotlin 2.5, Compose BOM 2026.12 | Current stable |
 | Min / compile / target SDK | minSdk 26 (Android 8.0), compileSdk 37.2, targetSdk 37 | Covers ~97 % of devices, Glance needs ≥ 23 |
@@ -307,17 +307,20 @@ Each phase ends with a releasable APK built by CI on merge to `main`.
 - [x] Domain rules v0 with tests: 100-scale normalization, age/sex norm groups, sub-stats, decay, XP curve, hidden willpower & task prescription, version comparison
 - [x] Character sheet v0 (avatar + expandable sub-stats) and Settings with **Check for updates**
 - [ ] ktlint/detekt
-- [ ] Hilt + Room (land with the first persisted feature in phase 1)
+- [x] Room (KSP); manual DI instead of Hilt
 
-### Phase 1: MVP "Character & Habits" (week 3–6)
-- [ ] Onboarding + character creator (limited parts)
-- [ ] Character sheet screen (stats, level, XP, room background)
-- [ ] Habits CRUD + activity log + stat mapping
-- [ ] XP/level/coins engine + coin ledger
-- [ ] Daily tick worker: streaks, decay engine, decay warnings, lesson cache cleanup
-- [ ] Notification settings: per-category on/off and pause (1 day / 1 week / until resumed)
-- [ ] Custom IRL rewards shop
-- [ ] JSON backup export/import
+### Phase 1: MVP "Character & Habits" ✅
+- [x] Onboarding: name, birth year, sex (for norms), character creator (4 hair styles, hair/skin/outfit/trouser palettes)
+- [x] Character sheet: avatar, level + XP bar, coins, stats with expandable sub-stats, decay warning card
+- [x] Habits: create (stat/sub-stat + difficulty), check off / undo for today, streaks with coin multiplier, archive
+- [x] Activity log: 30 built-in activities across all 24 sub-stats, amount entry with reward preview, undo for today
+- [x] Training gains with daily diminishing returns per sub-stat
+- [x] XP/level engine, level-up coin bonus (paid once per level), auditable coin ledger
+- [x] Daily tick (WorkManager + on app open): decay with catch-up after days offline, streak breaking; idempotent
+- [x] IRL reward shop: custom rewards, repeatable/one-time, claim with confirmation, history
+- [x] JSON backup export/import (Storage Access Framework) + Android Auto Backup of the database
+- [x] Tests: 60+ tests incl. Room repository tests and rendered screenshots of every screen
+- [ ] Moved to phase 3, together with notifications: notification settings (per-category on/off, pause)
 
 ### Phase 2: Assessment (week 7–10)
 - [ ] Test framework: resumable battery, break between tests, abandonment → PatienceEvent
@@ -336,6 +339,7 @@ Each phase ends with a releasable APK built by CI on merge to `main`.
 - [ ] Stat trend charts
 
 ### Phase 4: Cosmetics & coziness (week 14–16)
+- [ ] Final art from reference images (see `docs/ART_PROMPTS.md`): character sprite layers, book-nook room, activity icons. The 32×43 code-drawn avatar is a placeholder
 - [ ] Cosmetic shop + inventory + equip
 - [ ] Room decoration, room evolution by level
 - [ ] Animations (idle avatar, coin burst, level-up scroll), SFX/music

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and lower backup rules. -->
+<full-backup-content>
+    <include domain="database" path="level-up.db" />
+</full-backup-content>

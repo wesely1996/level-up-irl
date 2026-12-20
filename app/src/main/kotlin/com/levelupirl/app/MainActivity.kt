@@ -3,32 +3,60 @@ package com.levelupirl.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import com.levelupirl.app.ui.CharacterSheetScreen
+import com.levelupirl.app.ui.AvatarEditScreen
+import com.levelupirl.app.ui.MainScreen
+import com.levelupirl.app.ui.OnboardingScreen
 import com.levelupirl.app.ui.SettingsScreen
 import com.levelupirl.designsystem.LevelUpColors
 import com.levelupirl.designsystem.LevelUpTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        val repository = container.repository
         setContent {
             LevelUpTheme {
                 Box(Modifier.fillMaxSize().background(LevelUpColors.Wood).safeDrawingPadding()) {
-                    val nav = rememberNavController()
-                    NavHost(navController = nav, startDestination = "sheet") {
-                        composable("sheet") { CharacterSheetScreen(onOpenSettings = { nav.navigate("settings") }) }
-                        composable("settings") { SettingsScreen(onBack = { nav.popBackStack() }) }
+                    // null = still loading, false = no character yet, true = ready.
+                    val hasProfile by produceState<Boolean?>(null) {
+                        repository.hasProfile.collect { value = it != null }
+                    }
+                    when (hasProfile) {
+                        null -> Unit
+                        false -> OnboardingScreen()
+                        true -> {
+                            val nav = rememberNavController()
+                            NavHost(navController = nav, startDestination = "main") {
+                                composable("main") {
+                                    MainScreen(
+                                        onOpenSettings = { nav.navigate("settings") },
+                                        onEditAvatar = { nav.navigate("avatar") },
+                                    )
+                                }
+                                composable("settings") { SettingsScreen(onBack = { nav.popBackStack() }) }
+                                composable("avatar") { AvatarEditScreen(onDone = { nav.popBackStack() }) }
+                            }
+                        }
                     }
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        container.launch { runDailyTick() }
     }
 }

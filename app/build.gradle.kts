@@ -71,6 +71,10 @@ android {
         buildConfig = true
     }
 
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+
     lint {
         // aapt2 still needs mipmap-anydpi-v26 for adaptive icons, despite minSdk 26.
         disable += "ObsoleteSdkInt"
@@ -81,6 +85,8 @@ android {
 dependencies {
     implementation(project(":core:domain"))
     implementation(project(":core:designsystem"))
+    implementation(project(":core:data"))
+    implementation(libs.work.runtime)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
@@ -91,6 +97,10 @@ dependencies {
     debugImplementation(libs.compose.ui.tooling)
 
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+    debugImplementation(libs.compose.ui.test.manifest)
     // Real org.json for JVM unit tests (the Android stub throws).
     testImplementation(libs.org.json)
 }

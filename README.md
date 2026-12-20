@@ -6,15 +6,19 @@ Your avatar's stats (STR, DEX, INT, WIS, CHA, EQ, each with detailed sub-stats) 
 coins, then spend them on real-life treats you define or on cosmetics for your character and book-nook room.
 
 - 📜 **Development plan:** [`docs/DEVELOPMENT_PLAN.md`](docs/DEVELOPMENT_PLAN.md)
+- 🎨 **Art reference prompts:** [`docs/ART_PROMPTS.md`](docs/ART_PROMPTS.md)
 - ⚙️ **CI/CD:** PRs into `main` run tests + lint. Merges to `main` build the app; a **public release** is published
   only when `VERSION_NAME` in [`version.properties`](version.properties) changes.
+
+![Phase 1 screens](docs/screenshots/phase1.png)
 
 ## Project layout
 
 | Module | Contents |
 |---|---|
-| `:app` | Activity, navigation, screens (character sheet, settings + update check) |
-| `:core:domain` | Pure-Kotlin game rules: stat scale, sub-stats, decay, XP, hidden willpower, versions |
+| `:app` | Activity, navigation, screens (onboarding, character sheet, habits, activity log, reward shop, settings), daily worker |
+| `:core:domain` | Pure-Kotlin game rules: stat scale, sub-stats, decay, XP, training, economy, streaks, hidden willpower, activity catalog |
+| `:core:data` | Room database, `GameRepository` (all game actions, transactional), JSON backup |
 | `:core:designsystem` | Pixel-art Compose components, palette, Pixelify Sans font, code-defined sprites |
 
 ## Building
@@ -24,6 +28,7 @@ Requires JDK 17+ and the Android SDK (platform `android-37.2`).
 ```bash
 ./gradlew :app:assembleDebug        # debug APK
 ./gradlew testDebugUnitTest :core:domain:test lintDebug
+# screenshots of every screen are written to app/build/screenshots/
 ```
 
 ## Releasing

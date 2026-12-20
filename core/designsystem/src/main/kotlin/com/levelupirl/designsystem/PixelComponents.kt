@@ -125,12 +125,13 @@ fun StatRow(
     color: Color,
     modifier: Modifier = Modifier,
     barMax: Int = 200,
+    trailing: String = value.toString(),
 ) {
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.labelLarge, color = LevelUpColors.Ink, modifier = Modifier.width(56.dp))
         PixelBar(value / barMax.toFloat(), color, Modifier.weight(1f))
         Text(
-            value.toString(),
+            trailing,
             style = MaterialTheme.typography.labelLarge,
             color = LevelUpColors.Ink,
             textAlign = TextAlign.End,

@@ -19,3 +19,4 @@ rootProject.name = "level-up-irl"
 include(":app")
 include(":core:domain")
 include(":core:designsystem")
+include(":core:data")
