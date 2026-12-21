@@ -20,6 +20,11 @@ android {
         // Exported schemas are needed by MigrationTestHelper.
         getByName("test").assets.directories.add("$projectDir/schemas")
     }
+    lint {
+        // mockwebserver is pinned to the OkHttp version the Anthropic SDK ships with.
+        disable += "NewerVersionAvailable"
+        warningsAsErrors = true
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -38,10 +43,14 @@ dependencies {
     ksp(libs.room.compiler)
     api(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.json)
+    // Official Anthropic SDK for the bring-your-own-key Claude provider.
+    implementation(libs.anthropic.java)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.room.testing)
+    testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.org.json)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.kotlinx.coroutines.test)
 }

@@ -97,6 +97,8 @@ fun SettingsScreen(onBack: () -> Unit) {
 
         NotificationsSection()
 
+        LessonsSection()
+
         BackupSection()
 
         PixelButton("Back", onClick = onBack, modifier = Modifier.fillMaxWidth())
@@ -242,5 +244,37 @@ private fun ToggleRow(label: String, on: Boolean, onChange: (Boolean) -> Unit) {
     ) {
         Text(label, style = MaterialTheme.typography.bodyMedium, color = LevelUpColors.Ink, modifier = Modifier.weight(1f))
         PixelChoiceRow(listOf(true, false), on, { if (it) "On" else "Off" }, onChange)
+    }
+}
+
+@Composable
+private fun LessonsSection() {
+    val container = LocalContext.current.container
+    val settings by container.settings.settings.collectAsStateWithLifecycle(container.settings.current())
+    val bytes by container.lessons.bytesUsed.collectAsStateWithLifecycle(0L)
+    var status by remember { mutableStateOf<String?>(null) }
+    PixelPanel(Modifier.fillMaxWidth()) {
+        Text("Lessons storage", style = MaterialTheme.typography.titleMedium, color = LevelUpColors.Ink)
+        Text(
+            "Lessons download when you open them. Unread ones are removed to keep the app light. ${bytes / 1024} KB used.",
+            style = MaterialTheme.typography.labelMedium,
+            color = LevelUpColors.InkFaded,
+            modifier = Modifier.padding(vertical = 4.dp),
+        )
+        Text("Remove after not reading for", style = MaterialTheme.typography.labelMedium, color = LevelUpColors.InkFaded)
+        PixelChoiceRow(listOf(3, 7, 14, 30, 0), settings.lessonCleanupDays, { if (it == 0) "Never" else "$it days" }, { d ->
+            container.settings.update { it.copy(lessonCleanupDays = d) }
+        })
+        PixelButton("Download all lessons (keep forever)", onClick = {
+            status = "Downloading…"
+            container.appScope.launch {
+                status = runCatching { container.lessons.downloadAll() }
+                    .fold({ n -> container.settings.update { it.copy(lessonCleanupDays = 0) }; "Downloaded $n lessons. They stay on this phone." }, { "Download failed. Check your internet connection." })
+            }
+        }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+        PixelButton("Delete downloaded lessons", onClick = {
+            container.appScope.launch { status = "Deleted ${container.lessons.deleteAllUnpinned()} lessons. Kept lessons stay." }
+        }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+        status?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = LevelUpColors.Ink, modifier = Modifier.padding(top = 6.dp)) }
     }
 }

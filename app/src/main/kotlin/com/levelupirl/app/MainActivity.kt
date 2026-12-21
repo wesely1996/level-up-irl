@@ -16,6 +16,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.levelupirl.app.ui.AvatarEditScreen
 import com.levelupirl.app.ui.GoalPickerScreen
+import com.levelupirl.app.ui.AiSettingsScreen
+import com.levelupirl.app.ui.LessonScreen
 import com.levelupirl.domain.goals.GoalPeriod
 import com.levelupirl.app.ui.MainScreen
 import com.levelupirl.app.ui.OnboardingScreen
@@ -53,9 +55,15 @@ class MainActivity : ComponentActivity() {
                                         onOpenSettings = { nav.navigate("settings") },
                                         onEditAvatar = { nav.navigate("avatar") },
                                         onOpenAssessment = { nav.navigate("assessment") },
+                                        onOpenLesson = { nav.navigate("lesson/$it") },
+                                        onOpenAiSettings = { nav.navigate("ai") },
                                     )
                                 }
                                 composable("settings") { SettingsScreen(onBack = { nav.popBackStack() }) }
+                                composable("lesson/{id}") { entry ->
+                                    LessonScreen(entry.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() })
+                                }
+                                composable("ai") { AiSettingsScreen(onBack = { nav.popBackStack() }) }
                                 composable("avatar") { AvatarEditScreen(onDone = { nav.popBackStack() }) }
                                 composable("assessment") {
                                     AssessmentScreen(

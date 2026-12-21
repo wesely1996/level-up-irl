@@ -17,6 +17,7 @@ import com.levelupirl.data.db.ClaimEntity
 import com.levelupirl.data.db.StatSnapshotEntity
 import com.levelupirl.data.db.InventoryEntity
 import com.levelupirl.data.db.AchievementEntity
+import com.levelupirl.data.db.LessonEntity
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -40,10 +41,12 @@ data class BackupFile(
     val statSnapshots: List<StatSnapshotEntity> = emptyList(),
     val inventory: List<InventoryEntity> = emptyList(),
     val achievements: List<AchievementEntity> = emptyList(),
+    /** Only AI-generated and pinned lessons; library lessons can be downloaded again. */
+    val lessons: List<LessonEntity> = emptyList(),
 ) {
     companion object {
         const val FORMAT = "level-up-irl-backup"
-        const val FORMAT_VERSION = 4
+        const val FORMAT_VERSION = 5
     }
 }
 
@@ -69,6 +72,7 @@ class BackupManager(private val db: LevelUpDatabase) {
             statSnapshots = db.goalDao().allSnapshots(),
             inventory = db.cosmeticDao().inventory(),
             achievements = db.cosmeticDao().achievements(),
+            lessons = db.lessonDao().all().filter { it.source == LessonEntity.SOURCE_AI || it.pinned },
         )
         json.encodeToString(BackupFile.serializer(), file)
     }
@@ -106,6 +110,7 @@ class BackupManager(private val db: LevelUpDatabase) {
             db.goalDao().upsertSnapshots(file.statSnapshots)
             db.cosmeticDao().upsertItems(file.inventory)
             db.cosmeticDao().insertAchievements(file.achievements)
+            db.lessonDao().upsertAll(file.lessons)
         }
     }
 }

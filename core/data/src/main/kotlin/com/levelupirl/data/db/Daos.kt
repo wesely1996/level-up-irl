@@ -307,3 +307,36 @@ interface CosmeticDao {
     @Query("DELETE FROM inventory") suspend fun clearInventory()
     @Query("DELETE FROM achievement") suspend fun clearAchievements()
 }
+
+@Dao
+interface LessonDao {
+    @Query("SELECT * FROM lesson ORDER BY lastViewedAt DESC")
+    fun observeAll(): Flow<List<LessonEntity>>
+
+    @Query("SELECT * FROM lesson WHERE id = :id")
+    suspend fun get(id: String): LessonEntity?
+
+    @Query("SELECT * FROM lesson")
+    suspend fun all(): List<LessonEntity>
+
+    @Upsert
+    suspend fun upsert(lesson: LessonEntity)
+
+    @Upsert
+    suspend fun upsertAll(lessons: List<LessonEntity>)
+
+    @Query("UPDATE lesson SET lastViewedAt = :at WHERE id = :id")
+    suspend fun markViewed(id: String, at: Long)
+
+    @Query("UPDATE lesson SET pinned = :pinned WHERE id = :id")
+    suspend fun setPinned(id: String, pinned: Boolean)
+
+    @Query("DELETE FROM lesson WHERE pinned = 0 AND lastViewedAt < :before")
+    suspend fun deleteUnviewedSince(before: Long): Int
+
+    @Query("DELETE FROM lesson WHERE pinned = 0")
+    suspend fun deleteUnpinned(): Int
+
+    @Query("SELECT COALESCE(SUM(LENGTH(markdown)), 0) FROM lesson")
+    fun observeBytes(): Flow<Long>
+}

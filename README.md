@@ -14,6 +14,7 @@ coins, then spend them on real-life treats you define or on cosmetics for your c
 ![Phase 2 assessment](docs/screenshots/phase2.png)
 ![Phase 3 goals, quests, trends](docs/screenshots/phase3.png)
 ![Phase 4 room and cosmetics](docs/screenshots/phase4.png)
+![Phase 5 coach and lessons](docs/screenshots/phase5.png)
 
 ## Project layout
 

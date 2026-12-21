@@ -32,6 +32,8 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -43,6 +45,8 @@ fun PixelTextField(
     label: String,
     modifier: Modifier = Modifier,
     keyboardType: KeyboardType = KeyboardType.Text,
+    /** Masks the text, for passwords and API keys. */
+    secret: Boolean = false,
 ) {
     Column(modifier) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = LevelUpColors.InkFaded)
@@ -52,7 +56,8 @@ fun PixelTextField(
             singleLine = true,
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = LevelUpColors.Ink),
             cursorBrush = SolidColor(LevelUpColors.Ink),
-            keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+            keyboardOptions = KeyboardOptions(keyboardType = if (secret) KeyboardType.Password else keyboardType, autoCorrectEnabled = !secret),
+            visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 2.dp)

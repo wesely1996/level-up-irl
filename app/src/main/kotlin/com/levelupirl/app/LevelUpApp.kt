@@ -13,6 +13,8 @@ import com.levelupirl.app.notify.ReminderWorker
 import com.levelupirl.app.widget.Widgets
 import com.levelupirl.data.backup.BackupManager
 import com.levelupirl.data.settings.SettingsStore
+import com.levelupirl.data.coach.KeystoreApiKeyStore
+import com.levelupirl.data.coach.LessonLibrary
 import com.levelupirl.data.db.LevelUpDatabase
 import com.levelupirl.data.repo.GameRepository
 import kotlinx.coroutines.CoroutineScope
@@ -27,6 +29,8 @@ class AppContainer(private val context: Context) {
     val repository = GameRepository(database)
     val backup = BackupManager(database)
     val settings = SettingsStore(context)
+    val apiKeys = KeystoreApiKeyStore(context)
+    val lessons = LessonLibrary(database, BuildConfig.LESSONS_URL, context.filesDir)
 
     /** Outlives screens, so a write started from the UI always finishes. */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

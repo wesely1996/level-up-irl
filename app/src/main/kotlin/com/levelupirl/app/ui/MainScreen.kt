@@ -19,10 +19,16 @@ import com.levelupirl.app.container
 import com.levelupirl.designsystem.PixelTab
 import com.levelupirl.designsystem.PixelTabBar
 
-private val tabs = listOf(PixelTab("Hero"), PixelTab("Quests"), PixelTab("Log"), PixelTab("Shop"))
+private val tabs = listOf(PixelTab("Hero"), PixelTab("Quests"), PixelTab("Log"), PixelTab("Shop"), PixelTab("Coach"))
 
 @Composable
-fun MainScreen(onOpenSettings: () -> Unit, onEditAvatar: () -> Unit, onOpenAssessment: () -> Unit = {}) {
+fun MainScreen(
+    onOpenSettings: () -> Unit,
+    onEditAvatar: () -> Unit,
+    onOpenAssessment: () -> Unit = {},
+    onOpenLesson: (String) -> Unit = {},
+    onOpenAiSettings: () -> Unit = {},
+) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     AskForNotificationsOnce()
     LevelUpWatcher()
@@ -33,6 +39,7 @@ fun MainScreen(onOpenSettings: () -> Unit, onEditAvatar: () -> Unit, onOpenAsses
                 1 -> HabitsScreen()
                 2 -> ActivityLogScreen()
                 3 -> RewardsScreen()
+                4 -> CoachScreen(onOpenLesson, onOpenAssessment, onOpenAiSettings)
             }
         }
         PixelTabBar(tabs, tab, { tab = it })
