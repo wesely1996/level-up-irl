@@ -17,14 +17,14 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.levelupirl.app.container
-import com.levelupirl.designsystem.AvatarSprites
+import com.levelupirl.designsystem.AvatarPalette
+import com.levelupirl.designsystem.BookNookScene
 import com.levelupirl.designsystem.ColorSwatchRow
 import com.levelupirl.designsystem.LevelUpColors
 import com.levelupirl.designsystem.PanelStyle
 import com.levelupirl.designsystem.PixelButton
 import com.levelupirl.designsystem.PixelChoiceRow
 import com.levelupirl.designsystem.PixelPanel
-import com.levelupirl.designsystem.PixelSpriteImage
 import com.levelupirl.designsystem.PixelTextField
 import com.levelupirl.designsystem.TitleBanner
 import com.levelupirl.domain.avatar.AvatarConfig
@@ -88,7 +88,7 @@ fun OnboardingScreen() {
 @Composable
 fun AvatarCreator(avatar: AvatarConfig, onChange: (AvatarConfig) -> Unit) {
     PixelPanel(Modifier.fillMaxWidth(), style = PanelStyle.Wood) {
-        PixelSpriteImage(AvatarSprites.build(avatar), Modifier.fillMaxWidth().height(160.dp), contentDescription = "Preview of your character")
+        BookNookScene(avatar, emptySet(), Modifier.fillMaxWidth().height(220.dp))
     }
     PixelPanel(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -96,13 +96,13 @@ fun AvatarCreator(avatar: AvatarConfig, onChange: (AvatarConfig) -> Unit) {
             InkText("Hair style", faded = true)
             PixelChoiceRow(HairStyle.entries, avatar.hairStyle, { it.label }, { onChange(avatar.copy(hairStyle = it)) })
             InkText("Hair color", faded = true)
-            ColorSwatchRow(AvatarSprites.hairColors, avatar.hairColor, { onChange(avatar.copy(hairColor = it)) }, "Hair color")
+            ColorSwatchRow(AvatarPalette.hairColors, avatar.hairColor, { onChange(avatar.copy(hairColor = it)) }, "Hair color")
             InkText("Skin tone", faded = true)
-            ColorSwatchRow(AvatarSprites.skinTones, avatar.skinTone, { onChange(avatar.copy(skinTone = it)) }, "Skin tone")
+            ColorSwatchRow(AvatarPalette.skinTones, avatar.skinTone, { onChange(avatar.copy(skinTone = it)) }, "Skin tone")
             InkText("Outfit", faded = true)
-            ColorSwatchRow(AvatarSprites.outfitColors, avatar.outfitColor, { onChange(avatar.copy(outfitColor = it)) }, "Outfit color")
+            ColorSwatchRow(AvatarPalette.outfitColors, avatar.outfitColor, { onChange(avatar.copy(outfitColor = it)) }, "Outfit color")
             InkText("Trousers", faded = true)
-            ColorSwatchRow(AvatarSprites.pantsColors, avatar.pantsColor, { onChange(avatar.copy(pantsColor = it)) }, "Trousers color")
+            ColorSwatchRow(AvatarPalette.pantsColors, avatar.pantsColor, { onChange(avatar.copy(pantsColor = it)) }, "Trousers color")
         }
     }
 }

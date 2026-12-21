@@ -22,6 +22,9 @@ object LevelUpColors {
     val InkFaded = Color(0xFF7A5C3E)
     val Gold = Color(0xFFE8A83A)
     val GoldDark = Color(0xFFB07A1E)
+    val GoldLight = Color(0xFFF5D78A)
+    val Brass = Color(0xFFC9973F)
+    val BrassLight = Color(0xFFF0CF7A)
     val Leaf = Color(0xFF5E8C3A)
 
     val Str = Color(0xFFD9483B)

@@ -19,7 +19,13 @@ import com.levelupirl.app.container
 import com.levelupirl.designsystem.PixelTab
 import com.levelupirl.designsystem.PixelTabBar
 
-private val tabs = listOf(PixelTab("Hero"), PixelTab("Quests"), PixelTab("Log"), PixelTab("Shop"), PixelTab("Coach"))
+private val tabs = listOf(
+    PixelTab("Hero", "tab_hero"),
+    PixelTab("Quests", "tab_quests"),
+    PixelTab("Log", "tab_log"),
+    PixelTab("Shop", "tab_shop"),
+    PixelTab("Coach", "tab_coach"),
+)
 
 @Composable
 fun MainScreen(

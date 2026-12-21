@@ -27,7 +27,6 @@ import com.levelupirl.designsystem.PixelDialog
 import com.levelupirl.designsystem.PixelFont
 import com.levelupirl.designsystem.PixelPanel
 import com.levelupirl.domain.achievements.Achievements
-import com.levelupirl.domain.cosmetics.RoomTier
 import com.levelupirl.domain.economy.Economy
 
 /** Shows a level-up scroll (with a fanfare) the first time a new level is seen. */
@@ -43,8 +42,6 @@ fun LevelUpWatcher() {
         else if (level > seen) { shown = level; container.sound(Sound.LEVEL_UP) }
     }
     if (shown > 0) {
-        val previousTier = RoomTier.forLevel(container.settings.int("seen_level", 1))
-        val tier = RoomTier.forLevel(shown)
         PixelDialog(onDismiss = {}, title = "Level up!") {
             Text(
                 "$shown",
@@ -52,7 +49,6 @@ fun LevelUpWatcher() {
                 color = LevelUpColors.GoldDark, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
             )
             InkText("You reached level $shown and earned ${Economy.levelUpCoins(shown)} bonus coins.")
-            if (tier != previousTier) InkText("Your room grew into a ${tier.label.lowercase()}!")
             PixelButton("Onward!", onClick = {
                 container.settings.setInt("seen_level", shown)
                 shown = 0

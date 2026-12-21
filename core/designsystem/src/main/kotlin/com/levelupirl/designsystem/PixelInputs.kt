@@ -184,7 +184,7 @@ val CoinSprite = PixelSprite(
     ),
 )
 
-data class PixelTab(val label: String)
+data class PixelTab(val label: String, val icon: String? = null)
 
 @Composable
 fun PixelTabBar(tabs: List<PixelTab>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
@@ -204,14 +204,17 @@ fun PixelTabBar(tabs: List<PixelTab>, selected: Int, onSelect: (Int) -> Unit, mo
                     .border(PixelUnit, if (isSelected) LevelUpColors.Parchment else LevelUpColors.WoodLight)
                     .semantics { this.selected = isSelected; role = Role.Tab }
                     .clickable { onSelect(index) }
-                    .padding(vertical = 10.dp),
+                    .padding(vertical = 4.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    tab.label,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (isSelected) LevelUpColors.Ink else LevelUpColors.Parchment,
-                )
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    tab.icon?.let { PixelIcon(it, Modifier.size(26.dp)) }
+                    Text(
+                        tab.label,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (isSelected) LevelUpColors.Ink else LevelUpColors.Parchment,
+                    )
+                }
             }
         }
     }
