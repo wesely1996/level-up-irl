@@ -12,6 +12,7 @@ import com.levelupirl.app.container
 class DailyTickWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         applicationContext.container.repository.runDailyTick()
+        com.levelupirl.app.widget.Widgets.updateAll(applicationContext)
         return Result.success()
     }
 

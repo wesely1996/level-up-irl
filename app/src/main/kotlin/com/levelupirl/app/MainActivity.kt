@@ -15,6 +15,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.levelupirl.app.ui.AvatarEditScreen
+import com.levelupirl.app.ui.GoalPickerScreen
+import com.levelupirl.domain.goals.GoalPeriod
 import com.levelupirl.app.ui.MainScreen
 import com.levelupirl.app.ui.OnboardingScreen
 import com.levelupirl.app.ui.SettingsScreen
@@ -35,10 +37,15 @@ class MainActivity : ComponentActivity() {
                     val hasProfile by produceState<Boolean?>(null) {
                         repository.hasProfile.collect { value = it != null }
                     }
-                    when (hasProfile) {
-                        null -> Unit
-                        false -> OnboardingScreen()
-                        true -> {
+                    // The week's and month's goals must be chosen before playing on.
+                    val needsGoal by produceState<GoalPeriod?>(null, hasProfile) {
+                        if (hasProfile == true) repository.periodNeedingGoal().collect { value = it }
+                    }
+                    when {
+                        hasProfile == null -> Unit
+                        hasProfile == false -> OnboardingScreen()
+                        needsGoal != null -> GoalPickerScreen(needsGoal!!)
+                        else -> {
                             val nav = rememberNavController()
                             NavHost(navController = nav, startDestination = "main") {
                                 composable("main") {

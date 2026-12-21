@@ -10,11 +10,19 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.levelupirl.app.LevelUpApp
+import com.levelupirl.data.db.StatSnapshotEntity
+import com.levelupirl.domain.goals.GoalMetric
+import com.levelupirl.domain.goals.GoalPeriod
+import com.levelupirl.domain.goals.GoalSpec
+import com.levelupirl.domain.stats.Stat
+import com.levelupirl.domain.stats.StatCategory
 import com.levelupirl.app.ui.assessment.AssessmentScreen
 import com.levelupirl.app.ui.assessment.TestScreen
 import kotlinx.coroutines.flow.first
@@ -65,6 +73,17 @@ class ScreensRenderTest {
         repo.addReward("Chocolate bar", 80, repeatable = true)
         repo.addReward("1 hour of gaming", 200, repeatable = true)
         repo.addReward("New board game", 1500, repeatable = false)
+        repo.setGoal(GoalPeriod.WEEK, GoalSpec("Reading: 180 min", GoalMetric.ACTIVITY_AMOUNT, 180, listOf("reading"), stat = Stat.INT))
+        repo.setGoal(GoalPeriod.MONTH, GoalSpec("Train your body on 16 days", GoalMetric.ACTIVE_DAYS, 16, category = StatCategory.PHYSICAL))
+        // Ten days of history for the trend chart.
+        val today = repo.today()
+        app.container.database.goalDao().upsertSnapshots(
+            (1..10).flatMap { d ->
+                Stat.entries.mapIndexed { i, stat ->
+                    StatSnapshotEntity(today - d, stat.name, 100.0 + (10 - d) * (i - 1) * 0.4 + (d % 3))
+                }
+            },
+        )
     }
 
     private fun render(name: String, content: @Composable () -> Unit) {
@@ -96,16 +115,34 @@ class ScreensRenderTest {
         render("02-character-sheet") { MainScreen(onOpenSettings = {}, onEditAvatar = {}) }
         waitForText("Nikola")
         snapshot("02-character-sheet")
-        compose.onNodeWithText("STR").performClick()
+        compose.onAllNodesWithText("STR")[0].performClick()
         compose.waitForIdle()
         snapshot("03-character-sheet-substats")
+    }
+
+    @Test fun goalPicker() {
+        runBlocking { app.container.repository.createProfile("Nikola", 1996, Sex.MALE, AvatarConfig()) }
+        render("14-goal-picker") { GoalPickerScreen(GoalPeriod.WEEK) }
+        waitForText("Seal the goal")
+        waitForText("Train your body")
+        snapshot("14-goal-picker")
+    }
+
+    @Test fun characterSheetTrends() {
+        seed()
+        render("15-trends") { CharacterSheetScreen(onOpenSettings = {}, onEditAvatar = {}, onOpenAssessment = {}) }
+        waitForText("Stat trends")
+        compose.onNodeWithText("Stat trends · 30 days").performScrollTo()
+        compose.waitForIdle()
+        snapshot("15-trends")
     }
 
     @Test fun habits() {
         seed()
         render("04-habits") { MainScreen(onOpenSettings = {}, onEditAvatar = {}) }
-        compose.onNodeWithText("Habits").performClick()
+        compose.onNodeWithText("Quests").performClick()
         waitForText("50 push-ups")
+        waitForText("Today's quests")
         snapshot("04-habits")
     }
 

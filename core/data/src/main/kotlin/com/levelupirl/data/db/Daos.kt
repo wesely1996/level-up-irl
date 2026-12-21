@@ -93,6 +93,10 @@ interface AwardDao {
 
     @Query("SELECT * FROM award")
     suspend fun all(): List<AwardEntity>
+
+    /** Most logged activity ids since [from], most frequent first. */
+    @Query("SELECT label FROM award WHERE source = 'activity' AND day >= :from GROUP BY label ORDER BY COUNT(*) DESC LIMIT :limit")
+    suspend fun frequentActivities(from: Long, limit: Int): List<String>
 }
 
 @Dao
@@ -111,6 +115,9 @@ interface CoinDao {
 
     @Query("DELETE FROM coin_transaction WHERE awardId = :awardId")
     suspend fun deleteForAward(awardId: Long)
+
+    @Query("DELETE FROM coin_transaction WHERE claimId = :claimId")
+    suspend fun deleteForClaim(claimId: Long)
 
     @Query("SELECT * FROM coin_transaction")
     suspend fun all(): List<CoinTransactionEntity>
@@ -190,4 +197,68 @@ interface AssessmentDao {
 
     @Query("DELETE FROM test_result") suspend fun clearResults()
     @Query("DELETE FROM patience_event") suspend fun clearPatienceEvents()
+}
+
+@Dao
+interface GoalDao {
+    @Query("SELECT * FROM goal WHERE status = 'ACTIVE' OR periodEnd >= :today ORDER BY period DESC, id")
+    fun observeCurrent(today: Long): Flow<List<GoalEntity>>
+
+    @Query("SELECT * FROM goal WHERE status = 'ACTIVE'")
+    suspend fun active(): List<GoalEntity>
+
+    @Query("SELECT * FROM goal WHERE period = :period AND periodStart = :periodStart")
+    suspend fun forPeriod(period: String, periodStart: Long): List<GoalEntity>
+
+    @Query("SELECT * FROM goal WHERE period = :period AND periodStart = :periodStart")
+    fun observeForPeriod(period: String, periodStart: Long): Flow<List<GoalEntity>>
+
+    @Query("SELECT * FROM goal ORDER BY periodStart DESC LIMIT :limit")
+    fun observeHistory(limit: Int): Flow<List<GoalEntity>>
+
+    @Query("SELECT * FROM goal")
+    suspend fun all(): List<GoalEntity>
+
+    @Insert
+    suspend fun insert(goal: GoalEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(goals: List<GoalEntity>)
+
+    @Update
+    suspend fun update(goal: GoalEntity)
+
+    @Query("SELECT * FROM claim WHERE goalId IN (:goalIds)")
+    suspend fun claimsFor(goalIds: List<Long>): List<ClaimEntity>
+
+    @Query("SELECT * FROM claim")
+    suspend fun allClaims(): List<ClaimEntity>
+
+    @Insert
+    suspend fun insertClaim(claim: ClaimEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertClaims(claims: List<ClaimEntity>)
+
+    @Query("DELETE FROM claim WHERE id = :id")
+    suspend fun deleteClaim(id: Long)
+
+    @Query("SELECT * FROM award WHERE day BETWEEN :from AND :to")
+    suspend fun awardsBetween(from: Long, to: Long): List<AwardEntity>
+
+    @Query("SELECT * FROM award WHERE day BETWEEN :from AND :to")
+    fun observeAwardsBetween(from: Long, to: Long): Flow<List<AwardEntity>>
+
+    @Upsert
+    suspend fun upsertSnapshots(rows: List<StatSnapshotEntity>)
+
+    @Query("SELECT * FROM stat_snapshot WHERE day >= :from ORDER BY day")
+    fun observeSnapshotsSince(from: Long): Flow<List<StatSnapshotEntity>>
+
+    @Query("SELECT * FROM stat_snapshot")
+    suspend fun allSnapshots(): List<StatSnapshotEntity>
+
+    @Query("DELETE FROM goal") suspend fun clearGoals()
+    @Query("DELETE FROM claim") suspend fun clearClaims()
+    @Query("DELETE FROM stat_snapshot") suspend fun clearSnapshots()
 }

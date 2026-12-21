@@ -333,12 +333,13 @@ Each phase ends with a releasable APK built by CI on merge to `main`.
 - [ ] Grow the question bank to ≥ 60 per subject (content task, ongoing)
 - [ ] Optional accelerometer rep counting (later)
 
-### Phase 3: Goals, quests & widgets (week 11–13)
-- [ ] Weekly/monthly goal picker with forced period prompts
-- [ ] Goal → quest generation
-- [ ] Glance widgets: Quick Log, Today's Quests, Character Card, Stat Watch
-- [ ] Notifications/reminders (habit reminders, decay warnings, goal prompts)
-- [ ] Stat trend charts
+### Phase 3: Goals, quests & widgets ✅
+- [x] Weekly/monthly goal planner that appears whenever the week or month has no goal (weeks start Monday); suggestions aim at the weakest and fading stats, targets scaled by hidden willpower; custom goals (amount of an activity, or active days in a category)
+- [x] Goal → daily quest: today's fair share of what's left; quests and goals pay coins (15 / 120 weekly / 500 monthly), reconciled on every change so undo takes rewards back; goals close as completed/failed when their period ends
+- [x] Glance widgets: Quick Log (favorite activities, one tap), Today's Quests (tap habits to check off), Character Card, Stat Watch
+- [x] Notifications: habit reminder (configurable hour), decay warnings, goal planning prompts; master on/off, pause for today or a week, per-kind toggles; Android 13 permission asked once
+- [x] Stat trend charts: daily snapshots, 30-day sparklines per stat (small multiples, labelled)
+- [x] Database v3 (goals, claims, snapshots) with a tested migration; backup format v3
 
 ### Phase 4: Cosmetics & coziness (week 14–16)
 - [ ] Final art from reference images (see `docs/ART_PROMPTS.md`): character sprite layers, book-nook room, activity icons. The 32×43 code-drawn avatar is a placeholder

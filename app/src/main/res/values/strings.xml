@@ -1,3 +1,7 @@
 <resources>
     <string name="app_name">Level Up IRL</string>
+    <string name="widget_character_description">Your character, level and coins</string>
+    <string name="widget_quests_description">Today\'s quests and habits. Tap a habit to check it off.</string>
+    <string name="widget_quick_log_description">Log your favorite activities with one tap</string>
+    <string name="widget_stat_watch_description">Your five stats at a glance, with decay warnings</string>
 </resources>

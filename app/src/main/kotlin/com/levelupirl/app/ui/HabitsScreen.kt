@@ -47,7 +47,8 @@ fun HabitsScreen() {
     var toArchive by remember { mutableStateOf<HabitEntity?>(null) }
 
     ScreenColumn {
-        TitleBanner("Daily Habits", Modifier.fillMaxWidth())
+        TitleBanner("Daily Quests & Habits", Modifier.fillMaxWidth())
+        GoalsAndQuests()
         PixelPanel(Modifier.fillMaxWidth()) {
             if (habits.isEmpty()) {
                 InkText("No habits yet. Add one below: small daily actions like \"Drink water\" or \"20 push-ups\".")
