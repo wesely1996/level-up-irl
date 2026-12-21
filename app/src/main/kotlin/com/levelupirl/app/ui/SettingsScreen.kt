@@ -25,6 +25,8 @@ import com.levelupirl.app.container
 import com.levelupirl.app.update.GitHubUpdateChecker
 import com.levelupirl.designsystem.LevelUpColors
 import com.levelupirl.designsystem.PixelButton
+import com.levelupirl.designsystem.PixelChoiceRow
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.levelupirl.designsystem.PixelDialog
 import com.levelupirl.designsystem.PixelPanel
 import com.levelupirl.designsystem.TitleBanner
@@ -92,6 +94,8 @@ fun SettingsScreen(onBack: () -> Unit) {
                 )
             }
         }
+
+        NotificationsSection()
 
         BackupSection()
 
@@ -176,5 +180,66 @@ private fun BackupSection() {
             Text(text, style = MaterialTheme.typography.bodyMedium, color = LevelUpColors.Ink)
             PixelButton("OK", onClick = { message = null }, modifier = Modifier.fillMaxWidth())
         }
+    }
+}
+
+@Composable
+private fun NotificationsSection() {
+    val context = LocalContext.current
+    val container = context.container
+    val settings by container.settings.settings.collectAsStateWithLifecycle(container.settings.current())
+    val today = container.repository.today()
+    val store = container.settings
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
+    PixelPanel(Modifier.fillMaxWidth()) {
+        Text("Notifications", style = MaterialTheme.typography.titleMedium, color = LevelUpColors.Ink)
+        Text(
+            when {
+                !settings.notificationsOn -> "Off. Your stats still fade if you don't train, there just won't be reminders."
+                settings.pausedUntilDay != null && today <= settings.pausedUntilDay!! ->
+                    "Paused until ${LocalDate.ofEpochDay(settings.pausedUntilDay!!)}."
+                else -> "On"
+            },
+            style = MaterialTheme.typography.labelMedium,
+            color = LevelUpColors.InkFaded,
+            modifier = Modifier.padding(vertical = 4.dp),
+        )
+        PixelChoiceRow(listOf(true, false), settings.notificationsOn, { if (it) "On" else "Off" }, { on ->
+            store.update { it.copy(notificationsOn = on, pausedUntilDay = null) }
+            if (on && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                permission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            }
+        })
+        if (settings.notificationsOn) {
+            Text("Pause", style = MaterialTheme.typography.labelMedium, color = LevelUpColors.InkFaded, modifier = Modifier.padding(top = 8.dp))
+            PixelChoiceRow(
+                listOf(0, 1, 7),
+                when (val p = settings.pausedUntilDay) { null -> 0; else -> if (p - today >= 6) 7 else if (p >= today) 1 else 0 },
+                { when (it) { 0 -> "Not paused"; 1 -> "Today"; else -> "1 week" } },
+                { days -> store.update { it.copy(pausedUntilDay = if (days == 0) null else today + days - 1) } },
+            )
+            Text("Reminders", style = MaterialTheme.typography.labelMedium, color = LevelUpColors.InkFaded, modifier = Modifier.padding(top = 8.dp))
+            ToggleRow("Habit reminders at ${settings.habitReminderHour}:00", settings.habitReminders) { on -> store.update { it.copy(habitReminders = on) } }
+            if (settings.habitReminders) {
+                androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
+                    PixelButton("Earlier", onClick = { store.update { it.copy(habitReminderHour = (it.habitReminderHour - 1).coerceAtLeast(6)) } })
+                    PixelButton("Later", onClick = { store.update { it.copy(habitReminderHour = (it.habitReminderHour + 1).coerceAtMost(23)) } })
+                }
+            }
+            ToggleRow("Stat decay warnings", settings.decayWarnings) { on -> store.update { it.copy(decayWarnings = on) } }
+            ToggleRow("Goal planning prompts", settings.goalPrompts) { on -> store.update { it.copy(goalPrompts = on) } }
+        }
+    }
+}
+
+@Composable
+private fun ToggleRow(label: String, on: Boolean, onChange: (Boolean) -> Unit) {
+    androidx.compose.foundation.layout.Row(
+        Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = LevelUpColors.Ink, modifier = Modifier.weight(1f))
+        PixelChoiceRow(listOf(true, false), on, { if (it) "On" else "Off" }, onChange)
     }
 }

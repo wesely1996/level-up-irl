@@ -31,4 +31,16 @@ class MigrationTest {
             assertEquals(0, c.getInt(0))
         }
     }
+
+    @Test fun migrate2To3AddsGoalTables() {
+        helper.createDatabase("migration-test-3", 2).apply {
+            execSQL("INSERT INTO coin_transaction (amount, reason, at) VALUES (10, 'x', 0)")
+            close()
+        }
+        val db = helper.runMigrationsAndValidate("migration-test-3", 3, true)
+        db.query("SELECT claimId FROM coin_transaction").use { c ->
+            c.moveToFirst()
+            assertEquals(true, c.isNull(0))
+        }
+    }
 }

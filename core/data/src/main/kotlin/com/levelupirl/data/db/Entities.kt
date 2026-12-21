@@ -107,6 +107,8 @@ data class CoinTransactionEntity(
     val reason: String,
     val at: Long,
     val awardId: Long? = null,
+    /** Set for quest and goal rewards. */
+    val claimId: Long? = null,
 )
 
 /** A real-life reward the player defined, e.g. "1 h gaming" for 200 coins. */
@@ -152,4 +154,55 @@ data class PatienceEventEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val testId: String,
     val at: Long,
+)
+
+/** A weekly or monthly goal. Its spec mirrors domain GoalSpec. */
+@Serializable
+@Entity(tableName = "goal", indices = [Index("periodStart")])
+data class GoalEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val period: String,
+    val periodStart: Long,
+    val periodEnd: Long,
+    val title: String,
+    val metric: String,
+    val target: Int,
+    /** Comma-separated activity ids. */
+    val activityIds: String = "",
+    val category: String? = null,
+    val stat: String? = null,
+    /** ACTIVE, COMPLETED or FAILED. */
+    val status: String = STATUS_ACTIVE,
+) {
+    companion object {
+        const val STATUS_ACTIVE = "ACTIVE"
+        const val STATUS_COMPLETED = "COMPLETED"
+        const val STATUS_FAILED = "FAILED"
+    }
+}
+
+/** A reward paid for a quest (per goal per day) or a reached goal. Reconciled after every change. */
+@Serializable
+@Entity(tableName = "claim", indices = [Index(value = ["goalId", "kind", "day"], unique = true)])
+data class ClaimEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val goalId: Long,
+    /** QUEST or GOAL. */
+    val kind: String,
+    val day: Long,
+    val coins: Long,
+) {
+    companion object {
+        const val KIND_QUEST = "QUEST"
+        const val KIND_GOAL = "GOAL"
+    }
+}
+
+/** Core stat values at the end of a day, for trend charts. */
+@Serializable
+@Entity(tableName = "stat_snapshot", primaryKeys = ["day", "stat"])
+data class StatSnapshotEntity(
+    val day: Long,
+    val stat: String,
+    val value: Double,
 )

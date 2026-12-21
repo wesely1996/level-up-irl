@@ -33,6 +33,15 @@ import com.levelupirl.domain.stats.SubStat
 import com.levelupirl.domain.stats.subStatOrNull
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import com.levelupirl.data.db.GoalEntity
+import com.levelupirl.data.db.StatSnapshotEntity
+import com.levelupirl.domain.goals.GoalPeriod
+import com.levelupirl.domain.goals.GoalSpec
+import com.levelupirl.domain.goals.GoalSuggestions
+import com.levelupirl.domain.goals.Periods
+import com.levelupirl.domain.stats.Stat
+import com.levelupirl.domain.stats.StatAggregator
 import kotlinx.coroutines.flow.map
 import kotlin.math.roundToLong
 
@@ -52,6 +61,8 @@ class GameRepository(
     private val coinDao = db.coinDao()
     private val rewardDao = db.rewardDao()
     private val assessmentDao = db.assessmentDao()
+    private val goalDao = db.goalDao()
+    private val goalEngine = GoalEngine(db)
 
     // ---- Observation -------------------------------------------------------
 
@@ -112,6 +123,7 @@ class GameRepository(
         )
         statDao.upsertSubStats(SubStat.entries.map { SubStatEntity(it.name, StatScale.AVERAGE, StatScale.AVERAGE) })
         statDao.upsertCategoryActivity(StatCategory.entries.map { CategoryActivityEntity(it.name, today) })
+        snapshotStats(today)
     }
 
     suspend fun updateAvatar(avatar: AvatarConfig) = db.withTransaction {
@@ -144,6 +156,13 @@ class GameRepository(
             rawGains = raw,
             reason = "Activity: ${activity.name}",
         )
+    }
+
+    /** The player's most used activities over the last month, padded with sensible defaults. */
+    suspend fun favoriteActivities(count: Int): List<String> {
+        val recent = awardDao.frequentActivities(time.today() - 30, count)
+        return (recent + listOf("push_ups", "reading", "running", "drawing")).distinct()
+            .filter { ActivityCatalog.find(it) != null }.take(count)
     }
 
     // ---- Habits ------------------------------------------------------------
@@ -213,6 +232,8 @@ class GameRepository(
             }
         }
         awardDao.delete(award.id)
+        goalEngine.reconcile(time.today(), time.nowMillis())
+        snapshotStats(time.today())
     }
 
     // ---- Rewards -----------------------------------------------------------
@@ -277,7 +298,9 @@ class GameRepository(
             testId = test.id, subStat = test.subStat.name, raw = raw, score = score,
             previousValue = current?.value ?: StatScale.AVERAGE, day = time.today(), at = time.nowMillis(),
         )
-        TestOutcome.Scored(result.copy(id = assessmentDao.insertResult(result)))
+        val saved = result.copy(id = assessmentDao.insertResult(result))
+        snapshotStats(time.today())
+        TestOutcome.Scored(saved)
     }
 
     /** The player quit in the middle of a running test: patience (hidden willpower) drops. */
@@ -292,6 +315,74 @@ class GameRepository(
 
     private fun ageBand(profile: ProfileEntity): AgeBand =
         AgeBand.of(LocalDate.ofEpochDay(time.today()).year - profile.birthYear)
+
+    // ---- Goals & quests ----------------------------------------------------
+
+    /** This week's and this month's goals with live progress and today's quests. */
+    fun currentGoals(): Flow<List<GoalView>> {
+        val today = time.today()
+        val week = Periods.range(GoalPeriod.WEEK, today)
+        val month = Periods.range(GoalPeriod.MONTH, today)
+        val from = minOf(week.start, month.start)
+        return combine(
+            goalDao.observeForPeriod(GoalPeriod.WEEK.name, week.start),
+            goalDao.observeForPeriod(GoalPeriod.MONTH.name, month.start),
+            goalDao.observeAwardsBetween(from, today),
+        ) { weekly, monthly, awards ->
+            (weekly + monthly).map { goalView(it, awards.filter { a -> a.day >= it.periodStart }, today) }
+        }
+    }
+
+    /** The first period (week before month) that still needs a goal, or null. */
+    fun periodNeedingGoal(): Flow<GoalPeriod?> {
+        val today = time.today()
+        return combine(
+            goalDao.observeForPeriod(GoalPeriod.WEEK.name, Periods.range(GoalPeriod.WEEK, today).start),
+            goalDao.observeForPeriod(GoalPeriod.MONTH.name, Periods.range(GoalPeriod.MONTH, today).start),
+        ) { weekly, monthly ->
+            when {
+                weekly.isEmpty() -> GoalPeriod.WEEK
+                monthly.isEmpty() -> GoalPeriod.MONTH
+                else -> null
+            }
+        }
+    }
+
+    suspend fun goalSuggestions(period: GoalPeriod): List<GoalSpec> {
+        val state = player.first() ?: return emptyList()
+        return GoalSuggestions.suggest(
+            period,
+            Stat.entries.associateWith { state.stat(it) },
+            state.decayWarnings.keys,
+            willpower(),
+        )
+    }
+
+    /** Sets a goal for the current [period]. */
+    suspend fun setGoal(period: GoalPeriod, spec: GoalSpec): Long = db.withTransaction {
+        val range = Periods.range(period, time.today())
+        val id = goalDao.insert(
+            GoalEntity(
+                period = period.name, periodStart = range.start, periodEnd = range.end,
+                title = spec.title.trim(), metric = spec.metric.name, target = spec.target,
+                activityIds = spec.activityIds.joinToString(","), category = spec.category?.name, stat = spec.stat?.name,
+            ),
+        )
+        goalEngine.reconcile(time.today(), time.nowMillis())
+        id
+    }
+
+    /** Core stat values per day for the last [days] days (oldest first). */
+    fun statHistory(days: Int): Flow<Map<Stat, List<Pair<Long, Double>>>> =
+        goalDao.observeSnapshotsSince(time.today() - days).map { rows ->
+            rows.mapNotNull { r -> Stat.entries.firstOrNull { it.name == r.stat }?.let { it to (r.day to r.value) } }
+                .groupBy({ it.first }, { it.second })
+        }
+
+    private suspend fun snapshotStats(day: Long) {
+        val subs = statDao.subStats().mapNotNull { e -> subStatOrNull(e.subStat)?.let { it to e.value } }.toMap()
+        goalDao.upsertSnapshots(Stat.entries.map { StatSnapshotEntity(day, it.name, StatAggregator.aggregate(it, subs)) })
+    }
 
     // ---- Daily tick --------------------------------------------------------
 
@@ -321,6 +412,8 @@ class GameRepository(
         val broken = habitDao.all().filter { it.streak > 0 && StreakRules.isBroken(it.lastCompletedDay, today) }
         if (broken.isNotEmpty()) habitDao.updateAll(broken.map { it.copy(streak = 0) })
 
+        goalEngine.finalize(today)
+        snapshotStats(today)
         profileDao.upsert(profile.copy(lastTickDay = today))
     }
 
@@ -378,6 +471,8 @@ class GameRepository(
             coinDao.insert(CoinTransactionEntity(amount = Economy.levelUpCoins(highestRewarded), reason = "Level $highestRewarded reached", at = now))
         }
         profileDao.upsert(profile.copy(totalXp = newXp, highestLevelRewarded = highestRewarded))
+        goalEngine.reconcile(today, now)
+        snapshotStats(today)
         return award.copy(id = awardId)
     }
 

@@ -12,6 +12,9 @@ import com.levelupirl.data.db.RewardEntity
 import com.levelupirl.data.db.SubStatEntity
 import com.levelupirl.data.db.PatienceEventEntity
 import com.levelupirl.data.db.TestResultEntity
+import com.levelupirl.data.db.GoalEntity
+import com.levelupirl.data.db.ClaimEntity
+import com.levelupirl.data.db.StatSnapshotEntity
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -30,10 +33,13 @@ data class BackupFile(
     val redemptions: List<RedemptionEntity>,
     val testResults: List<TestResultEntity> = emptyList(),
     val patienceEvents: List<PatienceEventEntity> = emptyList(),
+    val goals: List<GoalEntity> = emptyList(),
+    val claims: List<ClaimEntity> = emptyList(),
+    val statSnapshots: List<StatSnapshotEntity> = emptyList(),
 ) {
     companion object {
         const val FORMAT = "level-up-irl-backup"
-        const val FORMAT_VERSION = 2
+        const val FORMAT_VERSION = 3
     }
 }
 
@@ -54,6 +60,9 @@ class BackupManager(private val db: LevelUpDatabase) {
             redemptions = db.rewardDao().allRedemptions(),
             testResults = db.assessmentDao().allResults(),
             patienceEvents = db.assessmentDao().allPatienceEvents(),
+            goals = db.goalDao().all(),
+            claims = db.goalDao().allClaims(),
+            statSnapshots = db.goalDao().allSnapshots(),
         )
         json.encodeToString(BackupFile.serializer(), file)
     }
@@ -74,6 +83,7 @@ class BackupManager(private val db: LevelUpDatabase) {
             m.clearRedemptions(); m.clearRewards(); m.clearCoins(); m.clearAwards()
             m.clearHabits(); m.clearCategoryActivity(); m.clearSubStats(); m.clearProfile()
             db.assessmentDao().clearResults(); db.assessmentDao().clearPatienceEvents()
+            db.goalDao().clearGoals(); db.goalDao().clearClaims(); db.goalDao().clearSnapshots()
             db.profileDao().upsert(file.profile.single())
             db.statDao().upsertSubStats(file.subStats)
             db.statDao().upsertCategoryActivity(file.categoryActivity)
@@ -84,6 +94,9 @@ class BackupManager(private val db: LevelUpDatabase) {
             db.rewardDao().insertRedemptions(file.redemptions)
             db.assessmentDao().insertResults(file.testResults)
             db.assessmentDao().insertPatienceEvents(file.patienceEvents)
+            db.goalDao().insertAll(file.goals)
+            db.goalDao().insertClaims(file.claims)
+            db.goalDao().upsertSnapshots(file.statSnapshots)
         }
     }
 }

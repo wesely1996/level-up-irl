@@ -104,6 +104,8 @@ fun CharacterSheetScreen(onOpenSettings: () -> Unit, onEditAvatar: () -> Unit, o
             }
         }
 
+        StatTrends()
+
         PixelButton(
             if (tested.isEmpty()) "Start Quick Assessment\n(push-ups, quizzes, puzzles)" else "Assessment & retests (${tested.size}/${TestBattery.all.size})",
             onClick = onOpenAssessment,

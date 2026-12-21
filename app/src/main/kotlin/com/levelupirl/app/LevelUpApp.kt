@@ -6,7 +6,11 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.levelupirl.app.work.DailyTickWorker
+import com.levelupirl.app.notify.Notifier
+import com.levelupirl.app.notify.ReminderWorker
+import com.levelupirl.app.widget.Widgets
 import com.levelupirl.data.backup.BackupManager
+import com.levelupirl.data.settings.SettingsStore
 import com.levelupirl.data.db.LevelUpDatabase
 import com.levelupirl.data.repo.GameRepository
 import kotlinx.coroutines.CoroutineScope
@@ -16,16 +20,21 @@ import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
 
 /** Manual dependency container: the app is small enough not to need a DI framework. */
-class AppContainer(context: Context) {
+class AppContainer(private val context: Context) {
     val database: LevelUpDatabase = LevelUpDatabase.create(context)
     val repository = GameRepository(database)
     val backup = BackupManager(database)
+    val settings = SettingsStore(context)
 
     /** Outlives screens, so a write started from the UI always finishes. */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
+    /** Runs a game action and then refreshes the home-screen widgets. */
     fun launch(block: suspend GameRepository.() -> Unit) {
-        appScope.launch { repository.block() }
+        appScope.launch {
+            repository.block()
+            Widgets.updateAll(context)
+        }
     }
 }
 
@@ -36,6 +45,7 @@ open class LevelUpApp : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        Notifier.createChannels(this)
         scheduleBackgroundWork()
     }
 
@@ -44,6 +54,11 @@ open class LevelUpApp : Application() {
             DailyTickWorker.NAME,
             ExistingPeriodicWorkPolicy.KEEP,
             PeriodicWorkRequestBuilder<DailyTickWorker>(6, TimeUnit.HOURS).build(),
+        )
+        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
+            ReminderWorker.NAME,
+            ExistingPeriodicWorkPolicy.KEEP,
+            PeriodicWorkRequestBuilder<ReminderWorker>(1, TimeUnit.HOURS).build(),
         )
     }
 }

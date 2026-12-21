@@ -34,3 +34,18 @@ fun PixelSpriteImage(sprite: PixelSprite, modifier: Modifier = Modifier) {
     }
 }
 
+
+/** Renders the sprite to a bitmap at an integer [scale], e.g. for home-screen widgets. */
+fun PixelSprite.toBitmap(scale: Int): android.graphics.Bitmap {
+    val bmp = android.graphics.Bitmap.createBitmap(width * scale, height * scale, android.graphics.Bitmap.Config.ARGB_8888)
+    rows.forEachIndexed { y, row ->
+        row.forEachIndexed { x, c ->
+            val color = palette[c] ?: return@forEachIndexed
+            val argb = android.graphics.Color.argb(
+                (color.alpha * 255).toInt(), (color.red * 255).toInt(), (color.green * 255).toInt(), (color.blue * 255).toInt(),
+            )
+            for (dy in 0 until scale) for (dx in 0 until scale) bmp.setPixel(x * scale + dx, y * scale + dy, argb)
+        }
+    }
+    return bmp
+}

@@ -8,15 +8,23 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import com.levelupirl.app.container
 import com.levelupirl.designsystem.PixelTab
 import com.levelupirl.designsystem.PixelTabBar
 
-private val tabs = listOf(PixelTab("Hero"), PixelTab("Habits"), PixelTab("Log"), PixelTab("Shop"))
+private val tabs = listOf(PixelTab("Hero"), PixelTab("Quests"), PixelTab("Log"), PixelTab("Shop"))
 
 @Composable
 fun MainScreen(onOpenSettings: () -> Unit, onEditAvatar: () -> Unit, onOpenAssessment: () -> Unit = {}) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    AskForNotificationsOnce()
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f)) {
             when (tab) {
@@ -27,5 +35,19 @@ fun MainScreen(onOpenSettings: () -> Unit, onEditAvatar: () -> Unit, onOpenAsses
             }
         }
         PixelTabBar(tabs, tab, { tab = it })
+    }
+}
+
+/** Asks for the notification permission (Android 13+) once, after onboarding. */
+@Composable
+private fun AskForNotificationsOnce() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+    val settings = LocalContext.current.container.settings
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    LaunchedEffect(Unit) {
+        if (!settings.flag("asked_notifications")) {
+            settings.setFlag("asked_notifications")
+            launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
 }

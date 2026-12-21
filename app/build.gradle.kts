@@ -87,6 +87,7 @@ dependencies {
     implementation(project(":core:designsystem"))
     implementation(project(":core:data"))
     implementation(libs.work.runtime)
+    implementation(libs.glance.appwidget)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
