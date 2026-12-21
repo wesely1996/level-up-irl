@@ -59,6 +59,15 @@ private fun DrawScope.pixelFrame(style: PanelStyle, px: Float) {
     // Inner bottom/right shade for depth.
     drawRect(style.highlight, Offset(2 * px, h - 2 * px), Size(w - 4 * px, px))
     drawRect(style.highlight, Offset(w - 2 * px, 2 * px), Size(px, h - 4 * px))
+    // Brass corner plates, like the book-nook furniture.
+    if (style != PanelStyle.Gold) {
+        val s = 3 * px
+        listOf(Offset(px, px), Offset(w - px - s, px), Offset(px, h - px - s), Offset(w - px - s, h - px - s)).forEach { o ->
+            drawRect(LevelUpColors.Brass, o, Size(s, s))
+            drawRect(LevelUpColors.BrassLight, o, Size(px, px))
+            drawRect(LevelUpColors.WoodDark, Offset(o.x + px, o.y + px), Size(px, px))
+        }
+    }
 }
 
 @Composable
@@ -94,16 +103,16 @@ fun PixelButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
     }
 }
 
-/** Scroll-style title banner, as on top of each screen. */
+/** Wooden sign with gold lettering on top of each screen. */
 @Composable
 fun TitleBanner(text: String, modifier: Modifier = Modifier) {
-    PixelPanel(modifier = modifier, style = PanelStyle.Parchment) {
+    PixelPanel(modifier = modifier, style = PanelStyle.Wood) {
         Text(
             text = text.uppercase(),
-            style = MaterialTheme.typography.titleMedium,
-            color = LevelUpColors.Ink,
+            style = MaterialTheme.typography.headlineSmall,
+            color = LevelUpColors.GoldLight,
             textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
         )
     }
 }

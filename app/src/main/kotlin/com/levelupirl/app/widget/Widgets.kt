@@ -39,7 +39,7 @@ import androidx.glance.unit.ColorProvider
 import com.levelupirl.app.MainActivity
 import com.levelupirl.app.container
 import com.levelupirl.app.ui.color
-import com.levelupirl.designsystem.AvatarSprites
+import com.levelupirl.designsystem.AvatarArt
 import com.levelupirl.designsystem.CoinSprite
 import com.levelupirl.designsystem.LevelUpColors
 import com.levelupirl.designsystem.toBitmap
@@ -80,8 +80,10 @@ private fun Frame(content: @Composable () -> Unit) {
 
 class CharacterWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val p = context.container.repository.player.first()
-        val avatar = p?.let { AvatarSprites.build(it.avatar).toBitmap(4) }
+        val repo = context.container.repository
+        val p = repo.player.first()
+        val equipped = repo.inventory.first().filter { it.equipped }.map { it.itemId }.toSet()
+        val avatar = p?.let { AvatarArt.scaled(AvatarArt.avatar(context, it.avatar, equipped), 3) }
         val coin = CoinSprite.toBitmap(4)
         provideContent {
             Frame {
@@ -89,7 +91,7 @@ class CharacterWidget : GlanceAppWidget() {
                     Text("Create your character in Level Up IRL", style = text())
                 } else {
                     Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                        Image(ImageProvider(avatar), contentDescription = "Your character", modifier = GlanceModifier.width(56.dp).height(76.dp))
+                        Image(ImageProvider(avatar), contentDescription = "Your character", modifier = GlanceModifier.width(52.dp).height(108.dp))
                         Column(GlanceModifier.padding(start = 6.dp)) {
                             Text(p.name, style = text(15, bold = true), maxLines = 1)
                             Text("Level ${p.level}", style = text(13))

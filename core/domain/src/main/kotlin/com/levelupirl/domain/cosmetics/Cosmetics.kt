@@ -11,6 +11,7 @@ enum class CosmeticSlot(val label: String, val onAvatar: Boolean) {
     SEAT("Seat", false),
     SHELF("Shelf", false),
     RUG("Rug", false),
+    WALL("Wall", false),
 }
 
 data class CosmeticItem(
@@ -21,7 +22,11 @@ data class CosmeticItem(
     val levelRequired: Int = 1,
 )
 
-/** Built-in cosmetics, all bundled in the APK. Ids are persisted: never rename one. */
+/**
+ * Built-in cosmetics, all bundled in the APK as art in `designsystem/assets/cosmetics/<id>.png`.
+ * The attic already has an armchair, bookshelf, plant, lantern and rug; room items decorate it.
+ * Ids are persisted: never rename one.
+ */
 object CosmeticCatalog {
     val all = listOf(
         CosmeticItem("hat_beanie", "Cozy beanie", CosmeticSlot.HAT, 150),
@@ -31,34 +36,23 @@ object CosmeticCatalog {
         CosmeticItem("face_monocle", "Monocle", CosmeticSlot.FACE, 800, levelRequired = 8),
         CosmeticItem("neck_scarf", "Green scarf", CosmeticSlot.NECK, 180),
         CosmeticItem("neck_amulet", "Amber amulet", CosmeticSlot.NECK, 900, levelRequired = 10),
-        CosmeticItem("pet_cat", "Tabby cat", CosmeticSlot.PET, 700, levelRequired = 3),
+        CosmeticItem("pet_cat", "Sleepy cat", CosmeticSlot.PET, 700, levelRequired = 3),
         CosmeticItem("pet_owl", "Little owl", CosmeticSlot.PET, 1200, levelRequired = 6),
         CosmeticItem("pet_slime", "Friendly slime", CosmeticSlot.PET, 900, levelRequired = 4),
-        CosmeticItem("plant_fern", "Potted fern", CosmeticSlot.PLANT, 120),
-        CosmeticItem("plant_cactus", "Tiny cactus", CosmeticSlot.PLANT, 160),
-        CosmeticItem("light_lantern", "Hanging lantern", CosmeticSlot.LIGHT, 250),
-        CosmeticItem("light_candles", "Candle trio", CosmeticSlot.LIGHT, 400, levelRequired = 5),
-        CosmeticItem("seat_armchair", "Leather armchair", CosmeticSlot.SEAT, 500, levelRequired = 2),
-        CosmeticItem("seat_beanbag", "Bean bag", CosmeticSlot.SEAT, 350),
-        CosmeticItem("shelf_books", "Bookshelf", CosmeticSlot.SHELF, 800, levelRequired = 4),
-        CosmeticItem("shelf_trophies", "Trophy shelf", CosmeticSlot.SHELF, 1500, levelRequired = 12),
-        CosmeticItem("rug_round", "Round woven rug", CosmeticSlot.RUG, 200),
+        CosmeticItem("plant_cactus", "Tiny cactus", CosmeticSlot.PLANT, 120),
+        CosmeticItem("plant_monstera", "Big floor plant", CosmeticSlot.PLANT, 450, levelRequired = 4),
+        CosmeticItem("light_candles", "Candle trio", CosmeticSlot.LIGHT, 250),
+        CosmeticItem("light_fairy", "Fairy lights", CosmeticSlot.LIGHT, 500, levelRequired = 5),
+        CosmeticItem("seat_cushion", "Floor cushion", CosmeticSlot.SEAT, 200),
+        CosmeticItem("seat_beanbag", "Bean bag", CosmeticSlot.SEAT, 350, levelRequired = 2),
+        CosmeticItem("shelf_globe", "Globe", CosmeticSlot.SHELF, 600, levelRequired = 4),
+        CosmeticItem("shelf_trophies", "Golden trophy", CosmeticSlot.SHELF, 1500, levelRequired = 12),
+        CosmeticItem("rug_green", "Forest rug", CosmeticSlot.RUG, 300),
         CosmeticItem("rug_royal", "Royal red rug", CosmeticSlot.RUG, 1000, levelRequired = 10),
+        CosmeticItem("wall_painting", "Landscape painting", CosmeticSlot.WALL, 300, levelRequired = 2),
+        CosmeticItem("wall_map", "Old map", CosmeticSlot.WALL, 450, levelRequired = 3),
     )
 
     private val byId = all.associateBy { it.id }
     fun find(id: String): CosmeticItem? = byId[id]
-}
-
-/** The book-nook room grows with the character's level. */
-enum class RoomTier(val label: String, val fromLevel: Int) {
-    ATTIC("Tiny attic", 1),
-    STUDY("Cozy study", 5),
-    LIBRARY("Little library", 10),
-    TOWER("Library tower", 20),
-    ;
-
-    companion object {
-        fun forLevel(level: Int): RoomTier = entries.last { level >= it.fromLevel }
-    }
 }

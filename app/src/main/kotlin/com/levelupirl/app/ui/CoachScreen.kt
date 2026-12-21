@@ -36,10 +36,10 @@ import com.levelupirl.designsystem.PixelButton
 import com.levelupirl.designsystem.PixelChoiceRow
 import com.levelupirl.designsystem.PixelDialog
 import com.levelupirl.designsystem.PixelPanel
-import com.levelupirl.designsystem.PixelSpriteImage
+import com.levelupirl.designsystem.PixelAsset
+import androidx.compose.foundation.layout.aspectRatio
 import com.levelupirl.designsystem.PixelTextField
 import com.levelupirl.designsystem.PixelUnit
-import com.levelupirl.designsystem.OwlCoach
 import com.levelupirl.designsystem.TitleBanner
 import com.levelupirl.domain.assessment.TestBattery
 import com.levelupirl.domain.coach.CoachInput
@@ -95,18 +95,16 @@ fun CoachScreen(onOpenLesson: (String) -> Unit, onOpenAssessment: () -> Unit, on
     ScreenColumn {
         TitleBanner("Book Nook Coach", Modifier.fillMaxWidth())
         PixelPanel(Modifier.fillMaxWidth(), style = PanelStyle.Wood) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                PixelSpriteImage(OwlCoach, Modifier.size(96.dp), contentDescription = "The owl coach")
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .padding(start = 8.dp)
-                        .background(LevelUpColors.Parchment)
-                        .border(PixelUnit, LevelUpColors.WoodDark)
-                        .padding(10.dp),
-                ) {
-                    Text(advice.message, style = MaterialTheme.typography.bodyMedium, color = LevelUpColors.Ink)
-                }
+            PixelAsset("scenes/coach.png", Modifier.fillMaxWidth().aspectRatio(206f / 92f), contentDescription = "The owl coach reading at a desk", integerScale = false)
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp)
+                    .background(LevelUpColors.Parchment)
+                    .border(PixelUnit, LevelUpColors.WoodDark)
+                    .padding(10.dp),
+            ) {
+                Text(advice.message, style = MaterialTheme.typography.bodyLarge, color = LevelUpColors.Ink)
             }
         }
 

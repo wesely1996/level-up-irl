@@ -4,7 +4,6 @@ import com.levelupirl.domain.achievements.Achievements
 import com.levelupirl.domain.achievements.Journey
 import com.levelupirl.domain.cosmetics.CosmeticCatalog
 import com.levelupirl.domain.cosmetics.CosmeticSlot
-import com.levelupirl.domain.cosmetics.RoomTier
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -13,12 +12,6 @@ class Phase4RulesTest {
     @Test fun catalogIdsUniqueAndEverySlotHasAnItem() {
         assertEquals(CosmeticCatalog.all.size, CosmeticCatalog.all.map { it.id }.toSet().size)
         assertEquals(CosmeticSlot.entries.toSet(), CosmeticCatalog.all.map { it.slot }.toSet())
-    }
-
-    @Test fun roomGrowsWithLevel() {
-        assertEquals(RoomTier.ATTIC, RoomTier.forLevel(1))
-        assertEquals(RoomTier.STUDY, RoomTier.forLevel(9))
-        assertEquals(RoomTier.TOWER, RoomTier.forLevel(40))
     }
 
     @Test fun achievements() {

@@ -342,7 +342,7 @@ Each phase ends with a releasable APK built by CI on merge to `main`.
 - [x] Database v3 (goals, claims, snapshots) with a tested migration; backup format v3
 
 ### Phase 4: Cosmetics & coziness ✅
-- [ ] Final art from reference images (see `docs/ART_PROMPTS.md`): character sprite layers, book-nook room, cosmetics, activity icons. **Waiting on the reference images.** All current art is code-drawn placeholder art, built so final art can replace it piece by piece
+- [x] Final art from the reference images (v1.1.0): character sprite sheet (4 hairstyles, recolorable by material), the attic room, wizard hat and cat from the shop art, activity and tab icons, the owl coach scene, the app icon. Remaining cosmetics are drawn to match. Pipeline in `tools/art/`
 - [x] Cosmetic shop: 20 items (hats, face, neck, pets, plant, light, seat, shelf, rug), some level-gated; try-on previews; buying equips; one item per slot, tap to swap or take off
 - [x] Book-nook room on the character sheet: 4 tiers that grow with level (attic → study → library → tower), equipped furniture and pet appear in it
 - [x] Animations: idle avatar bob, pet bob, animated coin counter, level-up scroll with fanfare
@@ -371,7 +371,7 @@ Each phase ends with a releasable APK built by CI on merge to `main`.
 Everything left needs your accounts, keys or art:
 
 1. **Release signing**: create the keystore and add the four `ANDROID_KEYSTORE_*` secrets (§6). Until then the release workflow builds and tests `main` but can't publish. Once they're set, re-run the latest "Release APK" workflow (or merge any change) to publish **v1.0.0**.
-2. **Art**: generate reference images with `docs/ART_PROMPTS.md`. The character, room, cosmetics and icons are code-drawn placeholders built to be swapped.
+2. **Art (optional)**: more reference images (`docs/ART_PROMPTS.md`) can replace the remaining code-drawn cosmetics; `tools/art/` turns a reference sheet into game assets.
 3. **Google Play (2027)**: follow `docs/PLAY_STORE.md`.
 4. **Optional**: your own AI key in the app (Coach → AI settings) to try AI lessons; real-device check of widgets, notifications and cold start.
 

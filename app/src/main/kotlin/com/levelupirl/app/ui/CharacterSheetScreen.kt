@@ -26,7 +26,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.levelupirl.app.container
 import com.levelupirl.data.repo.PlayerState
 import com.levelupirl.designsystem.BookNookScene
-import com.levelupirl.domain.cosmetics.RoomTier
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.remember
@@ -58,11 +57,11 @@ fun CharacterSheetScreen(onOpenSettings: () -> Unit, onEditAvatar: () -> Unit, o
         TitleBanner("Character Sheet - Level ${p.level}", Modifier.fillMaxWidth())
 
         PixelPanel(Modifier.fillMaxWidth(), style = PanelStyle.Wood) {
-            BookNookScene(p.avatar, equipped, RoomTier.forLevel(p.level), Modifier.fillMaxWidth().height(230.dp))
+            BookNookScene(p.avatar, equipped, Modifier.fillMaxWidth().height(250.dp))
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(p.name, style = MaterialTheme.typography.headlineSmall, color = LevelUpColors.Parchment)
-                    Text("Level ${p.level} · ${RoomTier.forLevel(p.level).label}", style = MaterialTheme.typography.labelLarge, color = LevelUpColors.Parchment)
+                    Text("Level ${p.level}", style = MaterialTheme.typography.labelLarge, color = LevelUpColors.Parchment)
                     PixelBar(p.levelProgress, LevelUpColors.Gold, Modifier.width(160.dp))
                     Text(
                         "${(p.levelProgress * 100).roundToInt()}% to level ${p.level + 1}",

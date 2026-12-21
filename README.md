@@ -10,11 +10,17 @@ coins, then spend them on real-life treats you define or on cosmetics for your c
 - ⚙️ **CI/CD:** PRs into `main` run tests + lint. Merges to `main` build the app; a **public release** is published
   only when `VERSION_NAME` in [`version.properties`](version.properties) changes.
 
+![v1.1 art](docs/screenshots/v1.1-art.png)
+
+<details><summary>Earlier screenshots</summary>
+
 ![Phase 1 screens](docs/screenshots/phase1.png)
 ![Phase 2 assessment](docs/screenshots/phase2.png)
 ![Phase 3 goals, quests, trends](docs/screenshots/phase3.png)
 ![Phase 4 room and cosmetics](docs/screenshots/phase4.png)
 ![Phase 5 coach and lessons](docs/screenshots/phase5.png)
+
+</details>
 
 ## Project layout
 

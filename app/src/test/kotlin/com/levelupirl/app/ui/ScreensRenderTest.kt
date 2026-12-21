@@ -216,7 +216,7 @@ class ScreensRenderTest {
 
     @Test fun furnishedRoom() {
         seed()
-        furnish("hat_wizard", "face_glasses", "neck_scarf", "pet_cat", "shelf_books", "seat_armchair", "plant_fern", "light_lantern", "rug_round")
+        furnish("hat_wizard", "face_glasses", "neck_scarf", "pet_cat", "shelf_trophies", "seat_cushion", "plant_cactus", "light_candles", "rug_royal", "wall_painting")
         render("16-room") { CharacterSheetScreen(onOpenSettings = {}, onEditAvatar = {}, onOpenAssessment = {}) }
         waitForText("Nikola")
         snapshot("16-room")
@@ -224,7 +224,7 @@ class ScreensRenderTest {
 
     @Test fun cosmeticsShop() {
         seed()
-        furnish("hat_beanie", "rug_round")
+        furnish("hat_beanie", "rug_green")
         render("17-cosmetics") { RewardsScreen() }
         waitForText("Cosmetics")
         compose.onNodeWithText("Cosmetics").performScrollTo()

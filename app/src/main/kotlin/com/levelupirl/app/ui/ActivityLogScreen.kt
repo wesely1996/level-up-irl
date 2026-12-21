@@ -3,6 +3,12 @@ package com.levelupirl.app.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.text.style.TextAlign
+import com.levelupirl.designsystem.Icons
+import com.levelupirl.designsystem.PanelStyle
+import com.levelupirl.designsystem.PixelIcon
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -59,19 +65,14 @@ fun ActivityLogScreen() {
         PixelPanel(Modifier.fillMaxWidth()) {
             SectionTitle("Log an activity")
             PixelChoiceRow(StatCategory.entries, category, { it.label() }, { category = it }, Modifier.padding(vertical = 6.dp))
-            ActivityCatalog.all.filter { it.category() == category }.forEach { activity ->
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable(role = Role.Button, onClickLabel = "Log ${activity.name}") { logging = activity }
-                        .padding(vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(activity.name, style = MaterialTheme.typography.bodyLarge, color = LevelUpColors.Ink)
-                        InkText(activity.gainPerUnit.keys.joinToString { "${it.parent.abbreviation} ${it.displayName}" }, faded = true)
-                    }
-                    Text("+", style = MaterialTheme.typography.headlineSmall, color = LevelUpColors.GoldDark)
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                maxItemsInEachRow = 3,
+            ) {
+                ActivityCatalog.all.filter { it.category() == category }.forEach { activity ->
+                    ActivityTile(activity, Modifier.weight(1f)) { logging = activity }
                 }
             }
         }
@@ -82,6 +83,26 @@ fun ActivityLogScreen() {
             container.sound(Sound.COIN)
             container.launch { logActivity(activity.id, amount) }
             logging = null
+        }
+    }
+}
+
+@Composable
+private fun ActivityTile(activity: ActivityType, modifier: Modifier, onClick: () -> Unit) {
+    PixelPanel(
+        modifier.clickable(role = Role.Button, onClickLabel = "Log ${activity.name}", onClick = onClick),
+        style = PanelStyle.Wood,
+    ) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            PixelIcon(Icons.forActivity(activity.id), Modifier.size(40.dp))
+            Text(
+                activity.name,
+                style = MaterialTheme.typography.labelMedium,
+                color = LevelUpColors.Parchment,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                modifier = Modifier.padding(top = 4.dp),
+            )
         }
     }
 }

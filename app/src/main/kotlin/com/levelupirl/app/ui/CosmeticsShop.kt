@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
@@ -30,25 +31,23 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.levelupirl.app.container
 import com.levelupirl.app.sound.Sound
 import com.levelupirl.data.repo.GameRepository.BuyResult
-import com.levelupirl.designsystem.BookNook
+import com.levelupirl.designsystem.AvatarArt
 import com.levelupirl.designsystem.CoinAmount
-import com.levelupirl.designsystem.CosmeticSprites
 import com.levelupirl.designsystem.LevelUpColors
 import com.levelupirl.designsystem.PixelButton
-import com.levelupirl.designsystem.PixelCanvas
 import com.levelupirl.designsystem.PixelDialog
 import com.levelupirl.designsystem.PixelPanel
 import com.levelupirl.designsystem.PixelUnit
 import com.levelupirl.domain.avatar.AvatarConfig
 import com.levelupirl.domain.cosmetics.CosmeticCatalog
 import com.levelupirl.domain.cosmetics.CosmeticItem
-import com.levelupirl.domain.cosmetics.RoomTier
 import kotlinx.coroutines.launch
 
 /** Cosmetics for the avatar and the book nook. Tap to buy (then it's equipped), tap owned items to equip or take off. */
 @Composable
 fun CosmeticsShop() {
-    val container = LocalContext.current.container
+    val context = LocalContext.current
+    val container = context.container
     val repo = container.repository
     val player by repo.player.collectAsStateWithLifecycle(null)
     val inventory by repo.inventory.collectAsStateWithLifecycle(emptyList())
@@ -78,7 +77,7 @@ fun CosmeticsShop() {
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Image(
-                        preview(item, p.avatar),
+                        preview(context, item, p.avatar),
                         contentDescription = item.name,
                         filterQuality = FilterQuality.None,
                         contentScale = ContentScale.Fit,
@@ -98,7 +97,7 @@ fun CosmeticsShop() {
 
     buying?.let { item ->
         PixelDialog(onDismiss = { buying = null }, title = item.name) {
-            Image(preview(item, p.avatar), item.name, filterQuality = FilterQuality.None, modifier = Modifier.fillMaxWidth().height(140.dp))
+            Image(preview(context, item, p.avatar), item.name, filterQuality = FilterQuality.None, modifier = Modifier.fillMaxWidth().height(140.dp))
             InkText("Buy for ${item.price} coins? It's equipped right away.")
             PixelButton("Buy", onClick = {
                 buying = null
@@ -123,13 +122,9 @@ fun CosmeticsShop() {
     }
 }
 
-private val previewCache = mutableMapOf<Pair<String, AvatarConfig>, ImageBitmap>()
-
-/** Try-on preview: avatar items on your avatar, pets alone, furniture in a small room. */
-private fun preview(item: CosmeticItem, avatar: AvatarConfig): ImageBitmap = previewCache.getOrPut(item.id to avatar) {
-    when {
-        item.slot.onAvatar -> CosmeticSprites.avatar(avatar, setOf(item.id)).let { s -> PixelCanvas(s.width, s.height).apply { sprite(s, 0, 0) } }
-        item.id in CosmeticSprites.pets -> CosmeticSprites.pets.getValue(item.id).let { s -> PixelCanvas(s.width, s.height).apply { sprite(s, 0, 0) } }
-        else -> BookNook.room(RoomTier.STUDY, setOf(item.id))
-    }.toImageBitmap()
-}
+/** Try-on preview: avatar items on your avatar, pets alone, decorations in the room. */
+private fun preview(context: android.content.Context, item: CosmeticItem, avatar: AvatarConfig): ImageBitmap = when {
+    item.slot.onAvatar -> AvatarArt.avatar(context, avatar, setOf(item.id))
+    item.slot == com.levelupirl.domain.cosmetics.CosmeticSlot.PET -> AvatarArt.asset(context, "cosmetics/${item.id}.png")!!
+    else -> AvatarArt.room(context, setOf(item.id))
+}.asImageBitmap()
