@@ -19,6 +19,10 @@ data class Settings(
     /** Days a downloaded lesson is kept after its last view; 0 = keep forever. */
     val lessonCleanupDays: Int = 7,
     val soundEffects: Boolean = true,
+    /** Bring-your-own-key AI provider name (AiProvider), or null when off. The key itself is in ApiKeyStore. */
+    val aiProvider: String? = null,
+    /** Model id for the AI provider; blank = the provider's default. */
+    val aiModel: String = "",
 ) {
     fun notificationsActive(today: Long): Boolean = notificationsOn && (pausedUntilDay == null || today > pausedUntilDay)
 }
@@ -35,6 +39,8 @@ class SettingsStore(context: Context) {
         goalPrompts = prefs.getBoolean(GOAL_PROMPTS, true),
         lessonCleanupDays = prefs.getInt(LESSON_CLEANUP_DAYS, 7),
         soundEffects = prefs.getBoolean(SOUND_EFFECTS, true),
+        aiProvider = prefs.getString(AI_PROVIDER, null),
+        aiModel = prefs.getString(AI_MODEL, "") ?: "",
     )
 
     val settings: Flow<Settings> = callbackFlow {
@@ -55,6 +61,8 @@ class SettingsStore(context: Context) {
             .putBoolean(GOAL_PROMPTS, s.goalPrompts)
             .putInt(LESSON_CLEANUP_DAYS, s.lessonCleanupDays.coerceAtLeast(0))
             .putBoolean(SOUND_EFFECTS, s.soundEffects)
+            .putString(AI_PROVIDER, s.aiProvider)
+            .putString(AI_MODEL, s.aiModel.trim())
             .apply()
     }
 
@@ -77,5 +85,7 @@ class SettingsStore(context: Context) {
         const val GOAL_PROMPTS = "goal_prompts"
         const val LESSON_CLEANUP_DAYS = "lesson_cleanup_days"
         const val SOUND_EFFECTS = "sound_effects"
+        const val AI_PROVIDER = "ai_provider"
+        const val AI_MODEL = "ai_model"
     }
 }

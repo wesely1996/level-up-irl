@@ -33,6 +33,8 @@ android {
         buildConfigField("String", "UPDATE_REPO", "\"wesely1996/level-up-irl\"")
         // "github" for sideloaded APKs; a future Play flavor will use Play's in-app updates instead.
         buildConfigField("String", "DISTRIBUTION", "\"github\"")
+        // Lesson library, downloaded on demand (see content/lessons in this repository).
+        buildConfigField("String", "LESSONS_URL", "\"https://raw.githubusercontent.com/wesely1996/level-up-irl/main/content/lessons\"")
     }
 
     signingConfigs {
@@ -78,6 +80,8 @@ android {
     lint {
         // aapt2 still needs mipmap-anydpi-v26 for adaptive icons, despite minSdk 26.
         disable += "ObsoleteSdkInt"
+        // mockwebserver (tests) is pinned to the OkHttp version the Anthropic SDK ships with.
+        disable += "NewerVersionAvailable"
         warningsAsErrors = true
     }
 }

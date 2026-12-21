@@ -350,12 +350,14 @@ Each phase ends with a releasable APK built by CI on merge to `main`.
 - [x] 17 achievements/badges that pay coins once
 - [x] Database v4 (inventory, achievements) with a tested migration; backup format v4
 
-### Phase 5: AI coach (week 17–22)
-- [ ] `CoachEngine` interface + rule-based coach
-- [ ] Lesson library: `content/lessons/` + manifest, on-demand download, 7-day cleanup, "download all", storage settings
-- [ ] BYOK providers (Claude / OpenAI / Gemini), secure key storage, provider settings screen
-- [ ] On-device model: download manager, MediaPipe runtime, prompt templates, lesson caching
-- [ ] Fine-tune/LoRA dataset & evaluation for coaching tone and lesson quality (stretch)
+### Phase 5: AI coach ✅
+- [x] Coach tab with the owl: rule-based advice (tier 0, offline): untested → assessment, fading stats, unfinished tests, weakest sub-stat, streak praise
+- [x] Lesson library: 11 lessons in `content/lessons/` + `manifest.json`, served from this repository; downloaded when opened, removed after N days unread (3/7/14/30/never), "download all" (keeps forever), delete, storage used; pin to keep a lesson; cleanup runs with the daily tick
+- [x] Bring-your-own-key: Claude (official Anthropic Java SDK, `claude-opus-5-5` by default, server-side refusal fallbacks), OpenAI and Gemini (HTTPS); model is editable; keys encrypted with an Android Keystore AES-GCM key, excluded from backups; test-connection button
+- [x] AI lessons pitched to the player's score and hidden willpower; only the skill, the score and the player's note are sent
+- [ ] On-device model (tier 1): **not shipped.** A local LLM runtime adds 20–40 MB of native code per ABI plus a 0.5–1.5 GB model download, which conflicts with the "lightweight" goal. The `LlmClient` interface makes it a drop-in later (e.g. MediaPipe LLM Inference) if wanted
+- [ ] Fine-tune/LoRA dataset (stretch, depends on tier 1)
+- [x] Database v5 (lessons) with a tested migration; backup format v5 (AI and pinned lessons)
 
 ### Phase 6: Polish & release (week 23+)
 - [ ] Accessibility (TalkBack labels, scalable text that respects pixel grid, color-blind safe stat colors)

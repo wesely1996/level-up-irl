@@ -19,6 +19,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.levelupirl.app.LevelUpApp
 import com.levelupirl.data.db.StatSnapshotEntity
 import com.levelupirl.data.db.InventoryEntity
+import com.levelupirl.data.db.LessonEntity
 import com.levelupirl.domain.cosmetics.CosmeticCatalog
 import com.levelupirl.domain.goals.GoalMetric
 import com.levelupirl.domain.goals.GoalPeriod
@@ -229,5 +230,37 @@ class ScreensRenderTest {
         compose.onNodeWithText("Cosmetics").performScrollTo()
         compose.waitForIdle()
         snapshot("17-cosmetics")
+    }
+
+    private fun cacheLibrary() {
+        File(app.filesDir, "lesson-manifest.json").writeText(File("../content/lessons/manifest.json").readText())
+    }
+
+    @Test fun coach() {
+        seed()
+        cacheLibrary()
+        render("18-coach") { CoachScreen(onOpenLesson = {}, onOpenAssessment = {}, onOpenAiSettings = {}) }
+        waitForText("The Push-up Ladder")
+        snapshot("18-coach")
+    }
+
+    @Test fun lessonReader() {
+        seed()
+        runBlocking {
+            app.container.database.lessonDao().upsert(
+                LessonEntity("str-core-basics", "A Strong Core", "CORE", LessonEntity.SOURCE_LIBRARY, File("../content/lessons/str-core-basics.md").readText(), 0, 0),
+            )
+        }
+        render("19-lesson") { LessonScreen("str-core-basics", onBack = {}) }
+        waitForText("A Strong Core")
+        snapshot("19-lesson")
+    }
+
+    @Test fun aiSettings() {
+        seed()
+        render("20-ai-settings") { AiSettingsScreen(onBack = {}) }
+        compose.onNodeWithText("Claude (Anthropic)").performClick()
+        compose.waitForIdle()
+        snapshot("20-ai-settings")
     }
 }

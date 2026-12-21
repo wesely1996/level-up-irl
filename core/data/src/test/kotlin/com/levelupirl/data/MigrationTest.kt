@@ -48,4 +48,9 @@ class MigrationTest {
         helper.createDatabase("migration-test-4", 3).close()
         helper.runMigrationsAndValidate("migration-test-4", 4, true).close()
     }
+
+    @Test fun migrate4To5AddsLessons() {
+        helper.createDatabase("migration-test-5", 4).close()
+        helper.runMigrationsAndValidate("migration-test-5", 5, true).close()
+    }
 }

@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "lessons": [
+    {
+      "id": "str-push-up-progression",
+      "title": "The Push-up Ladder",
+      "subStat": "UPPER_BODY",
+      "summary": "Climb from wall push-ups to decline push-ups with good form.",
+      "file": "str-push-up-progression.md",
+      "bytes": 1337
+    },
+    {
+      "id": "str-squat-foundations",
+      "title": "Squat Foundations",
+      "subStat": "LOWER_BODY",
+      "summary": "Master the bodyweight squat and fix common mistakes.",
+      "file": "str-squat-foundations.md",
+      "bytes": 1210
+    },
+    {
+      "id": "str-core-basics",
+      "title": "A Strong Core",
+      "subStat": "CORE",
+      "summary": "Planks, side planks and dead bugs for a stable spine.",
+      "file": "str-core-basics.md",
+      "bytes": 1096
+    },
+    {
+      "id": "dex-cardio-base",
+      "title": "Build Your Cardio Base",
+      "subStat": "CARDIO",
+      "summary": "Why easy effort builds the biggest engine.",
+      "file": "dex-cardio-base.md",
+      "bytes": 1187
+    },
+    {
+      "id": "dex-mobility-balance",
+      "title": "Mobility and Balance",
+      "subStat": "BALANCE",
+      "summary": "A 10-minute routine and simple balance progressions.",
+      "file": "dex-mobility-balance.md",
+      "bytes": 1155
+    },
+    {
+      "id": "int-active-reading",
+      "title": "Read to Remember",
+      "subStat": "LANGUAGE",
+      "summary": "Retrieval practice and spaced repetition for real knowledge.",
+      "file": "int-active-reading.md",
+      "bytes": 1092
+    },
+    {
+      "id": "int-language-daily",
+      "title": "A Language a Little Every Day",
+      "subStat": "LANGUAGE",
+      "summary": "Consistency, vocabulary and speaking from day one.",
+      "file": "int-language-daily.md",
+      "bytes": 1114
+    },
+    {
+      "id": "wis-problem-solving",
+      "title": "Solving Hard Problems",
+      "subStat": "PROBLEM_SOLVING",
+      "summary": "A four-step framework and tricks for getting unstuck.",
+      "file": "wis-problem-solving.md",
+      "bytes": 1101
+    },
+    {
+      "id": "wis-working-memory",
+      "title": "Train Your Working Memory",
+      "subStat": "WORKING_MEMORY",
+      "summary": "Chunking, reducing load and daily exercises.",
+      "file": "wis-working-memory.md",
+      "bytes": 1026
+    },
+    {
+      "id": "cha-creativity-habits",
+      "title": "Creativity Is a Habit",
+      "subStat": "CREATIVITY",
+      "summary": "Warm-ups and routines that grow creative skill.",
+      "file": "cha-creativity-habits.md",
+      "bytes": 1114
+    },
+    {
+      "id": "cha-confident-conversations",
+      "title": "Confident Conversations",
+      "subStat": "SOCIAL_CONFIDENCE",
+      "summary": "Small steps to social confidence.",
+      "file": "cha-confident-conversations.md",
+      "bytes": 1111
+    }
+  ]
+}
