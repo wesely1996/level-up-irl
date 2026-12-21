@@ -33,6 +33,11 @@ import com.levelupirl.domain.stats.SubStat
 import com.levelupirl.domain.stats.subStatOrNull
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import com.levelupirl.data.db.AchievementEntity
+import com.levelupirl.data.db.InventoryEntity
+import com.levelupirl.domain.achievements.Achievements
+import com.levelupirl.domain.achievements.Journey
+import com.levelupirl.domain.cosmetics.CosmeticCatalog
 import kotlinx.coroutines.flow.first
 import com.levelupirl.data.db.GoalEntity
 import com.levelupirl.data.db.StatSnapshotEntity
@@ -63,6 +68,7 @@ class GameRepository(
     private val assessmentDao = db.assessmentDao()
     private val goalDao = db.goalDao()
     private val goalEngine = GoalEngine(db)
+    private val cosmeticDao = db.cosmeticDao()
 
     // ---- Observation -------------------------------------------------------
 
@@ -261,6 +267,7 @@ class GameRepository(
         coinDao.insert(CoinTransactionEntity(amount = -reward.price, reason = "Reward: ${reward.title}", at = now))
         rewardDao.insertRedemption(RedemptionEntity(rewardId = reward.id, title = reward.title, price = reward.price, at = now))
         if (!reward.repeatable) rewardDao.update(reward.copy(archived = true))
+        checkAchievements()
         RedeemResult.Success
     }
 
@@ -300,6 +307,7 @@ class GameRepository(
         )
         val saved = result.copy(id = assessmentDao.insertResult(result))
         snapshotStats(time.today())
+        checkAchievements()
         TestOutcome.Scored(saved)
     }
 
@@ -384,6 +392,75 @@ class GameRepository(
         goalDao.upsertSnapshots(Stat.entries.map { StatSnapshotEntity(day, it.name, StatAggregator.aggregate(it, subs)) })
     }
 
+    // ---- Cosmetics & achievements -----------------------------------------
+
+    val inventory: Flow<List<InventoryEntity>> = cosmeticDao.observeInventory()
+    val achievements: Flow<List<AchievementEntity>> = cosmeticDao.observeAchievements()
+
+    sealed interface BuyResult {
+        data object Success : BuyResult
+        data class NotEnoughCoins(val missing: Long) : BuyResult
+        data class LevelTooLow(val required: Int) : BuyResult
+        data object AlreadyOwned : BuyResult
+        data object NotFound : BuyResult
+    }
+
+    /** Buys a cosmetic and equips it right away. */
+    suspend fun buyCosmetic(itemId: String): BuyResult = db.withTransaction {
+        val item = CosmeticCatalog.find(itemId) ?: return@withTransaction BuyResult.NotFound
+        val owned = cosmeticDao.inventory()
+        if (owned.any { it.itemId == itemId }) return@withTransaction BuyResult.AlreadyOwned
+        val profile = profileDao.get() ?: return@withTransaction BuyResult.NotFound
+        val level = XpCurve.levelFor(profile.totalXp)
+        if (level < item.levelRequired) return@withTransaction BuyResult.LevelTooLow(item.levelRequired)
+        val balance = coinDao.balance()
+        if (balance < item.price) return@withTransaction BuyResult.NotEnoughCoins(item.price - balance)
+        val now = time.nowMillis()
+        coinDao.insert(CoinTransactionEntity(amount = -item.price, reason = "Cosmetic: ${item.name}", at = now))
+        cosmeticDao.upsertItems(
+            owned.filter { it.slot == item.slot.name && it.equipped }.map { it.copy(equipped = false) } +
+                InventoryEntity(item.id, item.slot.name, equipped = true, ownedAt = now),
+        )
+        checkAchievements()
+        BuyResult.Success
+    }
+
+    /** Equips an owned item (unequipping its slot), or unequips it if already equipped. */
+    suspend fun toggleEquipped(itemId: String) = db.withTransaction {
+        val owned = cosmeticDao.inventory()
+        val item = owned.firstOrNull { it.itemId == itemId } ?: return@withTransaction
+        cosmeticDao.upsertItems(
+            if (item.equipped) listOf(item.copy(equipped = false))
+            else owned.filter { it.slot == item.slot && it.equipped }.map { it.copy(equipped = false) } + item.copy(equipped = true),
+        )
+    }
+
+    /** Unlocks every badge the journey now earns, paying each one's coins once. */
+    private suspend fun checkAchievements() {
+        val profile = profileDao.get() ?: return
+        val subs = statDao.subStats().mapNotNull { e -> subStatOrNull(e.subStat)?.let { it to e.value } }.toMap()
+        val journey = Journey(
+            level = XpCurve.levelFor(profile.totalXp),
+            habitChecks = cosmeticDao.habitChecks(),
+            bestStreak = cosmeticDao.bestStreak(),
+            activitiesLogged = cosmeticDao.activitiesLogged(),
+            testsTaken = cosmeticDao.testsTaken(),
+            totalTests = TestBattery.all.size,
+            goalsReached = cosmeticDao.goalsReached(),
+            rewardsClaimed = cosmeticDao.rewardsClaimed(),
+            coinsEarned = cosmeticDao.coinsEarned(),
+            cosmeticsOwned = cosmeticDao.inventory().size,
+            highestStat = Stat.entries.maxOf { StatAggregator.aggregate(it, subs) },
+        )
+        val have = cosmeticDao.achievements().map { it.id }.toSet()
+        val new = Achievements.earnedBy(journey) - have
+        if (new.isEmpty()) return
+        cosmeticDao.insertAchievements(new.map { AchievementEntity(it, time.today()) })
+        new.mapNotNull { Achievements.find(it) }.forEach {
+            coinDao.insert(CoinTransactionEntity(amount = it.coins, reason = "Badge: ${it.name}", at = time.nowMillis()))
+        }
+    }
+
     // ---- Daily tick --------------------------------------------------------
 
     /**
@@ -414,6 +491,7 @@ class GameRepository(
 
         goalEngine.finalize(today)
         snapshotStats(today)
+        checkAchievements()
         profileDao.upsert(profile.copy(lastTickDay = today))
     }
 
@@ -473,6 +551,7 @@ class GameRepository(
         profileDao.upsert(profile.copy(totalXp = newXp, highestLevelRewarded = highestRewarded))
         goalEngine.reconcile(today, now)
         snapshotStats(today)
+        checkAchievements()
         return award.copy(id = awardId)
     }
 

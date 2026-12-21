@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.levelupirl.app.container
+import com.levelupirl.app.sound.Sound
 import com.levelupirl.data.db.HabitEntity
 import com.levelupirl.designsystem.CoinAmount
 import com.levelupirl.designsystem.LevelUpColors
@@ -66,6 +67,7 @@ fun HabitsScreen() {
                             onLongClickLabel = "Remove habit",
                             onLongClick = { toArchive = habit },
                             onClick = {
+                                if (!done) container.sound(Sound.CHECK)
                                 container.launch { if (done) uncompleteHabit(habit.id) else completeHabit(habit.id) }
                             },
                         )

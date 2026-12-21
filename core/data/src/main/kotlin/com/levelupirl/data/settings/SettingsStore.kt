@@ -18,6 +18,7 @@ data class Settings(
     val goalPrompts: Boolean = true,
     /** Days a downloaded lesson is kept after its last view; 0 = keep forever. */
     val lessonCleanupDays: Int = 7,
+    val soundEffects: Boolean = true,
 ) {
     fun notificationsActive(today: Long): Boolean = notificationsOn && (pausedUntilDay == null || today > pausedUntilDay)
 }
@@ -33,6 +34,7 @@ class SettingsStore(context: Context) {
         decayWarnings = prefs.getBoolean(DECAY_WARNINGS, true),
         goalPrompts = prefs.getBoolean(GOAL_PROMPTS, true),
         lessonCleanupDays = prefs.getInt(LESSON_CLEANUP_DAYS, 7),
+        soundEffects = prefs.getBoolean(SOUND_EFFECTS, true),
     )
 
     val settings: Flow<Settings> = callbackFlow {
@@ -52,6 +54,7 @@ class SettingsStore(context: Context) {
             .putBoolean(DECAY_WARNINGS, s.decayWarnings)
             .putBoolean(GOAL_PROMPTS, s.goalPrompts)
             .putInt(LESSON_CLEANUP_DAYS, s.lessonCleanupDays.coerceAtLeast(0))
+            .putBoolean(SOUND_EFFECTS, s.soundEffects)
             .apply()
     }
 
@@ -62,6 +65,9 @@ class SettingsStore(context: Context) {
     fun flag(name: String): Boolean = prefs.getBoolean("flag_$name", false)
     fun setFlag(name: String) = prefs.edit().putBoolean("flag_$name", true).apply()
 
+    fun int(name: String, default: Int): Int = prefs.getInt("int_$name", default)
+    fun setInt(name: String, value: Int) = prefs.edit().putInt("int_$name", value).apply()
+
     private companion object {
         const val NOTIFICATIONS_ON = "notifications_on"
         const val PAUSED_UNTIL = "paused_until"
@@ -70,5 +76,6 @@ class SettingsStore(context: Context) {
         const val DECAY_WARNINGS = "decay_warnings"
         const val GOAL_PROMPTS = "goal_prompts"
         const val LESSON_CLEANUP_DAYS = "lesson_cleanup_days"
+        const val SOUND_EFFECTS = "sound_effects"
     }
 }

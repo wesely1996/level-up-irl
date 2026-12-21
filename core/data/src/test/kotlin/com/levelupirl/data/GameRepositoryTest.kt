@@ -60,7 +60,7 @@ class GameRepositoryTest {
         repo.logActivity("reading", 30)
         val p = player()
         assertEquals(30L, p.totalXp)
-        assertEquals(15L, p.coins)
+        assertEquals(15L + 20, p.coins) // + "First step" badge
         assertEquals(100.9, p.subStats.getValue(SubStat.LANGUAGE), 1e-9)
     }
 
@@ -77,7 +77,7 @@ class GameRepositoryTest {
         repo.logActivity("strength_workout", 60) // 60 XP ≥ 50 needed for level 2
         val p = player()
         assertEquals(2, p.level)
-        assertEquals(30L + Economy.levelUpCoins(2), p.coins)
+        assertEquals(30L + Economy.levelUpCoins(2) + 20, p.coins) // + "First step" badge
     }
 
     @Test fun habitStreaksAndUndo() = runTest {
@@ -132,9 +132,9 @@ class GameRepositoryTest {
     @Test fun redeemingRewardsSpendsCoins() = runTest {
         val reward = repo.addReward("Chocolate", 10, repeatable = false)
         assertTrue(repo.redeem(reward) is GameRepository.RedeemResult.NotEnoughCoins)
-        repo.logActivity("reading", 30) // 15 coins
+        repo.logActivity("reading", 30) // 15 coins + 20 "First step" badge
         assertEquals(GameRepository.RedeemResult.Success, repo.redeem(reward))
-        assertEquals(5L, player().coins)
+        assertEquals(35L - 10 + 25, player().coins) // + 25 "Treat yourself" badge
         assertTrue("one-time rewards disappear", repo.rewards.first().isEmpty())
     }
 

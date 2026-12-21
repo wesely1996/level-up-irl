@@ -59,13 +59,13 @@ class GoalsRepositoryTest {
         val quest = repo.currentGoals().first().single().quest!!
         assertEquals(10, quest.target)
 
-        val award = repo.logActivity("reading", 10)!! // 5 coins
-        assertEquals(5L + Quests.QUEST_COINS, coins())
+        val award = repo.logActivity("reading", 10)!! // 5 coins (+20 "First step" badge)
+        assertEquals(20L + 5 + Quests.QUEST_COINS, coins())
         repo.logActivity("reading", 5) // quest already claimed: no double pay
-        assertEquals(5L + 3 + Quests.QUEST_COINS, coins())
+        assertEquals(20L + 5 + 3 + Quests.QUEST_COINS, coins())
 
         repo.undoAward(award.id) // back to 5 min < 10 → quest unearned
-        assertEquals(3L, coins())
+        assertEquals(20L + 3, coins()) // badges are never taken back
         assertFalse(repo.currentGoals().first().single().quest!!.done)
     }
 
@@ -75,7 +75,8 @@ class GoalsRepositoryTest {
         val view = repo.currentGoals().first().single()
         assertTrue(view.reached)
         assertTrue("today's quest shows as done", view.quest!!.done)
-        assertEquals(40L + 15 + 120 + 50, coins())
+        // + badges "First step" (20) and "Goal getter" (50)
+        assertEquals(40L + 15 + 120 + 50 + 20 + 50, coins())
 
         time.day += 7 // next Monday
         time.day -= 6 // Tuesday of the same week: goal already reached, no quest

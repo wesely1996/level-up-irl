@@ -7,6 +7,8 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.levelupirl.app.work.DailyTickWorker
 import com.levelupirl.app.notify.Notifier
+import com.levelupirl.app.sound.Sfx
+import com.levelupirl.app.sound.Sound
 import com.levelupirl.app.notify.ReminderWorker
 import com.levelupirl.app.widget.Widgets
 import com.levelupirl.data.backup.BackupManager
@@ -28,6 +30,10 @@ class AppContainer(private val context: Context) {
 
     /** Outlives screens, so a write started from the UI always finishes. */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    fun sound(sound: Sound) {
+        if (settings.current().soundEffects) Sfx.play(sound)
+    }
 
     /** Runs a game action and then refreshes the home-screen widgets. */
     fun launch(block: suspend GameRepository.() -> Unit) {

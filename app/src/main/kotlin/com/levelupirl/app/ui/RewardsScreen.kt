@@ -21,6 +21,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.levelupirl.app.container
+import com.levelupirl.app.sound.Sound
 import com.levelupirl.data.db.RewardEntity
 import com.levelupirl.data.repo.GameRepository.RedeemResult
 import com.levelupirl.designsystem.CoinAmount
@@ -81,10 +82,7 @@ fun RewardsScreen() {
         }
         PixelButton("+ New reward", onClick = { showAdd = true }, modifier = Modifier.fillMaxWidth())
 
-        PixelPanel(Modifier.fillMaxWidth()) {
-            SectionTitle("Cosmetics")
-            InkText("Outfits, pets and furniture for your book nook are on their way (coming in a later update).", faded = true)
-        }
+        CosmeticsShop()
 
         if (history.isNotEmpty()) {
             PixelPanel(Modifier.fillMaxWidth()) {
@@ -110,7 +108,7 @@ fun RewardsScreen() {
             PixelButton("Claim", onClick = {
                 container.appScope.launch {
                     message = when (val r = repo.redeem(reward.id)) {
-                        RedeemResult.Success -> "Enjoy your ${reward.title}!"
+                        RedeemResult.Success -> { container.sound(Sound.COIN); "Enjoy your ${reward.title}!" }
                         is RedeemResult.NotEnoughCoins -> "You need ${r.missing} more coins."
                         RedeemResult.NotFound -> "That reward no longer exists."
                     }

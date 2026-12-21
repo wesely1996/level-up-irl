@@ -18,6 +18,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.levelupirl.app.LevelUpApp
 import com.levelupirl.data.db.StatSnapshotEntity
+import com.levelupirl.data.db.InventoryEntity
+import com.levelupirl.domain.cosmetics.CosmeticCatalog
 import com.levelupirl.domain.goals.GoalMetric
 import com.levelupirl.domain.goals.GoalPeriod
 import com.levelupirl.domain.goals.GoalSpec
@@ -203,5 +205,29 @@ class ScreensRenderTest {
         snapshot("13-result")
         val result = runBlocking { app.container.repository.latestTestResults.first().getValue("social_self") }
         assertEquals(3.0, result.raw, 1e-9)
+    }
+
+    private fun furnish(vararg ids: String) = runBlocking {
+        app.container.database.cosmeticDao().upsertItems(
+            ids.map { id -> InventoryEntity(id, CosmeticCatalog.find(id)!!.slot.name, equipped = true, ownedAt = 0) },
+        )
+    }
+
+    @Test fun furnishedRoom() {
+        seed()
+        furnish("hat_wizard", "face_glasses", "neck_scarf", "pet_cat", "shelf_books", "seat_armchair", "plant_fern", "light_lantern", "rug_round")
+        render("16-room") { CharacterSheetScreen(onOpenSettings = {}, onEditAvatar = {}, onOpenAssessment = {}) }
+        waitForText("Nikola")
+        snapshot("16-room")
+    }
+
+    @Test fun cosmeticsShop() {
+        seed()
+        furnish("hat_beanie", "rug_round")
+        render("17-cosmetics") { RewardsScreen() }
+        waitForText("Cosmetics")
+        compose.onNodeWithText("Cosmetics").performScrollTo()
+        compose.waitForIdle()
+        snapshot("17-cosmetics")
     }
 }

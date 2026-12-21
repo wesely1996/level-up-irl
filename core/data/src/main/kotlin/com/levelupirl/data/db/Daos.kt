@@ -262,3 +262,48 @@ interface GoalDao {
     @Query("DELETE FROM claim") suspend fun clearClaims()
     @Query("DELETE FROM stat_snapshot") suspend fun clearSnapshots()
 }
+
+@Dao
+interface CosmeticDao {
+    @Query("SELECT * FROM inventory")
+    fun observeInventory(): Flow<List<InventoryEntity>>
+
+    @Query("SELECT * FROM inventory")
+    suspend fun inventory(): List<InventoryEntity>
+
+    @Upsert
+    suspend fun upsertItems(items: List<InventoryEntity>)
+
+    @Query("SELECT * FROM achievement")
+    fun observeAchievements(): Flow<List<AchievementEntity>>
+
+    @Query("SELECT * FROM achievement")
+    suspend fun achievements(): List<AchievementEntity>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertAchievements(rows: List<AchievementEntity>)
+
+    @Query("SELECT COUNT(*) FROM award WHERE source = 'habit'")
+    suspend fun habitChecks(): Int
+
+    @Query("SELECT COUNT(*) FROM award WHERE source = 'activity'")
+    suspend fun activitiesLogged(): Int
+
+    @Query("SELECT COALESCE(MAX(bestStreak), 0) FROM habit")
+    suspend fun bestStreak(): Int
+
+    @Query("SELECT COUNT(DISTINCT testId) FROM test_result")
+    suspend fun testsTaken(): Int
+
+    @Query("SELECT COUNT(*) FROM claim WHERE kind = 'GOAL'")
+    suspend fun goalsReached(): Int
+
+    @Query("SELECT COUNT(*) FROM redemption")
+    suspend fun rewardsClaimed(): Int
+
+    @Query("SELECT COALESCE(SUM(amount), 0) FROM coin_transaction WHERE amount > 0")
+    suspend fun coinsEarned(): Long
+
+    @Query("DELETE FROM inventory") suspend fun clearInventory()
+    @Query("DELETE FROM achievement") suspend fun clearAchievements()
+}
