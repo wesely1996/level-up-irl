@@ -29,12 +29,30 @@ android {
         versionCode = appVersionCode
         versionName = appVersionName
 
-        // GitHub repo used by Settings → Check for updates (sideloaded builds).
+        // GitHub repo used by Settings → Check for updates (github flavor).
         buildConfigField("String", "UPDATE_REPO", "\"wesely1996/level-up-irl\"")
-        // "github" for sideloaded APKs; a future Play flavor will use Play's in-app updates instead.
-        buildConfigField("String", "DISTRIBUTION", "\"github\"")
         // Lesson library, downloaded on demand (see content/lessons in this repository).
         buildConfigField("String", "LESSONS_URL", "\"https://raw.githubusercontent.com/wesely1996/level-up-irl/main/content/lessons\"")
+    }
+
+    // "github": sideloaded APK from GitHub Releases, updates via the GitHub release check.
+    // "play": Google Play build (AAB), updates via Play's in-app update API.
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("github") {
+            dimension = "distribution"
+            isDefault = true
+            buildConfigField("String", "DISTRIBUTION", "\"github\"")
+        }
+        create("play") {
+            dimension = "distribution"
+            buildConfigField("String", "DISTRIBUTION", "\"play\"")
+        }
+    }
+
+    androidResources {
+        // Only ship translations we actually have (see docs/LOCALIZATION.md).
+        localeFilters += listOf("en")
     }
 
     signingConfigs {
@@ -92,6 +110,9 @@ dependencies {
     implementation(project(":core:data"))
     implementation(libs.work.runtime)
     implementation(libs.glance.appwidget)
+    // Installs the baseline profiles that Compose and AndroidX ship, for faster startup.
+    implementation(libs.androidx.profileinstaller)
+    "playImplementation"(libs.play.app.update)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

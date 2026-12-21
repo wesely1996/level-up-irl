@@ -96,7 +96,7 @@ fun CoachScreen(onOpenLesson: (String) -> Unit, onOpenAssessment: () -> Unit, on
         TitleBanner("Book Nook Coach", Modifier.fillMaxWidth())
         PixelPanel(Modifier.fillMaxWidth(), style = PanelStyle.Wood) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                PixelSpriteImage(OwlCoach, Modifier.size(96.dp))
+                PixelSpriteImage(OwlCoach, Modifier.size(96.dp), contentDescription = "The owl coach")
                 Column(
                     Modifier
                         .weight(1f)

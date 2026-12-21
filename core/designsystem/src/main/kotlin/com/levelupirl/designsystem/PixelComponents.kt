@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -21,6 +22,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -28,6 +30,9 @@ import androidx.compose.ui.unit.dp
 
 /** Size of one "art pixel" on screen. Everything is drawn on this grid. */
 val PixelUnit: Dp = 3.dp
+
+/** Minimum height of anything tappable (accessibility guideline). */
+val MinTouchTarget: Dp = 48.dp
 
 enum class PanelStyle(val fill: Color, val border: Color, val highlight: Color) {
     Parchment(LevelUpColors.Parchment, LevelUpColors.WoodDark, LevelUpColors.ParchmentShade),
@@ -74,6 +79,7 @@ fun PixelPanel(
 fun PixelButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     Box(
         modifier = modifier
+            .defaultMinSize(minHeight = MinTouchTarget)
             .drawBehind { pixelFrame(if (enabled) PanelStyle.Gold else PanelStyle.Parchment, PixelUnit.toPx()) }
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = PixelUnit * 6, vertical = PixelUnit * 4),
@@ -127,7 +133,8 @@ fun StatRow(
     barMax: Int = 200,
     trailing: String = value.toString(),
 ) {
-    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    // Read as one item by screen readers: "STR, 101".
+    Row(modifier = modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.labelLarge, color = LevelUpColors.Ink, modifier = Modifier.width(56.dp))
         PixelBar(value / barMax.toFloat(), color, Modifier.weight(1f))
         Text(

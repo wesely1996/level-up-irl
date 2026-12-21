@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -103,11 +104,13 @@ fun <T> PixelChoiceRow(
             val isSelected = option == selected
             Box(
                 Modifier
+                    .defaultMinSize(minHeight = MinTouchTarget)
                     .background(if (isSelected) LevelUpColors.Gold else LevelUpColors.ParchmentShade)
                     .border(PixelUnit, if (isSelected) LevelUpColors.WoodDark else LevelUpColors.InkFaded)
                     .semantics { this.selected = isSelected; role = Role.RadioButton }
                     .clickable { onSelect(option) }
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                contentAlignment = Alignment.Center,
             ) {
                 Text(label(option), style = MaterialTheme.typography.labelMedium, color = LevelUpColors.Ink)
             }
@@ -121,7 +124,7 @@ fun ColorSwatchRow(colors: List<Color>, selected: Int, onSelect: (Int) -> Unit, 
         colors.forEachIndexed { index, color ->
             Box(
                 Modifier
-                    .size(32.dp)
+                    .size(44.dp)
                     .border(PixelUnit, if (index == selected) LevelUpColors.Gold else LevelUpColors.WoodDark)
                     .padding(PixelUnit)
                     .background(color)

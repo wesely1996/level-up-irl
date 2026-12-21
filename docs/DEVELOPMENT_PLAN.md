@@ -359,11 +359,21 @@ Each phase ends with a releasable APK built by CI on merge to `main`.
 - [ ] Fine-tune/LoRA dataset (stretch, depends on tier 1)
 - [x] Database v5 (lessons) with a tested migration; backup format v5 (AI and pinned lessons)
 
-### Phase 6: Polish & release (week 23+)
-- [ ] Accessibility (TalkBack labels, scalable text that respects pixel grid, color-blind safe stat colors)
-- [ ] Localization scaffold
-- [ ] Performance: APK size budget check in CI, baseline profiles, cold start < 1 s
-- [ ] Play Store release in 2027: `play` flavor (Play in-app updates instead of GitHub check), AAB build job, Play App Signing with the existing key as upload key, listing, privacy policy (no data collected)
+### Phase 6: Polish & release ✅
+- [x] Accessibility: 48 dp minimum touch targets on buttons and choices, larger color swatches, stat rows read as one item ("STR, 101"), descriptions for character/owl/room images, stats always labelled so color is never the only cue, text in sp (follows the system font size)
+- [x] Localization scaffold: per-app language config (Android 13+), locale filtering, guide in `docs/LOCALIZATION.md`
+- [x] Performance: APK size budget (25 MB) checked in CI; release APK ~3.9 MB; R8 + resource shrinking; `profileinstaller` installs the baseline profiles Compose/AndroidX ship. Measuring cold start needs a real device
+- [x] Play Store: `github` and `play` flavors; the Play build uses Play in-app updates; CI builds a signed AAB for every release; `docs/PLAY_STORE.md` (listing, data safety, rating) and `docs/PRIVACY.md`
+- [x] Version 1.0.0
+
+## 5b. What's left: owner actions
+
+Everything left needs your accounts, keys or art:
+
+1. **Release signing**: create the keystore and add the four `ANDROID_KEYSTORE_*` secrets (§6). Until then the release workflow builds and tests `main` but can't publish. Once they're set, re-run the latest "Release APK" workflow (or merge any change) to publish **v1.0.0**.
+2. **Art**: generate reference images with `docs/ART_PROMPTS.md`. The character, room, cosmetics and icons are code-drawn placeholders built to be swapped.
+3. **Google Play (2027)**: follow `docs/PLAY_STORE.md`.
+4. **Optional**: your own AI key in the app (Coach → AI settings) to try AI lessons; real-device check of widgets, notifications and cold start.
 
 ---
 

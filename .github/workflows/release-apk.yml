@@ -90,7 +90,7 @@ jobs:
         if: steps.project.outputs.exists == 'true'
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon testDebugUnitTest :core:domain:test
+          ./gradlew --no-daemon testDebugUnitTest testGithubDebugUnitTest testPlayDebugUnitTest :core:domain:test
 
       - name: Build release APK
         if: steps.project.outputs.exists == 'true'
@@ -98,7 +98,16 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon :app:assembleRelease
+        run: ./gradlew --no-daemon :app:assembleGithubRelease :app:bundlePlayRelease
+
+      - name: Check APK size budget
+        if: steps.project.outputs.exists == 'true'
+        run: |
+          apk=$(find app/build/outputs/apk/github/release -name '*.apk' | head -n 1)
+          size=$(stat -c%s "$apk")
+          budget=$((25 * 1024 * 1024))
+          echo "APK size: $((size / 1024)) KB (budget $((budget / 1024)) KB)"
+          if [ "$size" -gt "$budget" ]; then echo "::error::APK is over the 25 MB budget"; exit 1; fi
 
       - name: Require signing for releases (after tests/build, so main is still verified)
         if: steps.version.outputs.release == 'true' && steps.signing.outputs.signed != 'true'
@@ -112,7 +121,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.version.outputs.tag }}
         run: |
-          apk=$(find app/build/outputs/apk/release -name '*.apk' ! -name '*unsigned*' | head -n 1)
+          apk=$(find app/build/outputs/apk/github/release -name '*.apk' ! -name '*unsigned*' | head -n 1)
           if [ -z "$apk" ]; then echo "::error::No signed APK found"; exit 1; fi
           mkdir -p dist
           cp "$apk" "dist/level-up-irl-$TAG.apk"
@@ -120,3 +129,11 @@ jobs:
             --target "$GITHUB_SHA" \
             --title "Level Up IRL $TAG" \
             --generate-notes
+
+      - name: Upload Play bundle for Google Play
+        if: steps.version.outputs.release == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: play-bundle
+          path: app/build/outputs/bundle/playRelease/*.aab
+          retention-days: 30

@@ -29,17 +29,27 @@ coins, then spend them on real-life treats you define or on cosmetics for your c
 
 Requires JDK 17+ and the Android SDK (platform `android-37.2`).
 
+Screenshots of every screen are written to `app/build/screenshots/` by the unit tests.
+
+## Builds
+
+| Flavor | For | Updates |
+|---|---|---|
+| `github` | Sideloaded APK from GitHub Releases | Settings → Check for updates (GitHub releases) |
+| `play` | Google Play (AAB) | Google Play in-app updates |
+
 ```bash
-./gradlew :app:assembleDebug        # debug APK
-./gradlew testDebugUnitTest :core:domain:test lintDebug
-# screenshots of every screen are written to app/build/screenshots/
+./gradlew :app:assembleGithubDebug            # debug APK
+./gradlew testDebugUnitTest testGithubDebugUnitTest :core:domain:test lintDebug lintGithubDebug
 ```
 
 ## Releasing
 
 1. Bump `VERSION_NAME` in `version.properties`.
 2. Merge to `main`. CI publishes release `vX.Y.Z` with the signed APK.
-   Signing secrets must be configured first (see plan §6).
+   Signing secrets must be configured first (see plan §6). CI also builds a signed Play AAB.
+
+Docs: [privacy policy](docs/PRIVACY.md) · [Google Play checklist](docs/PLAY_STORE.md) · [localization](docs/LOCALIZATION.md)
 
 ## Licenses
 
