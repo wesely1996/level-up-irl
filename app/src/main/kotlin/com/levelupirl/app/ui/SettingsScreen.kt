@@ -230,6 +230,7 @@ private fun NotificationsSection() {
             ToggleRow("Stat decay warnings", settings.decayWarnings) { on -> store.update { it.copy(decayWarnings = on) } }
             ToggleRow("Goal planning prompts", settings.goalPrompts) { on -> store.update { it.copy(goalPrompts = on) } }
         }
+        ToggleRow("Sound effects", settings.soundEffects) { on -> store.update { it.copy(soundEffects = on) } }
     }
 }
 

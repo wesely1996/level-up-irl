@@ -22,6 +22,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.levelupirl.app.container
+import com.levelupirl.app.sound.Sound
 import com.levelupirl.data.db.AwardEntity
 import com.levelupirl.designsystem.CoinAmount
 import com.levelupirl.designsystem.LevelUpColors
@@ -78,6 +79,7 @@ fun ActivityLogScreen() {
 
     logging?.let { activity ->
         LogDialog(activity, onDismiss = { logging = null }) { amount ->
+            container.sound(Sound.COIN)
             container.launch { logActivity(activity.id, amount) }
             logging = null
         }

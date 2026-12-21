@@ -25,14 +25,17 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.levelupirl.app.container
 import com.levelupirl.data.repo.PlayerState
-import com.levelupirl.designsystem.AvatarSprites
+import com.levelupirl.designsystem.BookNookScene
+import com.levelupirl.domain.cosmetics.RoomTier
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.remember
 import com.levelupirl.designsystem.CoinAmount
 import com.levelupirl.designsystem.LevelUpColors
 import com.levelupirl.designsystem.PanelStyle
 import com.levelupirl.designsystem.PixelBar
 import com.levelupirl.designsystem.PixelButton
 import com.levelupirl.designsystem.PixelPanel
-import com.levelupirl.designsystem.PixelSpriteImage
 import com.levelupirl.designsystem.StatRow
 import com.levelupirl.designsystem.TitleBanner
 import com.levelupirl.domain.assessment.TestBattery
@@ -46,6 +49,8 @@ fun CharacterSheetScreen(onOpenSettings: () -> Unit, onEditAvatar: () -> Unit, o
     val repo = LocalContext.current.container.repository
     val player by repo.player.collectAsStateWithLifecycle(null)
     val tested by repo.latestTestResults.collectAsStateWithLifecycle(emptyMap())
+    val inventory by repo.inventory.collectAsStateWithLifecycle(emptyList())
+    val equipped = remember(inventory) { inventory.filter { it.equipped }.map { it.itemId }.toSet() }
     val p = player ?: return
     var expanded by rememberSaveable { mutableStateOf<Stat?>(null) }
 
@@ -53,19 +58,20 @@ fun CharacterSheetScreen(onOpenSettings: () -> Unit, onEditAvatar: () -> Unit, o
         TitleBanner("Character Sheet - Level ${p.level}", Modifier.fillMaxWidth())
 
         PixelPanel(Modifier.fillMaxWidth(), style = PanelStyle.Wood) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                PixelSpriteImage(AvatarSprites.build(p.avatar), Modifier.size(width = 110.dp, height = 140.dp))
-                Column(Modifier.padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            BookNookScene(p.avatar, equipped, RoomTier.forLevel(p.level), Modifier.fillMaxWidth().height(230.dp))
+            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(p.name, style = MaterialTheme.typography.headlineSmall, color = LevelUpColors.Parchment)
-                    Text("Level ${p.level}", style = MaterialTheme.typography.labelLarge, color = LevelUpColors.Parchment)
-                    PixelBar(p.levelProgress, LevelUpColors.Gold, Modifier.width(140.dp))
+                    Text("Level ${p.level} · ${RoomTier.forLevel(p.level).label}", style = MaterialTheme.typography.labelLarge, color = LevelUpColors.Parchment)
+                    PixelBar(p.levelProgress, LevelUpColors.Gold, Modifier.width(160.dp))
                     Text(
                         "${(p.levelProgress * 100).roundToInt()}% to level ${p.level + 1}",
                         style = MaterialTheme.typography.labelMedium,
                         color = LevelUpColors.ParchmentShade,
                     )
-                    PixelPanel(style = PanelStyle.Parchment) { CoinAmount(p.coins) }
                 }
+                val coins by animateIntAsState(p.coins.toInt(), tween(600), label = "coins")
+                PixelPanel(style = PanelStyle.Parchment) { CoinAmount(coins.toLong()) }
             }
         }
 
@@ -105,6 +111,8 @@ fun CharacterSheetScreen(onOpenSettings: () -> Unit, onEditAvatar: () -> Unit, o
         }
 
         StatTrends()
+
+        BadgesPanel()
 
         PixelButton(
             if (tested.isEmpty()) "Start Quick Assessment\n(push-ups, quizzes, puzzles)" else "Assessment & retests (${tested.size}/${TestBattery.all.size})",

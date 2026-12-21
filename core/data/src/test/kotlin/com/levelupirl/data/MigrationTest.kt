@@ -43,4 +43,9 @@ class MigrationTest {
             assertEquals(true, c.isNull(0))
         }
     }
+
+    @Test fun migrate3To4AddsCosmeticTables() {
+        helper.createDatabase("migration-test-4", 3).close()
+        helper.runMigrationsAndValidate("migration-test-4", 4, true).close()
+    }
 }

@@ -25,6 +25,7 @@ private val tabs = listOf(PixelTab("Hero"), PixelTab("Quests"), PixelTab("Log"),
 fun MainScreen(onOpenSettings: () -> Unit, onEditAvatar: () -> Unit, onOpenAssessment: () -> Unit = {}) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     AskForNotificationsOnce()
+    LevelUpWatcher()
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f)) {
             when (tab) {

@@ -15,6 +15,8 @@ import com.levelupirl.data.db.TestResultEntity
 import com.levelupirl.data.db.GoalEntity
 import com.levelupirl.data.db.ClaimEntity
 import com.levelupirl.data.db.StatSnapshotEntity
+import com.levelupirl.data.db.InventoryEntity
+import com.levelupirl.data.db.AchievementEntity
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -36,10 +38,12 @@ data class BackupFile(
     val goals: List<GoalEntity> = emptyList(),
     val claims: List<ClaimEntity> = emptyList(),
     val statSnapshots: List<StatSnapshotEntity> = emptyList(),
+    val inventory: List<InventoryEntity> = emptyList(),
+    val achievements: List<AchievementEntity> = emptyList(),
 ) {
     companion object {
         const val FORMAT = "level-up-irl-backup"
-        const val FORMAT_VERSION = 3
+        const val FORMAT_VERSION = 4
     }
 }
 
@@ -63,6 +67,8 @@ class BackupManager(private val db: LevelUpDatabase) {
             goals = db.goalDao().all(),
             claims = db.goalDao().allClaims(),
             statSnapshots = db.goalDao().allSnapshots(),
+            inventory = db.cosmeticDao().inventory(),
+            achievements = db.cosmeticDao().achievements(),
         )
         json.encodeToString(BackupFile.serializer(), file)
     }
@@ -84,6 +90,7 @@ class BackupManager(private val db: LevelUpDatabase) {
             m.clearHabits(); m.clearCategoryActivity(); m.clearSubStats(); m.clearProfile()
             db.assessmentDao().clearResults(); db.assessmentDao().clearPatienceEvents()
             db.goalDao().clearGoals(); db.goalDao().clearClaims(); db.goalDao().clearSnapshots()
+            db.cosmeticDao().clearInventory(); db.cosmeticDao().clearAchievements()
             db.profileDao().upsert(file.profile.single())
             db.statDao().upsertSubStats(file.subStats)
             db.statDao().upsertCategoryActivity(file.categoryActivity)
@@ -97,6 +104,8 @@ class BackupManager(private val db: LevelUpDatabase) {
             db.goalDao().insertAll(file.goals)
             db.goalDao().insertClaims(file.claims)
             db.goalDao().upsertSnapshots(file.statSnapshots)
+            db.cosmeticDao().upsertItems(file.inventory)
+            db.cosmeticDao().insertAchievements(file.achievements)
         }
     }
 }

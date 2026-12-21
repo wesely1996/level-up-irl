@@ -206,3 +206,21 @@ data class StatSnapshotEntity(
     val stat: String,
     val value: Double,
 )
+
+/** An owned cosmetic. At most one equipped per slot. */
+@Serializable
+@Entity(tableName = "inventory")
+data class InventoryEntity(
+    @PrimaryKey val itemId: String,
+    val slot: String,
+    val equipped: Boolean,
+    val ownedAt: Long,
+)
+
+/** An unlocked badge. */
+@Serializable
+@Entity(tableName = "achievement")
+data class AchievementEntity(
+    @PrimaryKey val id: String,
+    val day: Long,
+)

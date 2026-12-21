@@ -341,12 +341,14 @@ Each phase ends with a releasable APK built by CI on merge to `main`.
 - [x] Stat trend charts: daily snapshots, 30-day sparklines per stat (small multiples, labelled)
 - [x] Database v3 (goals, claims, snapshots) with a tested migration; backup format v3
 
-### Phase 4: Cosmetics & coziness (week 14–16)
-- [ ] Final art from reference images (see `docs/ART_PROMPTS.md`): character sprite layers, book-nook room, activity icons. The 32×43 code-drawn avatar is a placeholder
-- [ ] Cosmetic shop + inventory + equip
-- [ ] Room decoration, room evolution by level
-- [ ] Animations (idle avatar, coin burst, level-up scroll), SFX/music
-- [ ] Achievements/badges
+### Phase 4: Cosmetics & coziness ✅
+- [ ] Final art from reference images (see `docs/ART_PROMPTS.md`): character sprite layers, book-nook room, cosmetics, activity icons. **Waiting on the reference images.** All current art is code-drawn placeholder art, built so final art can replace it piece by piece
+- [x] Cosmetic shop: 20 items (hats, face, neck, pets, plant, light, seat, shelf, rug), some level-gated; try-on previews; buying equips; one item per slot, tap to swap or take off
+- [x] Book-nook room on the character sheet: 4 tiers that grow with level (attic → study → library → tower), equipped furniture and pet appear in it
+- [x] Animations: idle avatar bob, pet bob, animated coin counter, level-up scroll with fanfare
+- [x] Sound effects synthesized in code (coin, check, level-up), no audio files; toggle in Settings. Background music: not planned (would need audio assets)
+- [x] 17 achievements/badges that pay coins once
+- [x] Database v4 (inventory, achievements) with a tested migration; backup format v4
 
 ### Phase 5: AI coach (week 17–22)
 - [ ] `CoachEngine` interface + rule-based coach
