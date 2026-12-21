@@ -11,5 +11,7 @@ The app is English-only for now, but ready for translations:
   (`stringResource(R.string.x)` in Compose), then add `res/values-<lang>/strings.xml`.
   Move screen by screen; game content (activities, tests, quiz questions, lessons) is data
   and would get its own translated files.
-- **Pixel font:** Pixelify Sans covers Latin scripts. Languages using other scripts need an
+- **Text inside art:** the sign in `scenes/shop.png` says "Reward Shop"; other languages need their own
+  picture (the screen reader text is separate).
+- **Pixel font:** our edited Pixelify Sans (`tools/art/fix_font.py`) covers Latin scripts. Languages using other scripts need an
   additional OFL font with a fallback in `Theme.kt`.

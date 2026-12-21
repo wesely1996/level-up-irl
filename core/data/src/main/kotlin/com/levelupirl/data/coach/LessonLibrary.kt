@@ -3,6 +3,7 @@ package com.levelupirl.data.coach
 import com.levelupirl.data.db.LessonEntity
 import com.levelupirl.data.db.LevelUpDatabase
 import com.levelupirl.data.repo.TimeProvider
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
@@ -10,6 +11,7 @@ import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import kotlin.math.abs
 
 /** One entry of the lesson library manifest. */
 data class LibraryLesson(val id: String, val title: String, val subStat: String, val summary: String, val file: String, val bytes: Int)
@@ -33,7 +35,7 @@ val HttpTextFetcher = TextFetcher { url ->
 
 /**
  * The lesson library lives in the app's GitHub repository (`content/lessons/`) and is
- * downloaded on demand. Lessons not viewed for the configured number of days are removed.
+ * downloaded on demand. Library lessons not viewed for the configured number of days are removed.
  */
 class LessonLibrary(
     private val db: LevelUpDatabase,
@@ -48,13 +50,28 @@ class LessonLibrary(
     val saved: Flow<List<LessonEntity>> = dao.observeAll()
     val bytesUsed: Flow<Long> = dao.observeBytes()
 
-    /** The library index: fetched when online, otherwise the last cached copy. */
-    suspend fun manifest(refresh: Boolean = false): List<LibraryLesson> = withContext(Dispatchers.IO) {
-        val text = if (refresh || !manifestFile.exists()) {
-            runCatching { fetcher.fetch("$baseUrl/manifest.json").also { manifestFile.writeText(it) } }
-                .getOrElse { if (manifestFile.exists()) manifestFile.readText() else throw it }
-        } else manifestFile.readText()
-        parseManifest(text)
+    /** The last downloaded index, to show something right away. Null before the first download. */
+    suspend fun cachedManifest(): List<LibraryLesson>? = withContext(Dispatchers.IO) {
+        runCatching { parseManifest(manifestFile.readText()) }.getOrNull()
+    }
+
+    /** The library index, downloaded again when it is older than a day; offline, the cached copy. */
+    suspend fun manifest(refresh: Boolean = false): List<LibraryLesson> {
+        val cached = cachedManifest()
+        return withContext(Dispatchers.IO) {
+            val fresh = abs(time.nowMillis() - manifestFile.lastModified()) < DAY_MS
+            if (cached != null && fresh && !refresh) return@withContext cached
+            try {
+                val text = fetcher.fetch("$baseUrl/manifest.json")
+                parseManifest(text).also { // parsed first, so a broken download never replaces a good copy
+                    manifestFile.writeText(text)
+                    manifestFile.setLastModified(time.nowMillis())
+                }
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                cached ?: throw e
+            }
+        }
     }
 
     /** Returns a saved lesson, downloading it first if needed, and marks it as viewed. */
@@ -87,7 +104,12 @@ class LessonLibrary(
 
     suspend fun setPinned(id: String, pinned: Boolean) = dao.setPinned(id, pinned)
 
-    /** Removes unpinned lessons not viewed for [days] days; 0 keeps everything. */
+    suspend fun delete(id: String) = dao.delete(id)
+
+    /**
+     * Removes unpinned library lessons not viewed for [days] days; 0 keeps everything. Lessons
+     * written by the AI can't be downloaded again, so only the player removes those.
+     */
     suspend fun cleanup(days: Int): Int =
         if (days <= 0) 0 else dao.deleteUnviewedSince(time.nowMillis() - days * DAY_MS)
 

@@ -3,12 +3,14 @@ package com.levelupirl.domain.goals
 import com.levelupirl.domain.activity.ActivityCatalog
 import com.levelupirl.domain.stats.Stat
 import com.levelupirl.domain.stats.StatCategory
+import com.levelupirl.domain.willpower.TaskPrescriber
 import com.levelupirl.domain.willpower.Willpower
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.TemporalAdjusters
 import kotlin.math.ceil
 import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 
 enum class GoalPeriod(val label: String) { WEEK("Weekly"), MONTH("Monthly") }
 
@@ -99,11 +101,40 @@ data class Quest(val title: String, val target: Int, val progress: Int) {
 }
 
 object Quests {
+    /** Full rewards. Less ambitious goals pay proportionally less, see [ambition]. */
     const val QUEST_COINS = 15L
     const val WEEK_GOAL_COINS = 120L
     const val MONTH_GOAL_COINS = 500L
 
-    fun goalCoins(period: GoalPeriod) = if (period == GoalPeriod.WEEK) WEEK_GOAL_COINS else MONTH_GOAL_COINS
+    private const val MIN_GOAL_COINS = 5L
+    private const val MIN_QUEST_COINS = 1L
+
+    /**
+     * How demanding a goal is, from just above 0 to 1 (full reward), so that a one-minute goal
+     * doesn't pay like a real one. Full ambition is about two average sessions a week.
+     */
+    fun ambition(spec: GoalSpec, period: GoalPeriod): Double {
+        val weekly = when (spec.metric) {
+            GoalMetric.ACTIVITY_AMOUNT -> 2 * (ActivityCatalog.find(spec.activityIds.first())?.defaultAmount ?: 30)
+            GoalMetric.ACTIVE_DAYS -> 2
+            GoalMetric.HABIT_CHECKS -> 5
+            GoalMetric.XP -> 100
+        }
+        val reference = if (period == GoalPeriod.WEEK) weekly else weekly * 4
+        return (spec.target / reference.toDouble()).coerceAtMost(1.0)
+    }
+
+    fun goalCoins(spec: GoalSpec, period: GoalPeriod): Long {
+        val full = if (period == GoalPeriod.WEEK) WEEK_GOAL_COINS else MONTH_GOAL_COINS
+        return (full * ambition(spec, period)).roundToLong().coerceAtLeast(MIN_GOAL_COINS)
+    }
+
+    fun questCoins(spec: GoalSpec, period: GoalPeriod): Long =
+        (QUEST_COINS * ambition(spec, period)).roundToLong().coerceAtLeast(MIN_QUEST_COINS)
+
+    /** Whether today's quest of a full-size goal was clearly beaten, which raises hidden willpower. */
+    fun overachieved(spec: GoalSpec, period: GoalPeriod, quest: Quest): Boolean =
+        ambition(spec, period) >= 1.0 && Willpower.overachieved(quest.target, quest.progress)
 
     /**
      * Today's quest for a goal, or null when the goal is already reached. The share is
@@ -139,6 +170,12 @@ object Quests {
  * with targets scaled by hidden willpower, so every goal is challenging but realistic.
  */
 object GoalSuggestions {
+    /** Most push-ups in one set, and how long ago that was measured. */
+    data class PushUpMax(val reps: Int, val weeksAgo: Int)
+
+    private const val PUSH_UPS = "push_ups"
+    private const val WORKOUTS_PER_WEEK = 3
+
     private data class Template(val stat: Stat, val activityId: String, val weeklyBase: Int, val verb: String)
 
     private val templates = listOf(
@@ -157,22 +194,28 @@ object GoalSuggestions {
     /**
      * @param stats current core stat values
      * @param decaying categories that are decaying or about to
+     * @param pushUps the latest measured push-up maximum, if the test was taken
      */
     fun suggest(
         period: GoalPeriod,
         stats: Map<Stat, Double>,
         decaying: Set<StatCategory>,
         willpower: Double,
+        pushUps: PushUpMax? = null,
     ): List<GoalSpec> {
         val scale = Willpower.intensity(willpower) / Willpower.intensity(100.0)
         val periodFactor = if (period == GoalPeriod.WEEK) 1.0 else 4.0
         val ranked = Stat.entries.sortedWith(
             compareByDescending<Stat> { it.category in decaying }.thenBy { stats[it] ?: 100.0 },
         )
-        val picks = ranked.take(3).mapNotNull { stat -> templates.firstOrNull { it.stat == stat } }
+        val picks = ranked.take(3).mapNotNull { stat ->
+            // With a measured maximum, push-ups can be matched exactly to the player's ability.
+            templates.firstOrNull { it.stat == stat && (it.activityId == PUSH_UPS) == (stat == Stat.STR && pushUps != null) }
+        }
         val activityGoals = picks.map { t ->
             val unit = ActivityCatalog.find(t.activityId)!!.unit.label
-            val target = roundNice(t.weeklyBase * periodFactor * scale)
+            val weekly = if (t.activityId == PUSH_UPS && pushUps != null) weeklyPushUps(pushUps, willpower).toDouble() else t.weeklyBase * scale
+            val target = roundNice(weekly * periodFactor)
             GoalSpec("${t.verb}: $target $unit", GoalMetric.ACTIVITY_AMOUNT, target, listOf(t.activityId), stat = t.stat)
         }
         val days = if (period == GoalPeriod.WEEK) (4 * scale).roundToInt().coerceIn(2, 7) else (16 * scale).roundToInt().coerceIn(8, 28)
@@ -181,6 +224,12 @@ object GoalSuggestions {
             GoalMetric.ACTIVE_DAYS, days, category = StatCategory.PHYSICAL, stat = Stat.STR,
         )
         return activityGoals + consistency
+    }
+
+    /** Three workouts a week at the player's own level, never less than a full-size goal. */
+    private fun weeklyPushUps(max: PushUpMax, willpower: Double): Int {
+        val workout = TaskPrescriber.repetitions(max.reps, willpower, max.weeksAgo)
+        return (WORKOUTS_PER_WEEK * workout.sets * workout.repsPerSet).coerceAtLeast(2 * ActivityCatalog.find(PUSH_UPS)!!.defaultAmount)
     }
 
     private fun roundNice(x: Double): Int = when {

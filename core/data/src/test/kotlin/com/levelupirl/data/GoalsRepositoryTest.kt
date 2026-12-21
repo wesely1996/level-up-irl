@@ -12,8 +12,13 @@ import com.levelupirl.domain.goals.GoalSpec
 import com.levelupirl.domain.goals.Quests
 import com.levelupirl.domain.stats.Sex
 import com.levelupirl.domain.stats.Stat
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -105,5 +110,57 @@ class GoalsRepositoryTest {
         repo.runDailyTick()
         val history = repo.statHistory(30).first()
         assertEquals(2, history.getValue(Stat.INT).size)
+    }
+
+    @Test fun oneMinuteGoalsAreNotAGoldMine() = runTest {
+        repo.setGoal(GoalPeriod.WEEK, readWeek.copy(target = 1))
+        repo.setGoal(GoalPeriod.MONTH, readWeek.copy(target = 1))
+        repo.logActivity("reading", 1)
+        val goalCoins = db.goalDao().allClaims().sumOf { it.coins }
+        assertEquals(12L, goalCoins) // two goals at 5 and two quests at 1
+    }
+
+    @Test fun beatingAQuestRaisesWillpowerOnceAndUndoTakesItBack() = runTest {
+        repo.setGoal(GoalPeriod.WEEK, readWeek) // 10 min a day
+        repo.setGoal(GoalPeriod.MONTH, readWeek.copy(target = 300))
+        val before = repo.willpower()
+        repo.logActivity("reading", 11)
+        assertEquals("barely more isn't pushing past the cap", before, repo.willpower(), 1e-9)
+        val award = repo.logActivity("reading", 40)!!
+        assertEquals(before + 1.5, repo.willpower(), 1e-9)
+        repo.logActivity("reading", 40)
+        assertEquals("once a day", before + 1.5, repo.willpower(), 1e-9)
+        repo.undoAward(repo.todaysAwards().first().first { it.amount == 40 && it.id != award.id }.id)
+        repo.undoAward(award.id)
+        assertEquals(before, repo.willpower(), 1e-9)
+    }
+
+    @Test fun beatingATinyGoalDoesNotRaiseWillpower() = runTest {
+        repo.setGoal(GoalPeriod.WEEK, readWeek.copy(target = 7))
+        val before = repo.willpower()
+        repo.logActivity("reading", 60)
+        assertEquals(before, repo.willpower(), 1e-9)
+    }
+
+    @Test fun openScreensRollOverAtMidnight() = runTest {
+        repo.setGoal(GoalPeriod.WEEK, readWeek)
+        repo.setGoal(GoalPeriod.MONTH, readWeek.copy(target = 300))
+        repo.logActivity("reading", 10)
+        time.day += 6 // Sunday
+        repo.logActivity("reading", 10)
+
+        val needed = mutableListOf<GoalPeriod?>()
+        val sizes = mutableListOf<Int>()
+        backgroundScope.launch { repo.periodNeedingGoal().collect { needed += it } }
+        backgroundScope.launch { repo.todaysAwards().collect { sizes += it.size } }
+        waitUntil { needed.isNotEmpty() && sizes.isNotEmpty() }
+        assertNull(needed.last())
+        assertEquals(1, sizes.last())
+        time.day += 1 // midnight, with both flows still collected
+        waitUntil { needed.last() == GoalPeriod.WEEK && sizes.last() == 0 }
+    }
+
+    private suspend fun waitUntil(condition: () -> Boolean) = withContext(Dispatchers.Default) {
+        withTimeout(10_000) { while (!condition()) delay(20) }
     }
 }

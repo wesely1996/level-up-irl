@@ -10,7 +10,7 @@ coins, then spend them on real-life treats you define or on cosmetics for your c
 - ⚙️ **CI/CD:** PRs into `main` run tests + lint. Merges to `main` build the app; a **public release** is published
   only when `VERSION_NAME` in [`version.properties`](version.properties) changes.
 
-![v1.1 art](docs/screenshots/v1.1-art.png)
+![v1.2 art](docs/screenshots/v1.2-art.png)
 
 <details><summary>Earlier screenshots</summary>
 
@@ -59,4 +59,4 @@ Docs: [privacy policy](docs/PRIVACY.md) · [Google Play checklist](docs/PLAY_STO
 
 ## Licenses
 
-Pixelify Sans font: SIL Open Font License 1.1 (`licenses/PixelifySans-OFL.txt`).
+Pixelify Sans font, modified (`tools/art/fix_font.py`): SIL Open Font License 1.1 (`licenses/PixelifySans-OFL.txt`).

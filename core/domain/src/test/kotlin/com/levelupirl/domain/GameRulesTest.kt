@@ -99,11 +99,10 @@ class WillpowerTest {
         assertEquals(20, p.repsPerSet)
     }
 
-    @Test fun overachievingRequiresBeatingEverySet() {
-        val p = Prescription(sets = 3, repsPerSet = 10)
-        assertTrue(TaskPrescriber.overachieved(p, listOf(11, 12, 11)))
-        assertFalse(TaskPrescriber.overachieved(p, listOf(11, 10, 11)))
-        assertFalse(TaskPrescriber.overachieved(p, listOf(15, 15)))
+    @Test fun overachievingMeansClearlyMoreThanAsked() {
+        assertTrue(Willpower.overachieved(target = 10, done = 12))
+        assertFalse(Willpower.overachieved(target = 10, done = 11))
+        assertFalse(Willpower.overachieved(target = 1, done = 1))
     }
 
     @Test fun abandoningLowersWillpower() = assertEquals(98.0, Willpower.afterAbandoningTest(100.0), 1e-9)

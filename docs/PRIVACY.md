@@ -20,7 +20,7 @@ Only for these optional features, and never with personal data:
 | Feature | Sends | To |
 |---|---|---|
 | Check for updates (GitHub build) | A standard web request, no personal data | GitHub (api.github.com) |
-| Opening a lesson from the library | A standard web request, no personal data | GitHub (raw.githubusercontent.com) |
+| Opening the Coach tab (lesson list, at most once a day) or a library lesson | A standard web request, no personal data | GitHub (raw.githubusercontent.com) |
 | Updates (Play build) | Handled by Google Play | Google |
 | "Ask the coach for a lesson" (only if you add your own API key) | The skill you chose, your score for it, and your optional note | The AI provider you picked (Anthropic, OpenAI or Google), under their terms |
 

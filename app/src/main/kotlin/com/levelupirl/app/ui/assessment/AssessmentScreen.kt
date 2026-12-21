@@ -16,7 +16,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.levelupirl.app.container
 import com.levelupirl.app.ui.InkText
 import com.levelupirl.app.ui.ScreenColumn
-import com.levelupirl.app.ui.color
+import com.levelupirl.app.ui.ScenePanel
+import com.levelupirl.app.ui.SectionTitle
+import com.levelupirl.app.ui.textColor
+import com.levelupirl.designsystem.Icons
 import com.levelupirl.designsystem.LevelUpColors
 import com.levelupirl.designsystem.PixelBar
 import com.levelupirl.designsystem.PixelButton
@@ -31,11 +34,13 @@ import kotlin.math.roundToInt
 fun AssessmentScreen(onStartTest: (String) -> Unit, onBack: () -> Unit) {
     val repo = LocalContext.current.container.repository
     val latest by repo.latestTestResults.collectAsStateWithLifecycle(emptyMap())
+    val today by repo.todayFlow.collectAsStateWithLifecycle(repo.today())
     val done = TestBattery.all.count { it.id in latest }
     val next = TestBattery.all.firstOrNull { it.id !in latest }
 
     ScreenColumn {
         TitleBanner("Quick Start Check", Modifier.fillMaxWidth())
+        ScenePanel("gym", 206, 90, "A cozy gym")
         PixelPanel(Modifier.fillMaxWidth()) {
             InkText("One short test for every sub-stat. Your results set your starting stats: 100 is the average adult of your age.")
             InkText(
@@ -55,10 +60,10 @@ fun AssessmentScreen(onStartTest: (String) -> Unit, onBack: () -> Unit) {
 
         Stat.entries.forEach { stat ->
             PixelPanel(Modifier.fillMaxWidth()) {
-                Text(stat.displayName, style = MaterialTheme.typography.titleMedium, color = stat.color())
+                SectionTitle(stat.displayName, icon = Icons.forStat(stat), color = stat.textColor())
                 TestBattery.all.filter { it.subStat.parent == stat }.forEach { test ->
                     val result = latest[test.id]
-                    val cooldown = repo.cooldownDaysLeft(test.id, result)
+                    val cooldown = repo.cooldownDaysLeft(test.id, result, today)
                     Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(test.name, style = MaterialTheme.typography.bodyLarge, color = LevelUpColors.Ink)

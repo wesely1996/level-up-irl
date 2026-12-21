@@ -187,7 +187,7 @@ data class GoalEntity(
 data class ClaimEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val goalId: Long,
-    /** QUEST or GOAL. */
+    /** QUEST, GOAL or BEAT. */
     val kind: String,
     val day: Long,
     val coins: Long,
@@ -195,6 +195,9 @@ data class ClaimEntity(
     companion object {
         const val KIND_QUEST = "QUEST"
         const val KIND_GOAL = "GOAL"
+
+        /** A daily quest was clearly beaten: raises hidden willpower, pays nothing. At most one per day. */
+        const val KIND_BEAT = "BEAT"
     }
 }
 

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -141,10 +142,12 @@ fun StatRow(
     modifier: Modifier = Modifier,
     barMax: Int = 200,
     trailing: String = value.toString(),
+    icon: String? = null,
 ) {
     // Read as one item by screen readers: "STR, 101".
     Row(modifier = modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.labelLarge, color = LevelUpColors.Ink, modifier = Modifier.width(56.dp))
+        icon?.let { PixelIcon(it, Modifier.size(32.dp).padding(end = 6.dp)) }
+        Text(label, style = MaterialTheme.typography.labelLarge, color = LevelUpColors.Ink, modifier = Modifier.width(if (icon == null) 56.dp else 46.dp))
         PixelBar(value / barMax.toFloat(), color, Modifier.weight(1f))
         Text(
             trailing,

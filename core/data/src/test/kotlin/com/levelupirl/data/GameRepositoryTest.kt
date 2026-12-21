@@ -49,6 +49,35 @@ class GameRepositoryTest {
     private suspend fun player() = repo.player.first()!!
     private suspend fun sub(s: SubStat) = player().subStats.getValue(s)
 
+    @Test fun undoBringsBackTheFadingWarning() = runTest {
+        repo.logActivity("reading", 30)
+        time.day += 10
+        val before = player().decayWarnings
+        assertTrue(StatCategory.MENTAL in before && StatCategory.PHYSICAL in before)
+        val reading = repo.logActivity("reading", 1)!!
+        val running = repo.logActivity("running", 1)!!
+        assertTrue(player().decayWarnings.keys.none { it == StatCategory.MENTAL || it == StatCategory.PHYSICAL })
+        repo.undoAward(reading.id)
+        repo.undoAward(running.id)
+        assertEquals(before, player().decayWarnings)
+    }
+
+    @Test fun savingTheSameTestResultAgainIsHarmless() = runTest {
+        val first = repo.recordTestResult("push_ups_max", 20.0) as GameRepository.TestOutcome.Scored
+        val willpower = repo.willpower()
+        val again = repo.recordTestResult("push_ups_max", 20.0) as GameRepository.TestOutcome.Scored
+        assertEquals(first.result.id, again.result.id)
+        assertEquals(1, db.assessmentDao().allResults().size)
+        assertEquals(willpower, repo.willpower(), 1e-9)
+        assertTrue(repo.recordTestResult("push_ups_max", 21.0) is GameRepository.TestOutcome.OnCooldown)
+    }
+
+    @Test fun finishingATestRaisesWillpowerALittle() = runTest {
+        val before = repo.willpower()
+        repo.recordTestResult("push_ups_max", 20.0)
+        assertEquals(before + 0.5, repo.willpower(), 1e-9)
+    }
+
     @Test fun newCharacterIsAverage() = runTest {
         val p = player()
         assertEquals(1, p.level)

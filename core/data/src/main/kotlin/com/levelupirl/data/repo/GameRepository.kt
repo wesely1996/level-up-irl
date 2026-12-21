@@ -38,7 +38,12 @@ import com.levelupirl.data.db.InventoryEntity
 import com.levelupirl.domain.achievements.Achievements
 import com.levelupirl.domain.achievements.Journey
 import com.levelupirl.domain.cosmetics.CosmeticCatalog
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import com.levelupirl.data.db.GoalEntity
 import com.levelupirl.data.db.StatSnapshotEntity
 import com.levelupirl.domain.goals.GoalPeriod
@@ -54,6 +59,7 @@ import kotlin.math.roundToLong
  * The single entry point for game actions. Every action runs in one database
  * transaction, so XP, coins, stats and habit state never get out of sync.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class GameRepository(
     private val db: LevelUpDatabase,
     private val time: TimeProvider = TimeProvider.System,
@@ -72,6 +78,14 @@ class GameRepository(
 
     // ---- Observation -------------------------------------------------------
 
+    /** The current day. Re-checked every minute while observed, so open screens roll over at midnight. */
+    val todayFlow: Flow<Long> = flow {
+        while (true) {
+            emit(time.today())
+            delay(DAY_CHECK_MILLIS)
+        }
+    }.distinctUntilChanged()
+
     val hasProfile: Flow<ProfileEntity?> = profileDao.observe()
 
     val player: Flow<PlayerState?> = combine(
@@ -79,9 +93,9 @@ class GameRepository(
         statDao.observeSubStats(),
         statDao.observeCategoryActivity(),
         coinDao.observeBalance(),
-    ) { profile, subs, categories, coins ->
+        todayFlow,
+    ) { profile, subs, categories, coins, today ->
         profile ?: return@combine null
-        val today = time.today()
         val lastActive = categories.associate { it.category to it.lastActiveDay }
         val warnings = StatCategory.entries.mapNotNull { category ->
             val inactive = (today - (lastActive[category.name] ?: profile.createdDay)).toInt()
@@ -105,7 +119,7 @@ class GameRepository(
     val recentRedemptions: Flow<List<RedemptionEntity>> = rewardDao.observeRecentRedemptions(20)
     val coins: Flow<Long> = coinDao.observeBalance()
 
-    fun todaysAwards(): Flow<List<AwardEntity>> = awardDao.observeForDay(time.today())
+    fun todaysAwards(): Flow<List<AwardEntity>> = todayFlow.flatMapLatest { awardDao.observeForDay(it) }
 
     fun today(): Long = time.today()
 
@@ -238,8 +252,21 @@ class GameRepository(
             }
         }
         awardDao.delete(award.id)
+        restoreLastActive(Gains.decode(award.rawGains).keys.map { it.parent.category }.toSet(), profile.createdDay)
         goalEngine.reconcile(time.today(), time.nowMillis())
         snapshotStats(time.today())
+    }
+
+    /** After an undo, a category was last active on the day of its latest remaining award. */
+    private suspend fun restoreLastActive(categories: Set<StatCategory>, createdDay: Long) {
+        if (categories.isEmpty()) return
+        val awards = awardDao.all().sortedByDescending { it.day }
+        statDao.upsertCategoryActivity(
+            categories.map { category ->
+                val last = awards.firstOrNull { a -> Gains.decode(a.rawGains).keys.any { it.parent.category == category } }
+                CategoryActivityEntity(category.name, last?.day ?: createdDay)
+            },
+        )
     }
 
     // ---- Rewards -----------------------------------------------------------
@@ -278,8 +305,8 @@ class GameRepository(
         assessmentDao.observeLatest().map { list -> list.associateBy { it.testId } }
 
     /** Days until a test can be retaken (0 = available). */
-    fun cooldownDaysLeft(testId: String, latest: TestResultEntity?): Int =
-        Cooldown.daysLeft(checkNotNull(TestBattery.find(testId)), latest?.day, time.today())
+    fun cooldownDaysLeft(testId: String, latest: TestResultEntity?, today: Long = time.today()): Int =
+        Cooldown.daysLeft(checkNotNull(TestBattery.find(testId)), latest?.day, today)
 
     sealed interface TestOutcome {
         data class Scored(val result: TestResultEntity) : TestOutcome
@@ -294,7 +321,10 @@ class GameRepository(
     suspend fun recordTestResult(testId: String, raw: Double): TestOutcome = db.withTransaction {
         val test = TestBattery.find(testId) ?: return@withTransaction TestOutcome.Invalid
         if (raw < 0 || raw > test.maxRaw) return@withTransaction TestOutcome.Invalid
-        val left = Cooldown.daysLeft(test, assessmentDao.latest(testId)?.day, time.today())
+        val latest = assessmentDao.latest(testId)
+        // The screen may ask again after being recreated (rotation) while saving: same answer, saved once.
+        if (latest != null && latest.day == time.today() && latest.raw == raw) return@withTransaction TestOutcome.Scored(latest)
+        val left = Cooldown.daysLeft(test, latest?.day, time.today())
         if (left > 0) return@withTransaction TestOutcome.OnCooldown(left)
         val profile = profileDao.get() ?: return@withTransaction TestOutcome.Invalid
 
@@ -306,6 +336,7 @@ class GameRepository(
             previousValue = current?.value ?: StatScale.AVERAGE, day = time.today(), at = time.nowMillis(),
         )
         val saved = result.copy(id = assessmentDao.insertResult(result))
+        profileDao.upsert(profile.copy(willpower = Willpower.afterFinishingTest(profile.willpower)))
         snapshotStats(time.today())
         checkAchievements()
         TestOutcome.Scored(saved)
@@ -327,8 +358,9 @@ class GameRepository(
     // ---- Goals & quests ----------------------------------------------------
 
     /** This week's and this month's goals with live progress and today's quests. */
-    fun currentGoals(): Flow<List<GoalView>> {
-        val today = time.today()
+    fun currentGoals(): Flow<List<GoalView>> = todayFlow.flatMapLatest { goalsOn(it) }
+
+    private fun goalsOn(today: Long): Flow<List<GoalView>> {
         val week = Periods.range(GoalPeriod.WEEK, today)
         val month = Periods.range(GoalPeriod.MONTH, today)
         val from = minOf(week.start, month.start)
@@ -342,9 +374,8 @@ class GameRepository(
     }
 
     /** The first period (week before month) that still needs a goal, or null. */
-    fun periodNeedingGoal(): Flow<GoalPeriod?> {
-        val today = time.today()
-        return combine(
+    fun periodNeedingGoal(): Flow<GoalPeriod?> = todayFlow.flatMapLatest { today ->
+        combine(
             goalDao.observeForPeriod(GoalPeriod.WEEK.name, Periods.range(GoalPeriod.WEEK, today).start),
             goalDao.observeForPeriod(GoalPeriod.MONTH.name, Periods.range(GoalPeriod.MONTH, today).start),
         ) { weekly, monthly ->
@@ -363,6 +394,9 @@ class GameRepository(
             Stat.entries.associateWith { state.stat(it) },
             state.decayWarnings.keys,
             willpower(),
+            assessmentDao.latest("push_ups_max")?.takeIf { it.raw >= 1 }?.let {
+                GoalSuggestions.PushUpMax(it.raw.toInt(), ((time.today() - it.day) / 7).toInt())
+            },
         )
     }
 
@@ -557,6 +591,7 @@ class GameRepository(
 
     private companion object {
         const val MAX_CATCH_UP_DAYS = 365L
+        const val DAY_CHECK_MILLIS = 60_000L
     }
 }
 

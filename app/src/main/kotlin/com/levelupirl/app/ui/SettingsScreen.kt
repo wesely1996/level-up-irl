@@ -5,6 +5,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.levelupirl.designsystem.PixelDialog
 import com.levelupirl.designsystem.PixelPanel
 import com.levelupirl.designsystem.TitleBanner
+import com.levelupirl.designsystem.pinned
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -41,8 +43,8 @@ fun SettingsScreen(onBack: () -> Unit) {
     ScreenColumn {
         TitleBanner("Settings", Modifier.fillMaxWidth())
 
-        PixelPanel(Modifier.fillMaxWidth()) {
-            Text("App version", style = MaterialTheme.typography.titleMedium, color = LevelUpColors.Ink)
+        NoticePanel {
+            SectionTitle("App version", icon = "gear")
             Text(BuildConfig.VERSION_NAME, style = MaterialTheme.typography.bodyLarge, color = LevelUpColors.InkFaded)
             UpdatePanel()
         }
@@ -56,6 +58,11 @@ fun SettingsScreen(onBack: () -> Unit) {
         PixelButton("Back", onClick = onBack, modifier = Modifier.fillMaxWidth())
     }
 }
+
+/** A parchment note pinned to the settings notice board. */
+@Composable
+private fun NoticePanel(content: @Composable ColumnScope.() -> Unit) =
+    PixelPanel(Modifier.fillMaxWidth().pinned(), content = content)
 
 @Composable
 private fun BackupSection() {
@@ -84,8 +91,8 @@ private fun BackupSection() {
         pendingImport = uri
     }
 
-    PixelPanel(Modifier.fillMaxWidth()) {
-        Text("Backup", style = MaterialTheme.typography.titleMedium, color = LevelUpColors.Ink)
+    NoticePanel {
+        SectionTitle("Backup", icon = "chest")
         Text(
             "Your progress lives only on this phone. Save a backup file now and then, for example to your cloud drive.",
             style = MaterialTheme.typography.labelMedium,
@@ -142,12 +149,12 @@ private fun NotificationsSection() {
     val context = LocalContext.current
     val container = context.container
     val settings by container.settings.settings.collectAsStateWithLifecycle(container.settings.current())
-    val today = container.repository.today()
+    val today by container.repository.todayFlow.collectAsStateWithLifecycle(container.repository.today())
     val store = container.settings
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
-    PixelPanel(Modifier.fillMaxWidth()) {
-        Text("Notifications", style = MaterialTheme.typography.titleMedium, color = LevelUpColors.Ink)
+    NoticePanel {
+        SectionTitle("Notifications", icon = "bell")
         Text(
             when {
                 !settings.notificationsOn -> "Off. Your stats still fade if you don't train, there just won't be reminders."
@@ -205,10 +212,10 @@ private fun LessonsSection() {
     val settings by container.settings.settings.collectAsStateWithLifecycle(container.settings.current())
     val bytes by container.lessons.bytesUsed.collectAsStateWithLifecycle(0L)
     var status by remember { mutableStateOf<String?>(null) }
-    PixelPanel(Modifier.fillMaxWidth()) {
-        Text("Lessons storage", style = MaterialTheme.typography.titleMedium, color = LevelUpColors.Ink)
+    NoticePanel {
+        SectionTitle("Lessons storage", icon = "lessons")
         Text(
-            "Lessons download when you open them. Unread ones are removed to keep the app light. ${bytes / 1024} KB used.",
+            "Lessons download when you open them. Unread ones are removed to keep the app light; lessons the coach wrote for you always stay. ${bytes / 1024} KB used.",
             style = MaterialTheme.typography.labelMedium,
             color = LevelUpColors.InkFaded,
             modifier = Modifier.padding(vertical = 4.dp),
@@ -225,7 +232,7 @@ private fun LessonsSection() {
             }
         }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
         PixelButton("Delete downloaded lessons", onClick = {
-            container.appScope.launch { status = "Deleted ${container.lessons.deleteAllUnpinned()} lessons. Kept lessons stay." }
+            container.appScope.launch { status = "Deleted ${container.lessons.deleteAllUnpinned()} lessons. Kept lessons and those written for you stay." }
         }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
         status?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = LevelUpColors.Ink, modifier = Modifier.padding(top = 6.dp)) }
     }

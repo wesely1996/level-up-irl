@@ -67,8 +67,13 @@ object Recolor {
             val px = pixels[i]
             val target = targets[materials[i]] ?: return@IntArray px
             val ref = reference[materials[i]] ?: return@IntArray px
-            val ratio = (lum(px) / lum(ref).coerceAtLeast(1.0)).coerceIn(0.0, 1.6)
-            fun ch(shift: Int) = ((target shr shift and 0xFF) * ratio).toInt().coerceIn(0, 255)
+            val ratio = lum(px) / lum(ref).coerceAtLeast(1.0)
+            // Shadows darken the target color; highlights lighten it towards white, which also works on black hair.
+            val light = ((ratio - 1) * 0.6).coerceIn(0.0, 0.55)
+            fun ch(shift: Int): Int {
+                val c = target shr shift and 0xFF
+                return (if (ratio <= 1) c * ratio else c + (255 - c) * light).toInt()
+            }
             (px and 0xFF000000.toInt()) or (ch(16) shl 16) or (ch(8) shl 8) or ch(0)
         }
     }

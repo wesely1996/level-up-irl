@@ -128,3 +128,21 @@ class QuestionSourceTest {
         }
     }
 }
+
+class NumericOptionsTest {
+    /** Generating options for answers of -2 and below used to loop forever. */
+    @Test(timeout = 30_000) fun alwaysFourDistinctOptionsWithTheAnswerFirst() {
+        for (answer in -60..200) for (seed in 0 until 40) {
+            val options = com.levelupirl.domain.assessment.Generators.numericOptions(answer, Random(seed))
+            assertEquals(answer.toString(), options.first())
+            assertEquals(4, options.toSet().size)
+            if (answer >= 0) assertTrue(options.none { it.startsWith("-") })
+        }
+    }
+
+    @Test(timeout = 60_000) fun everyGeneratedTestEnds() {
+        TestBattery.all.filter { it.kind == TestKind.MULTIPLE_CHOICE }.forEach { test ->
+            repeat(3_000) { seed -> QuestionSource.multipleChoice(test.id, Random(seed)).forEach { q -> assertEquals(q.options.size, q.options.toSet().size) } }
+        }
+    }
+}

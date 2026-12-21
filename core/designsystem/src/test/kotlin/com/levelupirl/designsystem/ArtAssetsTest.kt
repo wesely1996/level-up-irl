@@ -1,8 +1,12 @@
 package com.levelupirl.designsystem
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import com.levelupirl.domain.activity.ActivityCatalog
 import com.levelupirl.domain.avatar.AvatarConfig
 import com.levelupirl.domain.cosmetics.CosmeticCatalog
 import com.levelupirl.domain.cosmetics.CosmeticSlot
+import com.levelupirl.domain.stats.Stat
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -60,5 +64,26 @@ class ArtAssetsTest {
         val darkest = hair.minBy { (px[it] shr 16 and 0xFF) + (px[it] shr 8 and 0xFF) }
         assertTrue((out[lightest] shr 8 and 0xFF) > (out[darkest] shr 8 and 0xFF))
         assertArrayEquals(px, Recolor.apply(px, m, emptyMap(), AvatarPalette.reference))
+    }
+
+    @Test fun everyActivityAndStatHasItsOwnIcon() {
+        val icons = ActivityCatalog.all.map { Icons.forActivity(it.id) }
+        assertEquals(icons.size, icons.toSet().size)
+        (icons + Stat.entries.map { Icons.forStat(it) }).forEach { name ->
+            val img = image("icons/$name.png")
+            assertTrue(name, img.width in 12..36 && img.height in 12..36)
+        }
+    }
+
+    @Test fun textColorsAreReadableOnParchment() {
+        fun contrast(a: Color, b: Color): Double {
+            val (hi, lo) = listOf(a.luminance() + 0.05, b.luminance() + 0.05).sortedDescending()
+            return hi / lo
+        }
+        with(LevelUpColors) {
+            listOf(Ink, InkFaded, GoldText, StrText, DexText, IntText, WisText, ChaText).forEach {
+                assertTrue("$it ${contrast(it, Parchment)}", contrast(it, Parchment) >= 4.5)
+            }
+        }
     }
 }

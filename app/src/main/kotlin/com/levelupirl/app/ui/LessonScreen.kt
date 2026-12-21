@@ -25,9 +25,11 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.levelupirl.app.container
 import com.levelupirl.data.db.LessonEntity
+import com.levelupirl.designsystem.BookPage
 import com.levelupirl.designsystem.LevelUpColors
 import com.levelupirl.designsystem.PixelButton
 import com.levelupirl.designsystem.PixelCheckbox
+import com.levelupirl.designsystem.PixelDialog
 import com.levelupirl.designsystem.PixelPanel
 import com.levelupirl.designsystem.TitleBanner
 import kotlinx.coroutines.launch
@@ -40,28 +42,44 @@ fun LessonScreen(id: String, onBack: () -> Unit) {
     val l = lesson ?: return
     var pinned by remember(l) { mutableStateOf(l.pinned) }
     val checked = remember(l) { mutableStateListOf<Int>() }
+    val written = l.source == LessonEntity.SOURCE_AI
+    var confirmDelete by remember { mutableStateOf(false) }
     val days = container.settings.current().lessonCleanupDays
 
     ScreenColumn {
-        TitleBanner(if (l.source == LessonEntity.SOURCE_AI) "Written for you" else "Lesson", Modifier.fillMaxWidth())
-        PixelPanel(Modifier.fillMaxWidth()) {
+        TitleBanner(if (written) "Written for you" else "Lesson", Modifier.fillMaxWidth())
+        BookPage(Modifier.fillMaxWidth()) {
             l.markdown.lines().forEachIndexed { i, line -> MarkdownLine(line, i in checked) { if (i in checked) checked.remove(i) else checked += i } }
         }
         PixelPanel(Modifier.fillMaxWidth()) {
             InkText(
                 when {
+                    written -> "Written just for you. It stays until you delete it."
                     pinned -> "Kept on this device."
                     days == 0 -> "Saved on this device."
                     else -> "Removed after $days days without reading, unless you keep it."
                 },
                 faded = true,
             )
-            PixelButton(if (pinned) "Stop keeping" else "Keep this lesson", onClick = {
+            if (written) {
+                PixelButton("Delete this lesson", onClick = { confirmDelete = true }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+            } else PixelButton(if (pinned) "Stop keeping" else "Keep this lesson", onClick = {
                 pinned = !pinned
                 container.appScope.launch { container.lessons.setPinned(l.id, pinned) }
             }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
         }
         PixelButton("Back", onClick = onBack, modifier = Modifier.fillMaxWidth())
+    }
+    if (confirmDelete) {
+        PixelDialog(onDismiss = { confirmDelete = false }, title = "Delete this lesson?") {
+            InkText("The coach wrote it for you, so it can't be downloaded again.")
+            PixelButton("Delete", onClick = {
+                confirmDelete = false
+                container.appScope.launch { container.lessons.delete(l.id) }
+                onBack()
+            }, modifier = Modifier.fillMaxWidth())
+            PixelButton("Keep it", onClick = { confirmDelete = false }, modifier = Modifier.fillMaxWidth())
+        }
     }
 }
 
@@ -72,7 +90,7 @@ private fun MarkdownLine(line: String, checked: Boolean, onToggle: () -> Unit) {
     when {
         t.isBlank() -> Text(" ", style = MaterialTheme.typography.labelMedium)
         t.startsWith("# ") -> Text(t.removePrefix("# "), style = MaterialTheme.typography.headlineSmall, color = LevelUpColors.Ink, modifier = Modifier.padding(bottom = 4.dp))
-        t.startsWith("## ") -> Text(t.removePrefix("## "), style = MaterialTheme.typography.titleMedium, color = LevelUpColors.GoldDark, modifier = Modifier.padding(top = 6.dp))
+        t.startsWith("## ") -> Text(t.removePrefix("## "), style = MaterialTheme.typography.titleMedium, color = LevelUpColors.GoldText, modifier = Modifier.padding(top = 6.dp))
         t.startsWith("- [ ] ") || t.startsWith("- [x] ") -> Row(
             Modifier.fillMaxWidth().clickable(role = Role.Checkbox, onClick = onToggle).padding(vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,

@@ -137,4 +137,42 @@ class LessonLibraryTest {
         assertEquals("Plank Power", lesson.title)
         db.close()
     }
+
+    @Test fun theIndexIsRefreshedDailyAndSurvivesBadDownloads() = runTest {
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LevelUpDatabase::class.java)
+            .allowMainThreadQueries().build()
+        var server = """{"lessons":[{"id":"a","title":"A","subStat":"CORE","file":"a.md"}]}"""
+        var fetches = 0
+        val time = FakeTime(day = 100)
+        val dir = File(System.getProperty("java.io.tmpdir"), "lessons-${System.nanoTime()}").apply { mkdirs() }
+        val library = LessonLibrary(db, "x", dir, { fetches++; server }, time)
+
+        assertNull(library.cachedManifest())
+        assertEquals(1, library.manifest().size)
+        server = manifest
+        assertEquals("same day: no download", 1, library.manifest().size)
+        assertEquals(1, fetches)
+        time.day += 1
+        assertEquals(1, library.cachedManifest()!!.size) // shown at once…
+        assertEquals(2, library.manifest().size) // …then refreshed
+        time.day += 1
+        server = "<html>Sign in to this Wi-Fi</html>"
+        assertEquals(2, library.manifest().size)
+        assertEquals(2, library.cachedManifest()!!.size)
+        db.close()
+    }
+
+    @Test fun lessonsWrittenForThePlayerAreOnlyDeletedByThePlayer() = runTest {
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LevelUpDatabase::class.java)
+            .allowMainThreadQueries().build()
+        val time = FakeTime(day = 100)
+        val library = LessonLibrary(db, "x", File(System.getProperty("java.io.tmpdir")), { "" }, time)
+        val lesson = library.saveGenerated("CORE", "# Mine")
+        time.day += 30
+        assertEquals(0, library.cleanup(days = 7))
+        assertEquals(0, library.deleteAllUnpinned())
+        library.delete(lesson.id)
+        assertNull(db.lessonDao().get(lesson.id))
+        db.close()
+    }
 }

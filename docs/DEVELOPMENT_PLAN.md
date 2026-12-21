@@ -336,6 +336,7 @@ Each phase ends with a releasable APK built by CI on merge to `main`.
 ### Phase 3: Goals, quests & widgets ✅
 - [x] Weekly/monthly goal planner that appears whenever the week or month has no goal (weeks start Monday); suggestions aim at the weakest and fading stats, targets scaled by hidden willpower; custom goals (amount of an activity, or active days in a category)
 - [x] Goal → daily quest: today's fair share of what's left; quests and goals pay coins (15 / 120 weekly / 500 monthly), reconciled on every change so undo takes rewards back; goals close as completed/failed when their period ends
+- [x] Rewards follow ambition (v1.2.0): below about two average sessions a week, goals and quests pay proportionally less, so tiny goals can't be farmed; every suggested goal pays in full. Clearly beating (≥ 120 %) a full-size daily quest raises hidden willpower by 1.5, at most once a day; finishing a test raises it by 0.5. Push-up goals follow the measured maximum
 - [x] Glance widgets: Quick Log (favorite activities, one tap), Today's Quests (tap habits to check off), Character Card, Stat Watch
 - [x] Notifications: habit reminder (configurable hour), decay warnings, goal planning prompts; master on/off, pause for today or a week, per-kind toggles; Android 13 permission asked once
 - [x] Stat trend charts: daily snapshots, 30-day sparklines per stat (small multiples, labelled)
@@ -343,6 +344,7 @@ Each phase ends with a releasable APK built by CI on merge to `main`.
 
 ### Phase 4: Cosmetics & coziness ✅
 - [x] Final art from the reference images (v1.1.0): character sprite sheet (4 hairstyles, recolorable by material), the attic room, wizard hat and cat from the shop art, activity and tab icons, the owl coach scene, the app icon. Remaining cosmetics are drawn to match. Pipeline in `tools/art/`
+- [x] Art pass (v1.2.0): an icon for every activity and stat, shop stall, gym, library and owl guide scenes from the reference images, repainted room items, clean recoloring, wooden walls, book pages for lessons, and a font whose digits and letters can't be mixed up
 - [x] Cosmetic shop: 20 items (hats, face, neck, pets, plant, light, seat, shelf, rug), some level-gated; try-on previews; buying equips; one item per slot, tap to swap or take off
 - [x] Book-nook room on the character sheet: 4 tiers that grow with level (attic → study → library → tower), equipped furniture and pet appear in it
 - [x] Animations: idle avatar bob, pet bob, animated coin counter, level-up scroll with fanfare

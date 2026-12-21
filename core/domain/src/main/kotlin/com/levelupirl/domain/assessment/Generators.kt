@@ -136,15 +136,12 @@ internal object Generators {
 
     // ---- Helpers ------------------------------------------------------------
 
-    /** The correct answer first, then three plausible, distinct, non-negative distractors. */
+    /** The correct answer first, then three plausible, distinct distractors (negative only near a negative answer). */
     fun numericOptions(answer: Int, random: Random): List<String> {
-        val candidates = linkedSetOf<Int>()
-        val spread = maxOf(2, abs(answer) / 10)
-        while (candidates.size < 3) {
-            val c = answer + random.nextInt(1, spread + 3) * if (random.nextBoolean()) 1 else -1
-            if (c != answer && c >= 0) candidates += c
-        }
-        return (listOf(answer) + candidates).map { it.toString() }
+        val reach = maxOf(2, abs(answer) / 10) + 2
+        // A finite pool, so this always ends: at least [reach] (4 or more) values above the answer qualify.
+        val pool = (answer - reach..answer + reach).filter { it != answer && (it >= 0 || answer < 0) }
+        return (listOf(answer) + pool.shuffled(random).take(3)).map { it.toString() }
     }
 
     private fun pow(base: Int, exp: Int): Int = (1..exp).fold(1) { acc, _ -> acc * base }

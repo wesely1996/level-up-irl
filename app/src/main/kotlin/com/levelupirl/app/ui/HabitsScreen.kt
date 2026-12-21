@@ -44,6 +44,7 @@ fun HabitsScreen() {
     val container = LocalContext.current.container
     val repo = container.repository
     val habits by repo.habits.collectAsStateWithLifecycle(emptyList())
+    val today by repo.todayFlow.collectAsStateWithLifecycle(repo.today())
     var showAdd by rememberSaveable { mutableStateOf(false) }
     var toArchive by remember { mutableStateOf<HabitEntity?>(null) }
 
@@ -55,7 +56,7 @@ fun HabitsScreen() {
                 InkText("No habits yet. Add one below: small daily actions like \"Drink water\" or \"20 push-ups\".")
             }
             habits.forEach { habit ->
-                val done = repo.isDoneToday(habit)
+                val done = habit.lastCompletedDay == today
                 val subStat = subStatOrNull(habit.subStat)
                 val difficulty = Difficulty.valueOf(habit.difficulty)
                 Row(

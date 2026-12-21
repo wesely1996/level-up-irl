@@ -31,7 +31,7 @@ fun UpdatePanel() {
     var result by remember { mutableStateOf<UpdateCheckResult?>(null) }
 
     Text(
-        "Checking for updates is the only time the app goes online on its own. Nothing about you is sent.",
+        "The app only goes online to check for updates when you tap below, and to fetch the lesson list and lessons for the Coach tab. Nothing about you is sent.",
         style = MaterialTheme.typography.labelMedium,
         color = LevelUpColors.InkFaded,
         modifier = Modifier.padding(vertical = 6.dp),

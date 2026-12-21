@@ -1,10 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 12+ backup: only the game database is backed up, so future secrets (AI keys) never are. -->
+<!-- Android 12+ backup: only the game database is backed up, so future secrets (AI keys) never are.
+     The -wal file holds the newest changes, so it must come along. -->
 <data-extraction-rules>
     <cloud-backup>
         <include domain="database" path="level-up.db" />
+        <include domain="database" path="level-up.db-wal" />
+        <include domain="database" path="level-up.db-shm" />
     </cloud-backup>
     <device-transfer>
         <include domain="database" path="level-up.db" />
+        <include domain="database" path="level-up.db-wal" />
+        <include domain="database" path="level-up.db-shm" />
     </device-transfer>
 </data-extraction-rules>

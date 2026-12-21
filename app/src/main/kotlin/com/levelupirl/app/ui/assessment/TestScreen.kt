@@ -8,10 +8,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -22,8 +22,12 @@ import androidx.compose.ui.unit.dp
 import com.levelupirl.app.container
 import com.levelupirl.app.ui.InkText
 import com.levelupirl.app.ui.ScreenColumn
+import com.levelupirl.app.ui.ScenePanel
+import com.levelupirl.app.ui.SectionTitle
 import com.levelupirl.app.ui.color
+import com.levelupirl.app.ui.textColor
 import com.levelupirl.data.repo.GameRepository.TestOutcome
+import com.levelupirl.designsystem.Icons
 import com.levelupirl.designsystem.LevelUpColors
 import com.levelupirl.designsystem.PixelButton
 import com.levelupirl.designsystem.PixelDialog
@@ -33,7 +37,7 @@ import com.levelupirl.designsystem.TitleBanner
 import com.levelupirl.domain.assessment.AssessmentTest
 import com.levelupirl.domain.assessment.TestBattery
 import com.levelupirl.domain.assessment.TestKind
-import kotlinx.coroutines.launch
+import com.levelupirl.domain.stats.StatCategory
 import kotlin.math.roundToInt
 
 private enum class Phase { INTRO, RUNNING, SAVING, RESULT }
@@ -46,8 +50,8 @@ private enum class Phase { INTRO, RUNNING, SAVING, RESULT }
 fun TestScreen(testId: String, onDone: () -> Unit, onNextTest: (String) -> Unit) {
     val test = TestBattery.find(testId) ?: return onDone()
     val container = LocalContext.current.container
-    val scope = rememberCoroutineScope()
     var phase by rememberSaveable { mutableStateOf(Phase.INTRO) }
+    var raw by rememberSaveable { mutableStateOf<Double?>(null) }
     var outcome by remember { mutableStateOf<TestOutcome?>(null) }
     var confirmQuit by remember { mutableStateOf(false) }
 
@@ -60,12 +64,17 @@ fun TestScreen(testId: String, onDone: () -> Unit, onNextTest: (String) -> Unit)
 
     BackHandler(enabled = phase == Phase.RUNNING) { confirmQuit = true }
 
-    fun finish(raw: Double) {
-        phase = Phase.SAVING
-        scope.launch {
-            outcome = container.repository.recordTestResult(test.id, raw)
+    // Runs again if the screen is recreated (rotation); the repository saves the result only once.
+    LaunchedEffect(raw) {
+        raw?.let {
+            outcome = container.repository.recordTestResult(test.id, it)
             phase = Phase.RESULT
         }
+    }
+
+    fun finish(result: Double) {
+        phase = Phase.SAVING
+        raw = result
     }
 
     ScreenColumn {
@@ -77,7 +86,7 @@ fun TestScreen(testId: String, onDone: () -> Unit, onNextTest: (String) -> Unit)
                 PixelButton("Quit test", onClick = { confirmQuit = true }, modifier = Modifier.fillMaxWidth())
             }
             Phase.SAVING -> InkText("Recording your result…")
-            Phase.RESULT -> Result(test, outcome, onDone, onNextTest)
+            Phase.RESULT -> if (outcome != null) Result(test, outcome, onDone, onNextTest)
         }
     }
 
@@ -96,14 +105,16 @@ fun TestScreen(testId: String, onDone: () -> Unit, onNextTest: (String) -> Unit)
 
 @Composable
 private fun Intro(test: AssessmentTest, onStart: () -> Unit, onBack: () -> Unit) {
+    if (test.category == StatCategory.PHYSICAL) ScenePanel("gym", 206, 90, "A cozy gym")
+    else ScenePanel("library", 206, 82, "A library with a fireplace")
     PixelPanel(Modifier.fillMaxWidth()) {
         Text(
             "${test.subStat.parent.abbreviation} · ${test.subStat.displayName}",
             style = MaterialTheme.typography.labelLarge,
-            color = test.subStat.parent.color(),
+            color = test.subStat.parent.textColor(),
         )
         InkText(test.instructions, modifier = Modifier.padding(top = 6.dp))
-        if (test.category == com.levelupirl.domain.stats.StatCategory.PHYSICAL) {
+        if (test.category == StatCategory.PHYSICAL) {
             InkText(
                 "Warm up first and stop if anything hurts. Your score is compared with people of your age and sex.",
                 faded = true,
@@ -112,7 +123,7 @@ private fun Intro(test: AssessmentTest, onStart: () -> Unit, onBack: () -> Unit)
         }
     }
     PixelPanel(Modifier.fillMaxWidth()) {
-        Text("⚠ Patience check", style = MaterialTheme.typography.labelLarge, color = LevelUpColors.GoldDark)
+        SectionTitle("Patience check", icon = "plank", color = LevelUpColors.GoldText)
         InkText("Don't quit mid-test. Take a break before starting if you need one.", faded = true)
     }
     PixelButton("I'm ready, start", onClick = onStart, modifier = Modifier.fillMaxWidth())
@@ -148,6 +159,7 @@ private fun Result(test: AssessmentTest, outcome: TestOutcome?, onDone: () -> Un
                     r.score.roundToInt(),
                     test.subStat.parent.color(),
                     Modifier.padding(vertical = 8.dp),
+                    icon = Icons.forStat(test.subStat.parent),
                 )
                 InkText(
                     "${test.subStat.displayName}: ${r.score.roundToInt()} " +
@@ -164,7 +176,7 @@ private fun Result(test: AssessmentTest, outcome: TestOutcome?, onDone: () -> Un
         }
     }
     var nextId by remember { mutableStateOf<String?>(null) }
-    androidx.compose.runtime.LaunchedEffect(Unit) {
+    LaunchedEffect(Unit) {
         val taken = repo.latestTestResults
         taken.collect { latest -> nextId = TestBattery.all.firstOrNull { it.id !in latest }?.id }
     }

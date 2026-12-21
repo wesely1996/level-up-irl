@@ -66,4 +66,30 @@ class GoalsTest {
         val monthly = GoalSuggestions.suggest(GoalPeriod.MONTH, stats, emptySet(), willpower = 100.0)
         assertTrue(monthly.first().target > low.first().target * 3)
     }
+
+    @Test fun tinyGoalsPayTinyRewards() {
+        val tiny = GoalSpec("Read", GoalMetric.ACTIVITY_AMOUNT, 1, listOf("reading"))
+        assertEquals(5, Quests.goalCoins(tiny, GoalPeriod.WEEK))
+        assertEquals(5, Quests.goalCoins(tiny, GoalPeriod.MONTH))
+        assertEquals(1, Quests.questCoins(tiny, GoalPeriod.WEEK))
+        assertEquals(60, Quests.goalCoins(tiny.copy(target = 30), GoalPeriod.WEEK)) // half of two 30-minute sessions
+        assertEquals(Quests.WEEK_GOAL_COINS, Quests.goalCoins(tiny.copy(target = 6000), GoalPeriod.WEEK)) // capped
+    }
+
+    @Test fun everySuggestionPaysInFull() {
+        for (period in GoalPeriod.entries) for (weakest in Stat.entries) for (willpower in listOf(0.0, 100.0, 200.0)) for (max in listOf(null, 1, 40)) {
+            val stats = Stat.entries.associateWith { if (it == weakest) 60.0 else 100.0 }
+            GoalSuggestions.suggest(period, stats, emptySet(), willpower, max?.let { GoalSuggestions.PushUpMax(it, 0) }).forEach {
+                assertEquals("$period $it", 1.0, Quests.ambition(it, period), 0.0)
+            }
+        }
+    }
+
+    @Test fun measuredPushUpsSetThePushUpGoal() {
+        val stats = Stat.entries.associateWith { if (it == Stat.STR) 60.0 else 100.0 }
+        val goal = GoalSuggestions.suggest(GoalPeriod.WEEK, stats, emptySet(), 70.0, GoalSuggestions.PushUpMax(20, 0)).first()
+        assertEquals(listOf("push_ups"), goal.activityIds)
+        assertEquals(190, goal.target) // 3 workouts of 4 × 16, rounded
+        assertEquals(listOf("strength_workout"), GoalSuggestions.suggest(GoalPeriod.WEEK, stats, emptySet(), 70.0).first().activityIds)
+    }
 }

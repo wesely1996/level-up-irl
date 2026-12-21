@@ -3,6 +3,7 @@ package com.levelupirl.app.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.text.style.TextAlign
@@ -10,6 +11,7 @@ import com.levelupirl.designsystem.Icons
 import com.levelupirl.designsystem.PanelStyle
 import com.levelupirl.designsystem.PixelIcon
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -43,8 +45,11 @@ import com.levelupirl.domain.activity.ActivityType
 import com.levelupirl.domain.stats.StatCategory
 import kotlin.math.roundToLong
 
+private const val TILES_PER_ROW = 3
+
 private fun ActivityType.category(): StatCategory = gainPerUnit.maxBy { it.value }.key.parent.category
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ActivityLogScreen() {
     val container = LocalContext.current.container
@@ -69,11 +74,14 @@ fun ActivityLogScreen() {
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                maxItemsInEachRow = 3,
+                maxItemsInEachRow = TILES_PER_ROW,
             ) {
-                ActivityCatalog.all.filter { it.category() == category }.forEach { activity ->
-                    ActivityTile(activity, Modifier.weight(1f)) { logging = activity }
+                val activities = ActivityCatalog.all.filter { it.category() == category }
+                activities.forEach { activity ->
+                    ActivityTile(activity, Modifier.weight(1f).fillMaxRowHeight()) { logging = activity }
                 }
+                // Empty places, so the tiles of the last row aren't stretched.
+                repeat((TILES_PER_ROW - activities.size % TILES_PER_ROW) % TILES_PER_ROW) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
@@ -113,6 +121,7 @@ private fun AwardRow(award: AwardEntity, onUndo: () -> Unit) {
     val activity = if (isActivity) ActivityCatalog.find(award.label) else null
     val title = activity?.let { "${it.name} · ${award.amount} ${it.unit.label}" } ?: "Habit: ${award.label}"
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        PixelIcon(activity?.let { Icons.forActivity(it.id) } ?: "tab_quests", Modifier.size(34.dp).padding(end = 8.dp))
         Column(Modifier.weight(1f)) {
             InkText(title)
             InkText("+${award.xp} XP", faded = true)
@@ -122,7 +131,7 @@ private fun AwardRow(award: AwardEntity, onUndo: () -> Unit) {
             Text(
                 "✕",
                 style = MaterialTheme.typography.titleMedium,
-                color = LevelUpColors.Str,
+                color = LevelUpColors.StrText,
                 modifier = Modifier
                     .clickable(role = Role.Button, onClickLabel = "Undo") { onUndo() }
                     .padding(start = 12.dp, end = 4.dp),
