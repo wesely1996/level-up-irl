@@ -6,6 +6,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 
 /**
  * A tiny sprite described as text rows; each char maps to a palette color and
@@ -20,8 +22,8 @@ class PixelSprite(val rows: List<String>, val palette: Map<Char, Color>) {
 }
 
 @Composable
-fun PixelSpriteImage(sprite: PixelSprite, modifier: Modifier = Modifier) {
-    Canvas(modifier) {
+fun PixelSpriteImage(sprite: PixelSprite, modifier: Modifier = Modifier, contentDescription: String? = null) {
+    Canvas(modifier.then(if (contentDescription != null) Modifier.semantics { this.contentDescription = contentDescription } else Modifier)) {
         val cell = minOf(size.width / sprite.width, size.height / sprite.height).toInt().toFloat()
         val ox = (size.width - cell * sprite.width) / 2
         val oy = (size.height - cell * sprite.height) / 2

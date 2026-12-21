@@ -88,7 +88,7 @@ fun OnboardingScreen() {
 @Composable
 fun AvatarCreator(avatar: AvatarConfig, onChange: (AvatarConfig) -> Unit) {
     PixelPanel(Modifier.fillMaxWidth(), style = PanelStyle.Wood) {
-        PixelSpriteImage(AvatarSprites.build(avatar), Modifier.fillMaxWidth().height(160.dp))
+        PixelSpriteImage(AvatarSprites.build(avatar), Modifier.fillMaxWidth().height(160.dp), contentDescription = "Preview of your character")
     }
     PixelPanel(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

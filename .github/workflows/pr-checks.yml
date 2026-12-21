@@ -50,11 +50,11 @@ jobs:
         if: steps.project.outputs.exists == 'true'
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon testDebugUnitTest :core:domain:test
+          ./gradlew --no-daemon testDebugUnitTest testGithubDebugUnitTest testPlayDebugUnitTest :core:domain:test
 
       - name: Android lint
         if: steps.project.outputs.exists == 'true'
-        run: ./gradlew --no-daemon lintDebug
+        run: ./gradlew --no-daemon lintDebug lintGithubDebug lintPlayDebug
 
       - name: Upload reports
         if: failure() && steps.project.outputs.exists == 'true'
