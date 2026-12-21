@@ -3,15 +3,12 @@ package com.levelupirl.app.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.text.style.TextAlign
 import com.levelupirl.designsystem.Icons
 import com.levelupirl.designsystem.PanelStyle
 import com.levelupirl.designsystem.PixelIcon
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -45,13 +42,10 @@ import com.levelupirl.domain.activity.ActivityType
 import com.levelupirl.domain.stats.StatCategory
 import kotlin.math.roundToLong
 
-private const val TILES_PER_ROW = 3
-
 private fun ActivityType.category(): StatCategory = gainPerUnit.maxBy { it.value }.key.parent.category
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ActivityLogScreen() {
+fun ActivityLogScreen(onOpenTraining: () -> Unit = {}) {
     val container = LocalContext.current.container
     val repo = container.repository
     val todays by remember { repo.todaysAwards() }.collectAsStateWithLifecycle(emptyList())
@@ -67,21 +61,18 @@ fun ActivityLogScreen() {
             todays.forEach { award -> AwardRow(award, onUndo = { container.launch { undoAward(award.id) } }) }
         }
 
+        val running = remember { container.settings.workout }
+        PixelButton(
+            running?.let { w -> "Continue your workout (${w.items.count { it.done }} of ${w.items.size} done)" } ?: "Training room: create a workout",
+            onClick = onOpenTraining,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
         PixelPanel(Modifier.fillMaxWidth()) {
             SectionTitle("Log an activity")
             PixelChoiceRow(StatCategory.entries, category, { it.label() }, { category = it }, Modifier.padding(vertical = 6.dp))
-            FlowRow(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                maxItemsInEachRow = TILES_PER_ROW,
-            ) {
-                val activities = ActivityCatalog.all.filter { it.category() == category }
-                activities.forEach { activity ->
-                    ActivityTile(activity, Modifier.weight(1f).fillMaxRowHeight()) { logging = activity }
-                }
-                // Empty places, so the tiles of the last row aren't stretched.
-                repeat((TILES_PER_ROW - activities.size % TILES_PER_ROW) % TILES_PER_ROW) { Spacer(Modifier.weight(1f)) }
+            TileGrid(ActivityCatalog.all.filter { it.category() == category }) { activity, modifier ->
+                ActivityTile(activity, modifier) { logging = activity }
             }
         }
     }

@@ -35,5 +35,6 @@ GitHub update check, and CI builds a signed **AAB** (`app-play-release.aab`) for
 > • Real rewards: price your own treats (a chocolate bar, an hour of gaming) and earn them with coins.
 > • A book nook to call home: dress your character, adopt a pet and furnish a room that grows with your level.
 > • Coach and lessons: a wise owl suggests what to work on, with lessons on demand. Add your own AI key for lessons written just for you.
+> • Training room: tick the equipment you have and get workouts that fit it, your level and your time.
 > • Widgets: log activities and check off habits from your home screen.
 > • Private: no account, no ads, no tracking. Everything stays on your phone.

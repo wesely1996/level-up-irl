@@ -34,6 +34,7 @@ fun MainScreen(
     onOpenAssessment: () -> Unit = {},
     onOpenLesson: (String) -> Unit = {},
     onOpenAiSettings: () -> Unit = {},
+    onOpenTraining: () -> Unit = {},
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     AskForNotificationsOnce()
@@ -43,9 +44,9 @@ fun MainScreen(
             when (tab) {
                 0 -> CharacterSheetScreen(onOpenSettings = onOpenSettings, onEditAvatar = onEditAvatar, onOpenAssessment = onOpenAssessment)
                 1 -> HabitsScreen()
-                2 -> ActivityLogScreen()
+                2 -> ActivityLogScreen(onOpenTraining)
                 3 -> RewardsScreen()
-                4 -> CoachScreen(onOpenLesson, onOpenAssessment, onOpenAiSettings)
+                4 -> CoachScreen(onOpenLesson, onOpenAssessment, onOpenAiSettings, onOpenTraining)
             }
         }
         PixelTabBar(tabs, tab, { tab = it })

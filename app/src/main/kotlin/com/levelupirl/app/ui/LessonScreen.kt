@@ -1,6 +1,20 @@
 package com.levelupirl.app.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import com.levelupirl.designsystem.PixelFontBold
+import com.levelupirl.designsystem.PixelUnit
+import com.levelupirl.domain.coach.LessonBlock
+import com.levelupirl.domain.coach.LessonText
+import com.levelupirl.domain.stats.subStatOrNull
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -8,7 +22,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -41,7 +54,11 @@ fun LessonScreen(id: String, onBack: () -> Unit) {
     val lesson by produceState<LessonEntity?>(null, id) { value = container.lessons.openSaved(id) }
     val l = lesson ?: return
     var pinned by remember(l) { mutableStateOf(l.pinned) }
-    val checked = remember(l) { mutableStateListOf<Int>() }
+    val blocks = remember(l) { LessonText.parse(l.markdown) }
+    val tasks = remember(l) { LessonText.tasks(l.markdown) }
+    var done by remember(l) { mutableStateOf(emptySet<String>()) }
+    LaunchedEffect(l) { done = container.lessons.doneTasks(l.id) }
+    val finished = tasks.isNotEmpty() && done.containsAll(tasks)
     val written = l.source == LessonEntity.SOURCE_AI
     var confirmDelete by remember { mutableStateOf(false) }
     val days = container.settings.current().lessonCleanupDays
@@ -49,7 +66,18 @@ fun LessonScreen(id: String, onBack: () -> Unit) {
     ScreenColumn {
         TitleBanner(if (written) "Written for you" else "Lesson", Modifier.fillMaxWidth())
         BookPage(Modifier.fillMaxWidth()) {
-            l.markdown.lines().forEachIndexed { i, line -> MarkdownLine(line, i in checked) { if (i in checked) checked.remove(i) else checked += i } }
+            blocks.forEachIndexed { i, block ->
+                val task = (block as? LessonBlock.Task)?.text
+                LessonPart(block, task != null && task in done) {
+                    done = if (task!! in done) done - task else done + task
+                    val ticked = done
+                    container.appScope.launch { container.lessons.saveDoneTasks(l.id, tasks, ticked) }
+                }
+                if (i == 0) subStatOrNull(l.subStat)?.let { sub ->
+                    InkText("${sub.displayName} · ${LessonText.minutes(l.markdown)} min read", faded = true, modifier = Modifier.padding(top = 2.dp))
+                }
+            }
+            if (finished) Text("Lesson finished. Well done!", style = MaterialTheme.typography.titleMedium, color = LevelUpColors.DexText, modifier = Modifier.padding(top = 10.dp))
         }
         PixelPanel(Modifier.fillMaxWidth()) {
             InkText(
@@ -83,28 +111,60 @@ fun LessonScreen(id: String, onBack: () -> Unit) {
     }
 }
 
-/** A tiny Markdown subset: headings, bullets, numbered items, checklists and **bold**. */
+/** One part of a lesson on the page. */
 @Composable
-private fun MarkdownLine(line: String, checked: Boolean, onToggle: () -> Unit) {
-    val t = line.trimEnd()
-    when {
-        t.isBlank() -> Text(" ", style = MaterialTheme.typography.labelMedium)
-        t.startsWith("# ") -> Text(t.removePrefix("# "), style = MaterialTheme.typography.headlineSmall, color = LevelUpColors.Ink, modifier = Modifier.padding(bottom = 4.dp))
-        t.startsWith("## ") -> Text(t.removePrefix("## "), style = MaterialTheme.typography.titleMedium, color = LevelUpColors.GoldText, modifier = Modifier.padding(top = 6.dp))
-        t.startsWith("- [ ] ") || t.startsWith("- [x] ") -> Row(
-            Modifier.fillMaxWidth().clickable(role = Role.Checkbox, onClick = onToggle).padding(vertical = 3.dp),
+private fun LessonPart(block: LessonBlock, done: Boolean, onToggle: () -> Unit) {
+    val body = MaterialTheme.typography.bodyMedium
+    when (block) {
+        is LessonBlock.Title -> Text(block.text, style = MaterialTheme.typography.headlineSmall, color = LevelUpColors.Ink, modifier = Modifier.padding(end = 40.dp).semantics { heading() })
+        is LessonBlock.Heading -> Text(block.text, style = MaterialTheme.typography.titleMedium, color = LevelUpColors.GoldText, modifier = Modifier.padding(top = 18.dp, bottom = 2.dp).semantics { heading() })
+        is LessonBlock.Paragraph -> Text(inline(block.text), style = body, color = LevelUpColors.Ink, modifier = Modifier.padding(top = 6.dp))
+        is LessonBlock.Item -> Row(Modifier.padding(top = 5.dp)) {
+            Text(block.marker, style = body, color = LevelUpColors.GoldText, modifier = Modifier.width(24.dp))
+            Text(inline(block.text), style = body, color = LevelUpColors.Ink, modifier = Modifier.weight(1f))
+        }
+        is LessonBlock.Note -> Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp)
+                .background(LevelUpColors.ParchmentShade)
+                .border(PixelUnit, if (block.label == "Safety") LevelUpColors.Str else LevelUpColors.Gold)
+                .padding(10.dp),
+        ) {
+            Text(block.label, style = MaterialTheme.typography.labelLarge, color = if (block.label == "Safety") LevelUpColors.StrText else LevelUpColors.GoldText)
+            Text(inline(block.text), style = body, color = LevelUpColors.Ink)
+        }
+        is LessonBlock.Question -> QuestionCard(block)
+        is LessonBlock.Task -> Row(
+            Modifier.fillMaxWidth().toggleable(value = done, role = Role.Checkbox, onValueChange = { onToggle() }).padding(vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            PixelCheckbox(checked || t.startsWith("- [x] "))
-            Text(inline(t.drop(6)), style = MaterialTheme.typography.bodyMedium, color = LevelUpColors.Ink, modifier = Modifier.padding(start = 8.dp))
+            PixelCheckbox(done)
+            Text(inline(block.text), style = body, color = LevelUpColors.Ink, modifier = Modifier.padding(start = 10.dp))
         }
-        t.startsWith("- ") -> Text(inline("•  " + t.drop(2)), style = MaterialTheme.typography.bodyMedium, color = LevelUpColors.Ink, modifier = Modifier.padding(start = 8.dp))
-        Regex("""^\d+\. """).containsMatchIn(t) -> Text(inline(t), style = MaterialTheme.typography.bodyMedium, color = LevelUpColors.Ink, modifier = Modifier.padding(start = 8.dp))
-        else -> Text(inline(t), style = MaterialTheme.typography.bodyMedium, color = LevelUpColors.Ink)
+    }
+}
+
+/** Recalling an answer before seeing it is what makes it stick, so it stays covered until tapped. */
+@Composable
+private fun QuestionCard(q: LessonBlock.Question) {
+    var open by rememberSaveable(q.question) { mutableStateOf(false) }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp)
+            .border(PixelUnit, LevelUpColors.InkFaded)
+            .clickable(role = Role.Button, onClickLabel = if (open) "Hide the answer" else "Show the answer") { open = !open }
+            .padding(10.dp),
+    ) {
+        Text(inline(q.question), style = MaterialTheme.typography.bodyMedium, color = LevelUpColors.Ink)
+        if (open) Text(inline(q.answer), style = MaterialTheme.typography.bodyMedium, color = LevelUpColors.DexText, modifier = Modifier.padding(top = 6.dp))
+        else InkText("Think first, then tap for the answer", faded = true, modifier = Modifier.padding(top = 4.dp))
     }
 }
 
 private fun inline(text: String): AnnotatedString = buildAnnotatedString {
-    val parts = text.split("**")
-    parts.forEachIndexed { i, part -> if (i % 2 == 1) withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(part) } else append(part) }
+    text.split("**").forEachIndexed { i, part ->
+        if (i % 2 == 1) withStyle(SpanStyle(fontFamily = PixelFontBold, fontWeight = FontWeight.Bold)) { append(part) } else append(part)
+    }
 }

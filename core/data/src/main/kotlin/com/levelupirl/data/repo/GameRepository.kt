@@ -52,6 +52,10 @@ import com.levelupirl.domain.goals.GoalSuggestions
 import com.levelupirl.domain.goals.Periods
 import com.levelupirl.domain.stats.Stat
 import com.levelupirl.domain.stats.StatAggregator
+import com.levelupirl.domain.training.Equipment
+import com.levelupirl.domain.training.WorkoutFocus
+import com.levelupirl.domain.training.WorkoutGenerator
+import com.levelupirl.domain.training.WorkoutLog
 import kotlinx.coroutines.flow.map
 import kotlin.math.roundToLong
 
@@ -176,6 +180,36 @@ class GameRepository(
             rawGains = raw,
             reason = "Activity: ${activity.name}",
         )
+    }
+
+    /** Logs a finished workout as one activity, crediting the skills its exercises trained. */
+    suspend fun logWorkout(log: WorkoutLog): AwardEntity = db.withTransaction {
+        val activity = checkNotNull(ActivityCatalog.find(log.activityId)) { "Unknown activity ${log.activityId}" }
+        grant(
+            source = AwardEntity.SOURCE_ACTIVITY,
+            refId = null,
+            label = activity.id,
+            amount = log.minutes,
+            xp = (activity.xpPerUnit * log.minutes).roundToLong(),
+            coins = (activity.coinsPerUnit * log.minutes).roundToLong(),
+            rawGains = log.gains,
+            reason = "Workout: ${activity.name}",
+        )
+    }
+
+    /** Builds workouts for the player's level, from measured skills only. */
+    suspend fun workoutGenerator(equipment: Set<Equipment>): WorkoutGenerator {
+        val results = latestTestResults.first()
+        val maxes = MEASURED_EXERCISES.mapNotNull { (test, exercise) -> results[test]?.let { exercise to it.raw.toInt() } }.toMap()
+        return WorkoutGenerator(equipment, measuredSubStats(), willpower(), maxes)
+    }
+
+    suspend fun recommendedFocus(): WorkoutFocus = WorkoutFocus.recommended(measuredSubStats())
+
+    /** Current values of the skills that were tested; the others are only assumed to be average. */
+    private suspend fun measuredSubStats(): Map<SubStat, Double> {
+        val tested = latestTestResults.first().keys.mapNotNull { TestBattery.find(it)?.subStat }.toSet()
+        return player.first()?.subStats.orEmpty().filterKeys { it in tested }
     }
 
     /** The player's most used activities over the last month, padded with sensible defaults. */
@@ -591,6 +625,9 @@ class GameRepository(
 
     private companion object {
         const val MAX_CATCH_UP_DAYS = 365L
+
+        /** Tests that measure the maximum of an exercise directly. */
+        val MEASURED_EXERCISES = mapOf("push_ups_max" to "push_up", "plank_hold" to "plank", "wall_sit" to "wall_sit")
         const val DAY_CHECK_MILLIS = 60_000L
     }
 }

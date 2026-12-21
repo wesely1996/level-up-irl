@@ -3,7 +3,10 @@ package com.levelupirl.app.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -69,6 +72,29 @@ internal fun InkText(text: String, modifier: Modifier = Modifier, faded: Boolean
         color = if (faded) LevelUpColors.InkFaded else LevelUpColors.Ink,
         modifier = modifier,
     )
+}
+
+/** A quiet remark directly on the wooden wall. */
+@Composable
+internal fun InkTextOnWood(text: String) {
+    Text(text, style = MaterialTheme.typography.labelMedium, color = LevelUpColors.ParchmentShade, modifier = Modifier.padding(horizontal = 6.dp))
+}
+
+/** Tiles of equal size, three in a row. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun <T> TileGrid(items: List<T>, tile: @Composable (T, Modifier) -> Unit) {
+    val perRow = 3
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        maxItemsInEachRow = perRow,
+    ) {
+        items.forEach { tile(it, Modifier.weight(1f).fillMaxRowHeight()) }
+        // Empty places, so the tiles of the last row aren't stretched.
+        repeat((perRow - items.size % perRow) % perRow) { Spacer(Modifier.weight(1f)) }
+    }
 }
 
 @Composable

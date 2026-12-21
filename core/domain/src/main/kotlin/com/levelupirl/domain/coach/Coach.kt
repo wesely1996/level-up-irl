@@ -3,6 +3,7 @@ package com.levelupirl.domain.coach
 import com.levelupirl.domain.stats.Stat
 import com.levelupirl.domain.stats.StatCategory
 import com.levelupirl.domain.stats.SubStat
+import com.levelupirl.domain.training.Equipment
 
 /** What the rule-based coach knows about the player. */
 data class CoachInput(
@@ -58,16 +59,21 @@ object LessonPrompts {
         You write short, practical lessons that help a real person improve a real-life skill.
         Write in plain, warm, encouraging English. Be accurate and evidence-based; never invent facts or statistics.
         For physical topics, include a brief safety note and good-form cues; never suggest anything dangerous.
-        Format the lesson as Markdown: a "# Title", 2 to 4 "## " sections with short paragraphs or "- " bullet lists,
-        and finish with a "## Practice" section containing exactly 3 "- [ ] " checklist items the reader can do this week.
-        Keep it between 300 and 500 words. Output only the lesson.
+        Format the lesson as Markdown: a "# Title", 3 to 4 "## " sections with short paragraphs, "- " bullet lists or
+        "1. " numbered steps, using **bold** but no italics, tables, links or images. Explain why something works, not only what to do,
+        and give concrete examples and numbers. Include one line starting with "**Tip:** " and, for physical topics, one
+        starting with "**Safety:** ". Then a "## Check yourself" section with 2 questions, each written as a line
+        "- **Q:** question" followed by a line "- **A:** answer". Finish with a "## Practice" section containing exactly
+        3 "- [ ] " checklist items the reader can do this week.
+        Keep it between 400 and 600 words. Output only the lesson.
     """.trimIndent()
 
     /**
      * @param score the player's current sub-stat score on the 100 scale
      * @param intensity hidden-willpower task intensity (0.80–0.97), used to pitch the difficulty
+     * @param equipment what the player can train with; only mentioned for physical skills
      */
-    fun lessonRequest(subStat: SubStat, score: Double, intensity: Double, wish: String?): String {
+    fun lessonRequest(subStat: SubStat, score: Double, intensity: Double, wish: String?, equipment: Set<Equipment> = emptySet()): String {
         val level = when {
             score < 90 -> "a beginner"
             score < 110 -> "someone around average"
@@ -78,6 +84,11 @@ object LessonPrompts {
         return buildString {
             append("Write a lesson to improve ${subStat.displayName} (part of ${subStat.parent.displayName}) for $level ")
             append("(their score is ${score.toInt()}, where 100 is the average adult). $push")
+            if (subStat.parent.category == StatCategory.PHYSICAL) {
+                append("\nAvailable equipment: a floor, a wall, a sturdy chair, stairs and a backpack")
+                equipment.forEach { append(", ").append(it.displayName.lowercase()) }
+                append(". Only use exercises that work with this equipment.")
+            }
             if (!wish.isNullOrBlank()) append("\nThey asked specifically about: ${wish.take(200)}")
         }
     }

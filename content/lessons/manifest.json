@@ -1,93 +1,456 @@
 {
-  "version": 1,
+  "version": 2,
   "lessons": [
     {
       "id": "str-push-up-progression",
       "title": "The Push-up Ladder",
       "subStat": "UPPER_BODY",
+      "level": 1,
       "summary": "Climb from wall push-ups to decline push-ups with good form.",
       "file": "str-push-up-progression.md",
-      "bytes": 1337
+      "bytes": 2347,
+      "minutes": 3,
+      "sha256": "56adbc34e5c15b1f953e2179f2a38c04f56999427b9d5df91a790291f5dbbcb8"
+    },
+    {
+      "id": "str-pull-and-press",
+      "title": "Pull, Don't Just Push",
+      "subStat": "UPPER_BODY",
+      "level": 2,
+      "summary": "Balance your push-ups with rows, pull-ups and presses.",
+      "file": "str-pull-and-press.md",
+      "bytes": 2530,
+      "minutes": 3,
+      "sha256": "e8b61ecc9ef71161990557b9685a91b72b962492942ac1ca19b46023403f6a71"
     },
     {
       "id": "str-squat-foundations",
       "title": "Squat Foundations",
       "subStat": "LOWER_BODY",
-      "summary": "Master the bodyweight squat and fix common mistakes.",
+      "level": 1,
+      "summary": "Master the squat and fix the common mistakes.",
       "file": "str-squat-foundations.md",
-      "bytes": 1210
+      "bytes": 2224,
+      "minutes": 2,
+      "sha256": "6c46f83e4869faf53918471b919e6af0d8b2cbabc577769598ae8a09334c74d3"
+    },
+    {
+      "id": "str-hinge-and-single-leg",
+      "title": "Hinges, Lunges and Single Legs",
+      "subStat": "LOWER_BODY",
+      "level": 2,
+      "summary": "Train the back of your legs, one leg at a time.",
+      "file": "str-hinge-and-single-leg.md",
+      "bytes": 2324,
+      "minutes": 2,
+      "sha256": "ef9094e5007cd19b82d4898c476ec6886dd9767b28aba42d9c902d18439e3839"
     },
     {
       "id": "str-core-basics",
       "title": "A Strong Core",
       "subStat": "CORE",
-      "summary": "Planks, side planks and dead bugs for a stable spine.",
+      "level": 1,
+      "summary": "Planks, side planks and bird dogs for a stable spine.",
       "file": "str-core-basics.md",
-      "bytes": 1096
+      "bytes": 2152,
+      "minutes": 2,
+      "sha256": "bcaaad7e16d2cd21b381f3826cefd6efda9e5d039e75ce22309dc2ceb6430484"
+    },
+    {
+      "id": "str-core-control",
+      "title": "The Core That Doesn't Move",
+      "subStat": "CORE",
+      "level": 2,
+      "summary": "Resist bending and twisting, as in real life.",
+      "file": "str-core-control.md",
+      "bytes": 2185,
+      "minutes": 2,
+      "sha256": "679cbacf0f2e4f13293df97bed7068bcdcaced96302d7732a076fe42a6d76d16"
+    },
+    {
+      "id": "str-endurance-basics",
+      "title": "Last Longer",
+      "subStat": "MUSCULAR_ENDURANCE",
+      "level": 1,
+      "summary": "Keep going longer with short rests and long holds.",
+      "file": "str-endurance-basics.md",
+      "bytes": 2173,
+      "minutes": 2,
+      "sha256": "9efc743ff66b2d480d7b3b95ed151566d9ff0e487eba571f533234ff60ee7c6b"
+    },
+    {
+      "id": "str-four-week-plan",
+      "title": "Four Weeks of Real Progress",
+      "subStat": "MUSCULAR_ENDURANCE",
+      "level": 2,
+      "summary": "Two sessions a week that get harder at the right pace.",
+      "file": "str-four-week-plan.md",
+      "bytes": 2030,
+      "minutes": 2,
+      "sha256": "50258094b8b7eff4982c32284f1894bc856aae86f7c90d9130dbea575c12faf9"
+    },
+    {
+      "id": "dex-quick-feet",
+      "title": "Quick Feet",
+      "subStat": "AGILITY",
+      "level": 1,
+      "summary": "Five drills for light, fast steps.",
+      "file": "dex-quick-feet.md",
+      "bytes": 2159,
+      "minutes": 2,
+      "sha256": "5aada6c295a699cf50091f34e8b4c5bb349fd7ef5e1bf5d37e9e923f4b944936"
+    },
+    {
+      "id": "dex-land-and-turn",
+      "title": "Jump, Land, Turn",
+      "subStat": "AGILITY",
+      "level": 2,
+      "summary": "Jump, brake and change direction without getting hurt.",
+      "file": "dex-land-and-turn.md",
+      "bytes": 2074,
+      "minutes": 2,
+      "sha256": "6aa89c2a5f1d1ba8f0ffca84f7e99b38aa1682e0dabe9c1627dd0d7c40496d4b"
     },
     {
       "id": "dex-cardio-base",
       "title": "Build Your Cardio Base",
       "subStat": "CARDIO",
+      "level": 1,
       "summary": "Why easy effort builds the biggest engine.",
       "file": "dex-cardio-base.md",
-      "bytes": 1187
+      "bytes": 2107,
+      "minutes": 2,
+      "sha256": "a4a1be667f52e36e29338b08852670a20c550b182ef908a07507f964f2a4de98"
+    },
+    {
+      "id": "dex-intervals",
+      "title": "Intervals: Small Doses of Fast",
+      "subStat": "CARDIO",
+      "level": 2,
+      "summary": "Three classic workouts for a stronger heart.",
+      "file": "dex-intervals.md",
+      "bytes": 2076,
+      "minutes": 2,
+      "sha256": "83d594473e9cb96499293f68e5663e45e823ce7886b8dc8350d1d99dbc77bc9f"
+    },
+    {
+      "id": "dex-reaction-basics",
+      "title": "Faster Reactions",
+      "subStat": "REACTION",
+      "level": 1,
+      "summary": "What slows you down, and games that sharpen you.",
+      "file": "dex-reaction-basics.md",
+      "bytes": 2179,
+      "minutes": 2,
+      "sha256": "561b03759dba93774301b69974dcb8296bdd98287d9a9f3917d2b0f6546f64c1"
+    },
+    {
+      "id": "dex-see-it-sooner",
+      "title": "See It Sooner",
+      "subStat": "REACTION",
+      "level": 2,
+      "summary": "Anticipate like a goalkeeper and buy yourself time.",
+      "file": "dex-see-it-sooner.md",
+      "bytes": 2120,
+      "minutes": 2,
+      "sha256": "9a6df7c096a88ae34f75ce4512eb2286eae09295738a23c175704450a3768d7c"
     },
     {
       "id": "dex-mobility-balance",
-      "title": "Mobility and Balance",
+      "title": "Balance Every Day",
       "subStat": "BALANCE",
-      "summary": "A 10-minute routine and simple balance progressions.",
+      "level": 1,
+      "summary": "A balance ladder and ten minutes of mobility.",
       "file": "dex-mobility-balance.md",
-      "bytes": 1155
+      "bytes": 2181,
+      "minutes": 2,
+      "sha256": "5012fbb7014e8b499bcb16a46eb7d1abc9545845a156772b5a502b0c6752ee5c"
+    },
+    {
+      "id": "dex-flexibility",
+      "title": "Stretch for Real Range",
+      "subStat": "BALANCE",
+      "level": 2,
+      "summary": "How stretching really works, and five that matter.",
+      "file": "dex-flexibility.md",
+      "bytes": 2295,
+      "minutes": 2,
+      "sha256": "5fd35bcee7ebf155e7371377ce7c5199ec210d5e3a39f2082af0d108e48c6e9f"
+    },
+    {
+      "id": "int-science-big-ideas",
+      "title": "Seven Big Ideas of Science",
+      "subStat": "SCIENCE",
+      "level": 1,
+      "summary": "The handful of ideas that hold up everything else.",
+      "file": "int-science-big-ideas.md",
+      "bytes": 2571,
+      "minutes": 3,
+      "sha256": "8cec1927893400d412a10eee3a34960be63a400e4d9ed8ea5acab53b95889e23"
+    },
+    {
+      "id": "int-science-claims",
+      "title": "Is That Claim True?",
+      "subStat": "SCIENCE",
+      "level": 2,
+      "summary": "Five questions to judge any headline.",
+      "file": "int-science-claims.md",
+      "bytes": 2337,
+      "minutes": 2,
+      "sha256": "2442fda9b905246bfa2dfb717a7acddcf8eaa5ec1a40d987c8a82405fdd4549f"
+    },
+    {
+      "id": "int-history-timeline",
+      "title": "A Map of Time",
+      "subStat": "HISTORY",
+      "level": 1,
+      "summary": "A dozen anchors from the first humans to today.",
+      "file": "int-history-timeline.md",
+      "bytes": 2414,
+      "minutes": 2,
+      "sha256": "437e9b2b5a5b8f4822ba5ac7129841abe56e4d710b03ef7373b6214edcc86435"
+    },
+    {
+      "id": "int-history-sources",
+      "title": "Think Like a Historian",
+      "subStat": "HISTORY",
+      "level": 2,
+      "summary": "How we know what happened, and why it did.",
+      "file": "int-history-sources.md",
+      "bytes": 2323,
+      "minutes": 2,
+      "sha256": "dd9b77a5ec16f7e858a3bde3f52e15c7a068c3324a63982c4c955b5e4616825d"
+    },
+    {
+      "id": "int-geography-map",
+      "title": "The World in Your Head",
+      "subStat": "GEOGRAPHY",
+      "level": 1,
+      "summary": "Continents, oceans, records and how to learn a map.",
+      "file": "int-geography-map.md",
+      "bytes": 2243,
+      "minutes": 2,
+      "sha256": "8827b376e08f8a6e6bccd824f507c54d4b63ecaa5c1026a7c49a4f155fb20e0d"
+    },
+    {
+      "id": "int-geography-why",
+      "title": "Why Places Are Like That",
+      "subStat": "GEOGRAPHY",
+      "level": 2,
+      "summary": "Why deserts, cities and mountains are where they are.",
+      "file": "int-geography-why.md",
+      "bytes": 2483,
+      "minutes": 3,
+      "sha256": "f310afd817ac8161eda57be3c9b66ed94c06a5ebce47dbad93f9d49bbda2de99"
     },
     {
       "id": "int-active-reading",
       "title": "Read to Remember",
       "subStat": "LANGUAGE",
-      "summary": "Retrieval practice and spaced repetition for real knowledge.",
+      "level": 1,
+      "summary": "Turn reading into knowledge that stays.",
       "file": "int-active-reading.md",
-      "bytes": 1092
+      "bytes": 2036,
+      "minutes": 2,
+      "sha256": "9c31b2c98dc1325bdb6af8ade91028c0435919a619b139b8f259440fc93c5873"
     },
     {
       "id": "int-language-daily",
-      "title": "A Language a Little Every Day",
+      "title": "A Language, a Little Every Day",
       "subStat": "LANGUAGE",
-      "summary": "Consistency, vocabulary and speaking from day one.",
+      "level": 1,
+      "summary": "Fifteen minutes a day that add up to a language.",
       "file": "int-language-daily.md",
-      "bytes": 1114
+      "bytes": 2136,
+      "minutes": 2,
+      "sha256": "a331a3faf80936c9fe908cd14e0aeb936fab39031c8cfcf4cd14a56c2bf94c65"
     },
     {
-      "id": "wis-problem-solving",
-      "title": "Solving Hard Problems",
-      "subStat": "PROBLEM_SOLVING",
-      "summary": "A four-step framework and tricks for getting unstuck.",
-      "file": "wis-problem-solving.md",
-      "bytes": 1101
+      "id": "int-words-and-stories",
+      "title": "Word Roots and Great Stories",
+      "subStat": "LANGUAGE",
+      "level": 2,
+      "summary": "Unlock words by their roots, and meet seven great books.",
+      "file": "int-words-and-stories.md",
+      "bytes": 2498,
+      "minutes": 2,
+      "sha256": "c14060028453a735130615b6caba58fcc8fe7446975f64208a6185a1847cef10"
+    },
+    {
+      "id": "int-mental-math",
+      "title": "Mental Math That Works",
+      "subStat": "MATH",
+      "level": 1,
+      "summary": "Shortcuts that make sums easy.",
+      "file": "int-mental-math.md",
+      "bytes": 1758,
+      "minutes": 2,
+      "sha256": "b34ed37362f0b0ce29df331fb2c092d4b3d9cf39c56197af2223bc07386c2bbd"
+    },
+    {
+      "id": "int-percent-and-chance",
+      "title": "Percent, Averages and Chance",
+      "subStat": "MATH",
+      "level": 2,
+      "summary": "Discounts, averages, interest and risk without being fooled.",
+      "file": "int-percent-and-chance.md",
+      "bytes": 2223,
+      "minutes": 2,
+      "sha256": "502e40b28a7d2ed655a84ff877a2a8919369de8b141289fd2a95ffa7a33b04bf"
+    },
+    {
+      "id": "wis-logic-basics",
+      "title": "If, Then, Therefore",
+      "subStat": "LOGIC",
+      "level": 1,
+      "summary": "What really follows from what, and four weak arguments.",
+      "file": "wis-logic-basics.md",
+      "bytes": 2188,
+      "minutes": 2,
+      "sha256": "e3cdb1e066056dd68a0ece7a891aa06d76232a6f7f58c39e597f918d7e7e1adc"
+    },
+    {
+      "id": "wis-clue-puzzles",
+      "title": "Cracking Clue Puzzles",
+      "subStat": "LOGIC",
+      "level": 2,
+      "summary": "A six-step method for ordering puzzles.",
+      "file": "wis-clue-puzzles.md",
+      "bytes": 2230,
+      "minutes": 2,
+      "sha256": "389dc6d54df5c88a0784474d038fdbc252cefc7893dd2af0b7ae89720263e9ea"
+    },
+    {
+      "id": "wis-patterns-basics",
+      "title": "Spot the Pattern",
+      "subStat": "PATTERN_RECOGNITION",
+      "level": 1,
+      "summary": "A checklist for number patterns.",
+      "file": "wis-patterns-basics.md",
+      "bytes": 1800,
+      "minutes": 2,
+      "sha256": "052d1f688d1a753dfc2630cc27993939abca59e5c7035fd2223705e5bdcfdbee"
+    },
+    {
+      "id": "wis-patterns-real-life",
+      "title": "Real Patterns and False Ones",
+      "subStat": "PATTERN_RECOGNITION",
+      "level": 2,
+      "summary": "Tell real patterns from lucky streaks.",
+      "file": "wis-patterns-real-life.md",
+      "bytes": 2358,
+      "minutes": 2,
+      "sha256": "c963fd76b6305c193092f55cceb7c4ae1907d33b8acae1f08e283da1bae1927c"
     },
     {
       "id": "wis-working-memory",
       "title": "Train Your Working Memory",
       "subStat": "WORKING_MEMORY",
-      "summary": "Chunking, reducing load and daily exercises.",
+      "level": 1,
+      "summary": "Get more out of your mental notepad.",
       "file": "wis-working-memory.md",
-      "bytes": 1026
+      "bytes": 2176,
+      "minutes": 2,
+      "sha256": "19dd4918ab2c6fe9dfd75e859c2c7528eaa96d70e80d99bc0254fdee537cce4d"
+    },
+    {
+      "id": "wis-memory-palace",
+      "title": "Build a Memory Palace",
+      "subStat": "WORKING_MEMORY",
+      "level": 2,
+      "summary": "Remember lists, names and numbers with pictures.",
+      "file": "wis-memory-palace.md",
+      "bytes": 2155,
+      "minutes": 2,
+      "sha256": "b69026cd382eecf7862fa7196d17b6b89deda19b185d1c92e6f8e2fa6894374b"
+    },
+    {
+      "id": "wis-problem-solving",
+      "title": "Solving Hard Problems",
+      "subStat": "PROBLEM_SOLVING",
+      "level": 1,
+      "summary": "Four steps, and tricks for when you're stuck.",
+      "file": "wis-problem-solving.md",
+      "bytes": 2342,
+      "minutes": 2,
+      "sha256": "e05a1a91091e450414a51e76787e271a64befa193147048054fdc0e881deec3e"
+    },
+    {
+      "id": "wis-better-decisions",
+      "title": "Better Decisions",
+      "subStat": "PROBLEM_SOLVING",
+      "level": 2,
+      "summary": "Decide faster on small things and better on big ones.",
+      "file": "wis-better-decisions.md",
+      "bytes": 2144,
+      "minutes": 2,
+      "sha256": "12b0bd5e038789c403d86c7182ad2424f8adecdfa6b8fa3253a8050f5618501a"
     },
     {
       "id": "cha-creativity-habits",
       "title": "Creativity Is a Habit",
       "subStat": "CREATIVITY",
-      "summary": "Warm-ups and routines that grow creative skill.",
+      "level": 1,
+      "summary": "Warm-ups and routines that grow ideas.",
       "file": "cha-creativity-habits.md",
-      "bytes": 1114
+      "bytes": 2119,
+      "minutes": 2,
+      "sha256": "48f6b43da073df0f8409a556a94a2ee86c47c176880fcb00b589555d30d5da81"
+    },
+    {
+      "id": "cha-idea-tools",
+      "title": "Tools for New Ideas",
+      "subStat": "CREATIVITY",
+      "level": 2,
+      "summary": "SCAMPER and three other ways to new ideas.",
+      "file": "cha-idea-tools.md",
+      "bytes": 2214,
+      "minutes": 2,
+      "sha256": "bf3fab040992a6f2c228f78da7a09ee37e7ec022d7843e66b88d8ec188d795a8"
+    },
+    {
+      "id": "cha-clear-expression",
+      "title": "Say What You Mean",
+      "subStat": "EXPRESSION",
+      "level": 1,
+      "summary": "Find the right words for thoughts and feelings.",
+      "file": "cha-clear-expression.md",
+      "bytes": 2110,
+      "minutes": 2,
+      "sha256": "ed4e9431cd3df84217312858b730f688e00ff224759c8724bd8f6c1ca2d14c2e"
+    },
+    {
+      "id": "cha-storytelling",
+      "title": "Tell a Good Story",
+      "subStat": "EXPRESSION",
+      "level": 2,
+      "summary": "Build a story people want to hear.",
+      "file": "cha-storytelling.md",
+      "bytes": 2128,
+      "minutes": 2,
+      "sha256": "1f905453b748afe61d3d262512a95bee2ab625b23b5303fccc826b2c0869c175"
     },
     {
       "id": "cha-confident-conversations",
       "title": "Confident Conversations",
       "subStat": "SOCIAL_CONFIDENCE",
-      "summary": "Small steps to social confidence.",
+      "level": 1,
+      "summary": "Small steps to talking with anyone.",
       "file": "cha-confident-conversations.md",
-      "bytes": 1111
+      "bytes": 2365,
+      "minutes": 2,
+      "sha256": "da2390bd3995c05398a70b4ad41832f83b5eda0c1068033844700058cabb1539"
+    },
+    {
+      "id": "cha-public-speaking",
+      "title": "Speak to a Room",
+      "subStat": "SOCIAL_CONFIDENCE",
+      "level": 2,
+      "summary": "Prepare a talk, handle your nerves and be remembered.",
+      "file": "cha-public-speaking.md",
+      "bytes": 2269,
+      "minutes": 2,
+      "sha256": "1e33afb04efd60bb91a9804d3696ac5a14d0c630a8006fc6b7f76b4585f5bde7"
     }
   ]
 }

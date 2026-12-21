@@ -1,20 +1,34 @@
 package com.levelupirl.data.coach
 
 import com.levelupirl.data.db.LessonEntity
+import com.levelupirl.data.db.LessonProgressEntity
 import com.levelupirl.data.db.LevelUpDatabase
 import com.levelupirl.data.repo.TimeProvider
+import com.levelupirl.domain.coach.LessonLevel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 import kotlin.math.abs
 
-/** One entry of the lesson library manifest. */
-data class LibraryLesson(val id: String, val title: String, val subStat: String, val summary: String, val file: String, val bytes: Int)
+/** One entry of the lesson library manifest. [sha256] is null in manifests from before 1.3.0. */
+data class LibraryLesson(
+    val id: String,
+    val title: String,
+    val subStat: String,
+    val summary: String,
+    val file: String,
+    val bytes: Int,
+    val level: LessonLevel = LessonLevel.BASICS,
+    val minutes: Int = 0,
+    val sha256: String? = null,
+)
 
 /** Downloads text over HTTPS. Swappable in tests (and later for Drive or a CDN). */
 fun interface TextFetcher {
@@ -50,6 +64,9 @@ class LessonLibrary(
     val saved: Flow<List<LessonEntity>> = dao.observeAll()
     val bytesUsed: Flow<Long> = dao.observeBytes()
 
+    /** Ids of lessons whose practice tasks are all done. */
+    val finished: Flow<Set<String>> = dao.observeProgress().map { all -> all.filter { it.finishedAt != null }.map { it.lessonId }.toSet() }
+
     /** The last downloaded index, to show something right away. Null before the first download. */
     suspend fun cachedManifest(): List<LibraryLesson>? = withContext(Dispatchers.IO) {
         runCatching { parseManifest(manifestFile.readText()) }.getOrNull()
@@ -74,12 +91,25 @@ class LessonLibrary(
         }
     }
 
-    /** Returns a saved lesson, downloading it first if needed, and marks it as viewed. */
+    /**
+     * Returns a saved lesson, downloading it first if needed, and marks it as viewed. A lesson that was
+     * improved since it was saved is downloaded again; offline, the saved text is still there.
+     */
     suspend fun open(lesson: LibraryLesson): LessonEntity = withContext(Dispatchers.IO) {
         val now = time.nowMillis()
-        val saved = dao.get(lesson.id) ?: download(lesson)
+        val saved = dao.get(lesson.id)
+        val current = when {
+            saved == null -> download(lesson, null)
+            isOutdated(saved, lesson) -> try {
+                download(lesson, saved)
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                saved
+            }
+            else -> saved
+        }
         dao.markViewed(lesson.id, now)
-        saved.copy(lastViewedAt = now)
+        current.copy(lastViewedAt = now)
     }
 
     suspend fun openSaved(id: String): LessonEntity? {
@@ -88,10 +118,22 @@ class LessonLibrary(
         return lesson
     }
 
-    /** Downloads every library lesson, for keeping everything offline. Returns how many were fetched. */
+    /** Downloads every new or improved library lesson, for keeping everything offline. Returns how many were fetched. */
     suspend fun downloadAll(): Int = withContext(Dispatchers.IO) {
-        val have = dao.all().map { it.id }.toSet()
-        manifest(refresh = true).filter { it.id !in have }.onEach { download(it) }.size
+        val have = dao.all().associateBy { it.id }
+        manifest(refresh = true)
+            .filter { lesson -> have[lesson.id]?.let { isOutdated(it, lesson) } ?: true }
+            .onEach { download(it, have[it.id]) }.size
+    }
+
+    /** The ticked practice tasks of a lesson. */
+    suspend fun doneTasks(id: String): Set<String> = dao.progress(id)?.doneTasks?.lines()?.filter { it.isNotEmpty() }?.toSet().orEmpty()
+
+    /** Saves the ticked tasks; with all of [tasks] done, the lesson counts as finished. */
+    suspend fun saveDoneTasks(id: String, tasks: List<String>, done: Set<String>) {
+        val finished = tasks.isNotEmpty() && done.containsAll(tasks)
+        val finishedAt = if (finished) dao.progress(id)?.finishedAt ?: time.nowMillis() else null
+        dao.upsertProgress(listOf(LessonProgressEntity(id, tasks.filter { it in done }.joinToString("\n"), finishedAt)))
     }
 
     suspend fun saveGenerated(subStat: String, markdown: String): LessonEntity {
@@ -104,7 +146,10 @@ class LessonLibrary(
 
     suspend fun setPinned(id: String, pinned: Boolean) = dao.setPinned(id, pinned)
 
-    suspend fun delete(id: String) = dao.delete(id)
+    suspend fun delete(id: String) {
+        dao.delete(id)
+        dao.deleteProgress(id)
+    }
 
     /**
      * Removes unpinned library lessons not viewed for [days] days; 0 keeps everything. Lessons
@@ -115,10 +160,17 @@ class LessonLibrary(
 
     suspend fun deleteAllUnpinned(): Int = dao.deleteUnpinned()
 
-    private suspend fun download(lesson: LibraryLesson): LessonEntity {
+    private fun isOutdated(saved: LessonEntity, lesson: LibraryLesson) =
+        lesson.sha256 != null && saved.source == LessonEntity.SOURCE_LIBRARY && sha256(saved.markdown) != lesson.sha256
+
+    /** Replaces [old], keeping its pin. */
+    private suspend fun download(lesson: LibraryLesson, old: LessonEntity?): LessonEntity {
         val markdown = fetcher.fetch("$baseUrl/${lesson.file}")
+        // A Wi-Fi login page also answers with 200. The checksum isn't required to match: right after an
+        // update the server can still deliver the previous text, which the next opening then replaces.
+        if (!markdown.startsWith("# ")) throw AiException("Download failed (not a lesson)")
         val now = time.nowMillis()
-        return LessonEntity(lesson.id, lesson.title, lesson.subStat, LessonEntity.SOURCE_LIBRARY, markdown, now, now)
+        return LessonEntity(lesson.id, lesson.title, lesson.subStat, LessonEntity.SOURCE_LIBRARY, markdown, now, now, old?.pinned ?: false)
             .also { dao.upsert(it) }
     }
 
@@ -129,8 +181,14 @@ class LessonLibrary(
             val arr = JSONObject(text).getJSONArray("lessons")
             return (0 until arr.length()).map { i ->
                 val o = arr.getJSONObject(i)
-                LibraryLesson(o.getString("id"), o.getString("title"), o.getString("subStat"), o.optString("summary"), o.getString("file"), o.optInt("bytes"))
+                LibraryLesson(
+                    o.getString("id"), o.getString("title"), o.getString("subStat"), o.optString("summary"), o.getString("file"), o.optInt("bytes"),
+                    LessonLevel.of(o.optInt("level", 1)), o.optInt("minutes"), o.optString("sha256").ifEmpty { null },
+                )
             }
         }
+
+        fun sha256(text: String): String =
+            MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
     }
 }

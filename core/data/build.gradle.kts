@@ -31,6 +31,11 @@ android {
     }
 }
 
+// LessonContentTest reads the published lessons.
+tasks.withType<Test>().configureEach {
+    inputs.dir(rootProject.file("content/lessons")).withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 room {
     // Exported schemas are committed so future migrations can be written and tested.
     schemaDirectory("$projectDir/schemas")

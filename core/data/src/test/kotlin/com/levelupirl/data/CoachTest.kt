@@ -175,4 +175,56 @@ class LessonLibraryTest {
         assertNull(db.lessonDao().get(lesson.id))
         db.close()
     }
+
+    @Test fun improvedLessonsReplaceSavedOnesAndKeepThePin() = runTest {
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LevelUpDatabase::class.java)
+            .allowMainThreadQueries().build()
+        var text = "# Old"
+        fun manifest() = """{"lessons":[{"id":"a","title":"A","subStat":"CORE","file":"a.md","level":2,"minutes":3,"sha256":"${LessonLibrary.sha256(text)}"}]}"""
+        var offline = false
+        val time = FakeTime(day = 100)
+        val dir = File(System.getProperty("java.io.tmpdir"), "lessons-${System.nanoTime()}").apply { mkdirs() }
+        val library = LessonLibrary(db, "x", dir, { url ->
+            if (offline) throw java.io.IOException("offline")
+            if (url.endsWith("manifest.json")) manifest() else text
+        }, time)
+        library.open(library.manifest().single())
+        library.setPinned("a", true)
+
+        text = "# New and better"
+        time.day += 1
+        val lesson = library.manifest().single()
+        offline = true
+        assertEquals("offline the saved text stays", "# Old", library.open(lesson).markdown)
+        offline = false
+        val updated = library.open(lesson)
+        assertEquals("# New and better", updated.markdown)
+        assertTrue(updated.pinned && db.lessonDao().get("a")!!.pinned)
+        assertEquals("nothing left to download", 0, library.downloadAll())
+
+        text = "# Third"
+        assertEquals("download all also updates", 1, library.downloadAll())
+        text = "<html>Sign in to this Wi-Fi</html>"
+        library.delete("a")
+        assertTrue(runCatching { library.open(lesson) }.isFailure)
+        assertNull(db.lessonDao().get("a"))
+        db.close()
+    }
+
+    @Test fun practiceTicksSurviveCleanupAndFinishTheLesson() = runTest {
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LevelUpDatabase::class.java)
+            .allowMainThreadQueries().build()
+        val library = LessonLibrary(db, "x", File(System.getProperty("java.io.tmpdir")), { "" }, FakeTime())
+        val tasks = listOf("Run", "Rest")
+        library.saveDoneTasks("a", tasks, setOf("Run", "Something the lesson no longer says"))
+        assertEquals(setOf("Run"), library.doneTasks("a"))
+        assertEquals(emptySet<String>(), library.finished.first())
+        library.saveDoneTasks("a", tasks, tasks.toSet())
+        library.deleteAllUnpinned()
+        assertEquals(setOf("a"), library.finished.first())
+        library.saveDoneTasks("a", tasks, setOf("Rest"))
+        assertEquals(emptySet<String>(), library.finished.first())
+        assertEquals(emptySet<String>(), library.doneTasks("never opened"))
+        db.close()
+    }
 }

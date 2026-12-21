@@ -372,6 +372,126 @@ for n, w, h, f in (('cycling', 34, 24, bicycle), ('swimming', 33, 24, goggles), 
                    ('memory_training', 30, 28, cards), ('public_speaking', 30, 25, megaphone), ('writing', 29, 28, quill_page), ('sit_ups', 33, 26, crunch)):
     icon(n, w, h, f)
 
+# ---- Equipment room, and the activities that came with it
+RUBBER, PAD_RED, LEAF = (58, 58, 70), (168, 58, 52), (96, 140, 72)
+
+
+def ring(c, cx, cy, r_in, r_out, color, shade=None):
+    def inside(x, y): return r_in <= math.hypot(x - cx, y - cy) <= r_out
+    c.paint(inside, shade or (lambda x, y: .62 - (y - cy) / r_out * .28), color)
+
+
+def bar(c, x0, x1, y, color=STEEL, thick=2):
+    c.slab([(x0, y), (x1, y), (x1, y + thick - 1), (x0, y + thick - 1)], color, .5, lambda x, yy: .28 if yy < y + 1 else -.1)
+
+
+def post(c, x, y0, y1, color=STEEL, thick=2):
+    c.slab([(x, y0), (x + thick - 1, y0), (x + thick - 1, y1), (x, y1)], color, .5, lambda xx, y: .22 if xx < x + 1 else -.12)
+
+
+def eq_barbell(c):
+    bar(c, 0, 37, 13, thick=2)
+    for x, h, col in ((5, 10, PAD_RED), (8, 8, RUBBER), (26, 8, RUBBER), (29, 10, PAD_RED)): c.tube(x, x + 3, 14 - h, 14 + h, col)
+    c.tube(12, 13, 11, 17, STEEL); c.tube(25, 26, 11, 17, STEEL)
+
+
+def eq_bench(c):
+    post(c, 7, 14, 23, RUBBER); post(c, 26, 14, 23, RUBBER); bar(c, 4, 11, 23, RUBBER); bar(c, 23, 30, 23, RUBBER); bar(c, 7, 27, 17, STEEL)
+    c.slab([(1, 9), (33, 9), (33, 14), (1, 14)], PAD_RED, .5, lambda x, y: .3 if y < 11 else (-.12 if y > 13 else .05))
+
+
+def eq_machines(c):
+    for x in (3, 25): post(c, x, 2, 28, RUBBER, 3)
+    bar(c, 3, 27, 2, RUBBER, 3); bar(c, 1, 29, 28, RUBBER, 3); post(c, 15, 4, 12, (190, 190, 200), 1)
+    for i, y in enumerate(range(13, 28, 3)): c.slab([(8, y), (22, y), (22, y + 1), (8, y + 1)], GOLD if i == 1 else STEEL, .45 if i == 1 else .4, lambda x, yy: .2 if x < 12 else 0)
+    bar(c, 9, 21, 7, STEEL)
+
+
+def eq_medicine_ball(c):
+    c.ball(13, 13, 11.5, 11.5, (150, 88, 52))
+    for t in np.linspace(-1, 1, 60):
+        for sx in (-1, 1):
+            x, y = 13 + sx * (10.5 - 6.5 * (1 - t * t)), 13 + 10.5 * t * .82
+            if math.hypot(x - 13, y - 13) < 10.8: c.px([(int(x), int(y))], (84, 44, 30))
+    c.slab([(9, 11), (17, 11), (17, 15), (9, 15)], CREAM, .65)
+    c.line([(11, 13), (15, 13)], (110, 70, 46))
+
+
+def eq_pull_up_bar(c):
+    for x in (3, 29): post(c, x, 3, 27, WOODC, 3)
+    bar(c, 1, 33, 5, STEEL, 3); bar(c, 0, 8, 27, WOODC, 3); bar(c, 26, 34, 27, WOODC, 3)
+    for x in (10, 22): c.tube(x, x + 4, 5, 8, RUBBER)
+
+
+def eq_dip_bars(c):
+    for x, y in ((10, 4), (31, 4), (3, 10), (24, 10)): post(c, x, y, y + 16, STEEL)
+    bar(c, 8, 34, 3, RUBBER, 3); bar(c, 1, 27, 9, PAD_RED, 3); c.line([(3, 25), (10, 20)], DARK, 2); c.line([(24, 25), (31, 20)], DARK, 2)
+
+
+def eq_rings(c):
+    for x in (7, 23): c.slab([(x - 1, 0), (x + 1, 0), (x + 1, 14), (x - 1, 14)], (196, 150, 70), .55, lambda xx, y: .12 if int(y) % 4 < 2 else -.08)
+    ring(c, 7.5, 20.5, 4.2, 7, (190, 128, 74)); ring(c, 23.5, 20.5, 4.2, 7, (190, 128, 74))
+
+
+def eq_bands(c):
+    for r, col, dx, dy in ((9.5, LEAF, 0, 0), (8, (206, 128, 54), 8, 4)):
+        c.paint(lambda x, y: .62 <= math.hypot((x - 11 - dx) / (r + 1), (y - 11 - dy) / r) <= 1, lambda x, y: .72 - (y - 4 - dy) / 26 + (.12 if int(x + y) % 5 == 0 else 0), col)
+
+
+def eq_ab_wheel(c):
+    c.ball(17, 13, 10.5, 10.5, RUBBER); ring(c, 17, 13, 7, 8.4, PAD_RED); c.ball(17, 13, 3, 3, STEEL)
+    c.tube(0, 9, 11, 15, (120, 84, 60)); c.tube(25, 34, 11, 15, (120, 84, 60))
+    for x in (2, 4, 6, 28, 30, 32): c.line([(x, 12), (x, 14)], (70, 46, 36))
+
+
+def eq_stability_ball(c):
+    c.ball(14, 14, 13, 13, (92, 146, 176))
+    for k in (-.55, -.1, .35):
+        for t in np.linspace(-1, 1, 60):
+            x = 14 + t * 12.6 * math.sqrt(1 - k * k); y = 14 + k * 13 + 2.6 * math.sqrt(max(0, 1 - t * t))
+            if math.hypot(x - 14, y - 14) < 12.4: c.px([(int(x), int(y))], (64, 110, 140))
+    c.px([(8, 6), (9, 5), (10, 5), (8, 7)], (226, 240, 246))
+
+
+def eq_step_box(c):
+    c.slab([(3, 6), (9, 1), (31, 1), (26, 6)], (206, 150, 92), .8)
+    c.slab([(26, 6), (31, 1), (31, 19), (26, 25)], WOODC, .28)
+    c.slab([(3, 6), (26, 6), (26, 25), (3, 25)], WOODC, .6, lambda x, y: -.14 if int(y - 6) % 6 == 0 else noise(x // 3, y) * .12)
+    c.slab([(11, 13), (18, 13), (18, 16), (11, 16)], (66, 40, 28), .3)
+
+
+def eq_treadmill(c):
+    c.slab([(1, 23), (29, 19), (33, 21), (33, 23), (5, 27), (1, 27)], RUBBER, .42, lambda x, y: .2 if y < 24 - x * .1 else 0)
+    c.line([(28, 20), (24, 6)], STEEL, 3); c.line([(24, 9), (14, 10)], RUBBER, 2)
+    c.slab([(19, 1), (29, 3), (28, 8), (18, 6)], DARK, .5); c.slab([(21, 3), (26, 4), (26, 6), (21, 5)], (120, 190, 160), .7)
+
+
+def eq_rower(c):
+    c.slab([(5, 19), (37, 21), (37, 22), (5, 21)], STEEL, .55); post(c, 34, 21, 25, RUBBER); post(c, 7, 19, 25, RUBBER)
+    c.ball(7, 13, 6.5, 7, RUBBER); ring(c, 7, 13, 3.2, 4.4, STEEL); c.line([(11, 11), (20, 12)], (196, 150, 70), 1); c.line([(20, 9), (20, 15)], WOODC, 2)
+    c.slab([(23, 16), (31, 16), (31, 19), (23, 19)], PAD_RED, .55, lambda x, y: .2 if y < 17 else 0); c.line([(14, 20), (16, 15)], DARK, 3)
+
+
+def rowing_oars(c):
+    for flip in (False, True):
+        def m(x): return 29 - x if flip else x
+        c.line([(m(4), 27), (m(20), 8)], (198, 142, 84), 2); c.line([(m(5), 27), (m(20), 9)], (132, 84, 50), 1)
+        c.slab([(m(18), 9), (m(23), 1), (m(28), 3), (m(26), 8), (m(21), 11)], RED if flip else BLUE, .55, lambda x, y: .2 if y < 5 else 0)
+
+
+def boot(c):
+    c.slab([(6, 2), (15, 2), (16, 11), (25, 14), (28, 17), (28, 21), (5, 21), (5, 12)], (150, 94, 52), .55, lambda x, y: (12 - y) * .015 + (.12 if x < 9 else 0))
+    c.slab([(4, 21), (28, 21), (28, 24), (4, 24)], (70, 46, 36), .45, lambda x, y: .15 if y < 22 else 0)
+    c.slab([(5, 1), (16, 1), (16, 4), (5, 4)], CREAM, .7); c.slab([(22, 15), (27, 16), (28, 20), (22, 20)], (112, 66, 40), .5)
+    for x, y in ((14, 7), (15, 10), (18, 12)): c.line([(x - 3, y), (x + 1, y)], (236, 206, 130))
+
+
+for n, w, h, f in (('eq_barbell', 38, 28, eq_barbell), ('eq_bench', 35, 26, eq_bench), ('eq_machines', 31, 32, eq_machines), ('eq_medicine_ball', 26, 26, eq_medicine_ball),
+                   ('eq_pull_up_bar', 35, 31, eq_pull_up_bar), ('eq_dip_bars', 36, 28, eq_dip_bars), ('eq_rings', 31, 29, eq_rings), ('eq_bands', 32, 26, eq_bands),
+                   ('eq_ab_wheel', 35, 27, eq_ab_wheel), ('eq_stability_ball', 28, 28, eq_stability_ball), ('eq_step_box', 34, 28, eq_step_box),
+                   ('eq_treadmill', 35, 29, eq_treadmill), ('eq_rower', 39, 27, eq_rower), ('rowing', 30, 29, rowing_oars), ('walking', 31, 26, boot)):
+    icon(n, w, h, f)
+
 # ---- Icons that were cropped too tightly before
 save(cut('6', (690, 684, 738, 749), 27, 50), 'icons/puzzles')
 save(cut('4', (70, 1244, 134, 1304), 27, 60), 'icons/tab_hero')

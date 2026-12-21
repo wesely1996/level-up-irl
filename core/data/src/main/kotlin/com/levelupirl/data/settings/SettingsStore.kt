@@ -2,6 +2,8 @@ package com.levelupirl.data.settings
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.levelupirl.domain.training.Equipment
+import com.levelupirl.domain.training.Workout
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -23,6 +25,8 @@ data class Settings(
     val aiProvider: String? = null,
     /** Model id for the AI provider; blank = the provider's default. */
     val aiModel: String = "",
+    /** What the player can train with, picked in the equipment room. */
+    val equipment: Set<Equipment> = emptySet(),
 ) {
     fun notificationsActive(today: Long): Boolean = notificationsOn && (pausedUntilDay == null || today > pausedUntilDay)
 }
@@ -41,6 +45,7 @@ class SettingsStore(context: Context) {
         soundEffects = prefs.getBoolean(SOUND_EFFECTS, true),
         aiProvider = prefs.getString(AI_PROVIDER, null),
         aiModel = prefs.getString(AI_MODEL, "") ?: "",
+        equipment = Equipment.parse(prefs.getStringSet(EQUIPMENT, null).orEmpty()),
     )
 
     val settings: Flow<Settings> = callbackFlow {
@@ -63,6 +68,7 @@ class SettingsStore(context: Context) {
             .putBoolean(SOUND_EFFECTS, s.soundEffects)
             .putString(AI_PROVIDER, s.aiProvider)
             .putString(AI_MODEL, s.aiModel.trim())
+            .putStringSet(EQUIPMENT, s.equipment.map { it.name }.toSet())
             .apply()
     }
 
@@ -76,6 +82,11 @@ class SettingsStore(context: Context) {
     fun int(name: String, default: Int): Int = prefs.getInt("int_$name", default)
     fun setInt(name: String, value: Int) = prefs.edit().putInt("int_$name", value).apply()
 
+    /** The workout in progress, or null. */
+    var workout: Workout?
+        get() = prefs.getString(WORKOUT, null)?.let { Workout.decode(it) }
+        set(value) = prefs.edit().putString(WORKOUT, value?.encode()).apply()
+
     private companion object {
         const val NOTIFICATIONS_ON = "notifications_on"
         const val PAUSED_UNTIL = "paused_until"
@@ -87,5 +98,7 @@ class SettingsStore(context: Context) {
         const val SOUND_EFFECTS = "sound_effects"
         const val AI_PROVIDER = "ai_provider"
         const val AI_MODEL = "ai_model"
+        const val EQUIPMENT = "equipment"
+        const val WORKOUT = "workout"
     }
 }

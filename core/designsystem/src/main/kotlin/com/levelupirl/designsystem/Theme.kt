@@ -6,8 +6,10 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
@@ -45,6 +47,12 @@ object LevelUpColors {
 val PixelFont = FontFamily(
     Font(R.font.pixelify_sans, FontWeight.Normal),
     Font(R.font.pixelify_sans, FontWeight.Bold),
+)
+
+/** Really bold letters, for single words in a text. [PixelFont] keeps headings light, as they are larger anyway. */
+@OptIn(ExperimentalTextApi::class)
+val PixelFontBold = FontFamily(
+    Font(R.font.pixelify_sans, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700))),
 )
 
 private val LevelUpTypography = Typography(

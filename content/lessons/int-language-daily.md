@@ -1,23 +1,40 @@
-# A Language a Little Every Day
+# A Language, a Little Every Day
 
-Learning a language is one of the best workouts for your brain. Consistency matters much more than long sessions: 15 minutes a day beats 2 hours on Sunday.
+Anyone can learn a language, at any age. What decides it isn't talent but contact: how often you meet the language. Fifteen minutes a day beats two hours on Sunday.
 
-## The four pillars
-1. **Listening**: podcasts, songs and shows in the language, even if you understand little at first.
-2. **Vocabulary**: the 1,000 most common words cover most everyday conversation. Learn them first.
-3. **Speaking**: talk out loud from day one, even to yourself. Describe what you're doing.
-4. **Reading**: graded readers and children's books are great starting points.
+## Start with the most common words
+A small number of words does most of the work. The 1,000 most common ones cover most of an everyday conversation. Learn those before you learn the names of zoo animals.
 
-## Make it stick
-- Use spaced-repetition flashcards for new words.
-- Learn phrases, not just single words.
-- Label things in your home with sticky notes.
-- Change one small thing in your life to the language, like your phone's weather app.
+Learn them in short phrases, not alone. "I'd like a coffee" gives you grammar, pronunciation and a real use in one go.
 
-## Don't fear mistakes
-Every fluent speaker made thousands of mistakes. Mistakes are proof you're practicing.
+## Four kinds of practice
+1. **Understand**: listen to and read things that are only a little too hard. If you follow the main idea, it's right.
+2. **Speak**: from day one, even alone. Describe what you're doing: "I open the door. I make tea."
+3. **Remember**: use flashcards that come back at growing intervals. Many free apps do this.
+4. **Polish**: learn a little grammar when you notice a question, not all at once.
+
+Try to touch at least two of the four each day.
+
+## A 15-minute plan
+- 5 minutes of flashcards
+- 5 minutes of listening, then again with the text in front of you
+- 5 minutes of speaking or writing about your day
+
+## Mistakes are the price of entry
+Children make thousands of mistakes and nobody minds. Say it wrong, get understood, and get it a bit better next time. People are nearly always pleased that you try.
+
+## When it gets dull
+After the fast start comes a long middle where you feel stuck. That's normal. Change the material, not the habit: a series, a cookbook, a game or a song in the language.
+
+**Tip:** Change one small thing in your life to the language, such as your weather app or your shopping list.
+
+## Check yourself
+- **Q:** Which words do you learn first?
+- **A:** The most common ones, in short phrases.
+- **Q:** How hard should your listening material be?
+- **A:** A little too hard: you follow the main idea but not every word.
 
 ## Practice
-- [ ] Learn 10 common words today and use each in a sentence.
-- [ ] Listen to 10 minutes of the language.
-- [ ] Log 15 minutes of language learning every day this week.
+- [ ] Learn 10 common phrases and use each one out loud.
+- [ ] Do the 15-minute plan on five days, and log "Language learning" each time.
+- [ ] Have one tiny conversation: order something, write a message, or greet someone.

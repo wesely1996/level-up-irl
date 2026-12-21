@@ -1,24 +1,33 @@
 # Creativity Is a Habit
 
-Creativity is not a gift some people have and others don't. It's a skill that grows with practice, just like strength.
+Creativity isn't a gift that some people have and others don't. It's a skill: making something new by combining things you already know. It grows with practice, just like strength.
 
-## Quantity leads to quality
-When you need ideas, aim for many. The first few are usually obvious; the interesting ones come after you push past them. Try listing 20 ideas instead of 3.
+## Quantity first
+The first ideas are the obvious ones, because everybody has them. The interesting ones come after you think you've run out. So when you need one good idea, write down 20. Most will be poor. That's the plan, not a failure.
 
-## Warm-ups
-- **Alternate uses**: list unusual uses for a paperclip, a brick or a sock.
-- **Combine two things**: a lamp + a plant = ? A clock + a book = ?
-- **Constraints**: draw something using only circles, or write a story in exactly 50 words.
+## Make first, judge later
+Making and judging get in each other's way. Keep them apart: 10 minutes in which everything is allowed, a break, and only then choose. "Yes, and..." while you make. "Which one?" afterward.
 
-## Make it routine
-- Keep an idea notebook (or note on your phone) and write in it daily.
-- Make something small every day: a sketch, a melody, a paragraph.
-- Share your work. Feedback, and the courage to show unfinished things, both grow creativity.
+## Warm-ups of five minutes
+- **Unusual uses**: what can you do with a brick, a sock or a paperclip? Change its size, break it, or give it to a child or a giant.
+- **Forced pairs**: pick two random things and combine them. An umbrella and a library?
+- **Tight limits**: draw with circles only, or tell a story in exactly 50 words. Limits help, because an empty page is the hardest one.
 
-## Don't judge too early
-Separate *making* from *judging*. Generate freely first, pick the best later.
+## Feed the machine
+You combine what you've collected. So collect: read outside your field, talk to people with other jobs, take a different way home. Write ideas down at once. Ideas are bad at waiting.
+
+## Make it a routine
+Choose a small thing at a fixed time: one sketch at breakfast, one melody after work, one paragraph before bed. Finish small things instead of dreaming of big ones. Show one to somebody now and then.
+
+**Tip:** In the "Creativity test", jump between kinds of uses. Building with a brick gives you three ideas. Then try music, sport, cooking, art and jokes.
+
+## Check yourself
+- **Q:** Why write down 20 ideas when you need one?
+- **A:** The first ones are obvious. The original ones usually come later.
+- **Q:** What do you do while you're collecting ideas?
+- **A:** Only collect. You judge them afterward.
 
 ## Practice
 - [ ] List 20 uses for a spoon in 5 minutes.
-- [ ] Make one small creative thing today and log it.
-- [ ] Start an idea notebook and add one idea each day this week.
+- [ ] Make one small thing today and finish it. Log "Drawing / painting", "Music practice" or "Creative writing".
+- [ ] Carry an idea notebook for a week and add one idea a day.
