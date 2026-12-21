@@ -1,13 +1,13 @@
 package com.levelupirl.app.ui
 
 import android.graphics.Bitmap
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import com.levelupirl.app.LevelUpApp
 import com.levelupirl.data.db.StatSnapshotEntity
@@ -30,8 +31,8 @@ import com.levelupirl.app.ui.assessment.AssessmentScreen
 import com.levelupirl.app.ui.assessment.TestScreen
 import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertEquals
-import com.levelupirl.designsystem.LevelUpColors
 import com.levelupirl.designsystem.LevelUpTheme
+import com.levelupirl.designsystem.woodPlanks
 import com.levelupirl.domain.avatar.AvatarConfig
 import com.levelupirl.domain.avatar.HairStyle
 import com.levelupirl.domain.economy.Difficulty
@@ -91,7 +92,7 @@ class ScreensRenderTest {
 
     private fun render(name: String, content: @Composable () -> Unit) {
         compose.setContent {
-            LevelUpTheme { Box(Modifier.fillMaxSize().background(LevelUpColors.Wood)) { content() } }
+            LevelUpTheme { Box(Modifier.fillMaxSize().woodPlanks()) { content() } }
         }
         compose.waitForIdle()
         snapshot(name)
@@ -155,6 +156,11 @@ class ScreensRenderTest {
         compose.onNodeWithText("Log").performClick()
         waitForText("Strength workout · 45")
         snapshot("05-log")
+        listOf("Mental", "Creative & social").forEachIndexed { i, tab ->
+            compose.onNodeWithText(tab).performClick()
+            compose.waitForIdle()
+            snapshot("05-log-${i + 2}")
+        }
     }
 
     @Test fun shop() {
@@ -208,6 +214,49 @@ class ScreensRenderTest {
         assertEquals(3.0, result.raw, 1e-9)
     }
 
+    /** Rotating the phone recreates the screen: answers stay, and the result is still shown afterwards. */
+    @Test fun rotatingDuringATestKeepsAnswersAndResult() {
+        seed()
+        val restore = StateRestorationTester(compose)
+        restore.setContent { LevelUpTheme { TestScreen("social_self", onDone = {}, onNextTest = {}) } }
+        compose.onNodeWithText("I'm ready, start").performClick()
+        repeat(2) { compose.onNodeWithText("3").performClick(); compose.waitForIdle() }
+        waitForText("3 / 5")
+        restore.emulateSavedInstanceStateRestore()
+        waitForText("3 / 5")
+        repeat(3) { compose.onNodeWithText("3").performClick(); compose.waitForIdle() }
+        waitForText("Result")
+        restore.emulateSavedInstanceStateRestore()
+        waitForText("Result")
+        assertEquals(0, compose.onAllNodesWithText("wasn't saved", substring = true).fetchSemanticsNodes().size)
+        assertEquals(1, runBlocking { app.container.database.assessmentDao().allResults().size })
+    }
+
+    /** The reaction test counts when the finger lands; the release must not count as a second tap. */
+    @Test fun reactionTestCountsTouchDown() {
+        seed()
+        render("23-reaction") { TestScreen("reaction_time", onDone = {}, onNextTest = {}) }
+        compose.onNodeWithText("I'm ready, start").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Wait for gold…").performTouchInput { down(center) }
+        compose.waitForIdle()
+        compose.onNodeWithText("Too early! Tap to retry").performTouchInput { up() }
+        compose.waitForIdle()
+        compose.onNodeWithText("Too early! Tap to retry").performTouchInput { down(center); up() }
+        repeat(2) { round ->
+            compose.waitForIdle() // let the tap start the new wait before moving the clock
+            compose.mainClock.advanceTimeBy(4_100)
+            compose.waitForIdle()
+            compose.onNodeWithText("Round ${round + 1} of 5").assertExists()
+            compose.onNodeWithText("TAP!").performTouchInput { down(center) }
+            compose.waitForIdle()
+            compose.onNodeWithText("Round ${round + 2} of 5").assertExists()
+            compose.onNodeWithText("Wait for gold…").performTouchInput { up() }
+            compose.waitForIdle()
+            compose.onNodeWithText("Wait for gold…").assertExists()
+        }
+    }
+
     private fun furnish(vararg ids: String) = runBlocking {
         app.container.database.cosmeticDao().upsertItems(
             ids.map { id -> InventoryEntity(id, CosmeticCatalog.find(id)!!.slot.name, equipped = true, ownedAt = 0) },
@@ -220,6 +269,19 @@ class ScreensRenderTest {
         render("16-room") { CharacterSheetScreen(onOpenSettings = {}, onEditAvatar = {}, onOpenAssessment = {}) }
         waitForText("Nikola")
         snapshot("16-room")
+    }
+
+    @Test fun furnishedRoomTwo() {
+        seed()
+        furnish("hat_crown", "neck_scarf", "pet_owl", "shelf_globe", "seat_beanbag", "plant_monstera", "light_fairy", "rug_green", "wall_map")
+        render("21-room") { CharacterSheetScreen(onOpenSettings = {}, onEditAvatar = {}, onOpenAssessment = {}) }
+        waitForText("Nikola")
+        snapshot("21-room")
+    }
+
+    @Test fun mentalTestIntro() {
+        seed()
+        render("22-mental-intro") { TestScreen("quiz_science", onDone = {}, onNextTest = {}) }
     }
 
     @Test fun cosmeticsShop() {

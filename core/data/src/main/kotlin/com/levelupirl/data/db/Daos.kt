@@ -331,11 +331,14 @@ interface LessonDao {
     @Query("UPDATE lesson SET pinned = :pinned WHERE id = :id")
     suspend fun setPinned(id: String, pinned: Boolean)
 
-    @Query("DELETE FROM lesson WHERE pinned = 0 AND lastViewedAt < :before")
+    @Query("DELETE FROM lesson WHERE pinned = 0 AND source != 'AI' AND lastViewedAt < :before")
     suspend fun deleteUnviewedSince(before: Long): Int
 
-    @Query("DELETE FROM lesson WHERE pinned = 0")
+    @Query("DELETE FROM lesson WHERE pinned = 0 AND source != 'AI'")
     suspend fun deleteUnpinned(): Int
+
+    @Query("DELETE FROM lesson WHERE id = :id")
+    suspend fun delete(id: String)
 
     @Query("SELECT COALESCE(SUM(LENGTH(markdown)), 0) FROM lesson")
     fun observeBytes(): Flow<Long>

@@ -31,7 +31,9 @@ import com.levelupirl.data.coach.LibraryLesson
 import com.levelupirl.data.coach.LlmClients
 import com.levelupirl.data.db.LessonEntity
 import com.levelupirl.designsystem.LevelUpColors
+import com.levelupirl.designsystem.Icons
 import com.levelupirl.designsystem.PanelStyle
+import com.levelupirl.designsystem.PixelIcon
 import com.levelupirl.designsystem.PixelButton
 import com.levelupirl.designsystem.PixelChoiceRow
 import com.levelupirl.designsystem.PixelDialog
@@ -70,6 +72,7 @@ fun CoachScreen(onOpenLesson: (String) -> Unit, onOpenAssessment: () -> Unit, on
     val p = player ?: return
 
     LaunchedEffect(Unit) {
+        library = container.lessons.cachedManifest() // at once, then refreshed when it's old
         runCatching { container.lessons.manifest() }
             .onSuccess { library = it }
             .onFailure { libraryError = "The lesson library needs an internet connection the first time." }
@@ -118,7 +121,7 @@ fun CoachScreen(onOpenLesson: (String) -> Unit, onOpenAssessment: () -> Unit, on
         )
 
         PixelPanel(Modifier.fillMaxWidth()) {
-            SectionTitle("Lesson library")
+            SectionTitle("Lesson library", icon = "lessons")
             when {
                 library == null && libraryError != null -> InkText(libraryError!!, faded = true)
                 library == null -> InkText("Opening the library…", faded = true)
@@ -133,7 +136,7 @@ fun CoachScreen(onOpenLesson: (String) -> Unit, onOpenAssessment: () -> Unit, on
         val mine = saved.filter { it.source == LessonEntity.SOURCE_AI || it.pinned }
         if (mine.isNotEmpty()) {
             PixelPanel(Modifier.fillMaxWidth()) {
-                SectionTitle("My lessons")
+                SectionTitle("My lessons", icon = "reading")
                 mine.forEach { l ->
                     val sub = subStatOrNull(l.subStat)
                     LessonRow(l.title, (if (l.source == LessonEntity.SOURCE_AI) "Written for you" else "Library") + if (l.pinned) " · kept" else "", null, sub?.parent) { onOpenLesson(l.id) }
@@ -185,8 +188,9 @@ private fun LessonRow(title: String, subtitle: String, action: String?, stat: St
         Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        stat?.let { PixelIcon(Icons.forStat(it), Modifier.size(38.dp).padding(end = 8.dp)) }
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = stat?.color()?.let { androidx.compose.ui.graphics.lerp(it, LevelUpColors.Ink, 0.45f) } ?: LevelUpColors.Ink)
+            Text(title, style = MaterialTheme.typography.bodyLarge, color = stat?.textColor() ?: LevelUpColors.Ink)
             InkText(subtitle, faded = true)
         }
         action?.let { InkText(it, faded = true, modifier = Modifier.padding(start = 8.dp)) }

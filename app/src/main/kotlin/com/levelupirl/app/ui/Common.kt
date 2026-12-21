@@ -3,17 +3,26 @@ package com.levelupirl.app.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.levelupirl.designsystem.LevelUpColors
+import com.levelupirl.designsystem.PanelStyle
+import com.levelupirl.designsystem.PixelAsset
+import com.levelupirl.designsystem.PixelIcon
+import com.levelupirl.designsystem.PixelPanel
 import com.levelupirl.domain.stats.Stat
 import com.levelupirl.domain.stats.StatCategory
 
@@ -23,6 +32,15 @@ internal fun Stat.color(): Color = when (this) {
     Stat.INT -> LevelUpColors.Int
     Stat.WIS -> LevelUpColors.Wis
     Stat.CHA -> LevelUpColors.Cha
+}
+
+/** The stat's color, dark enough to read as text on parchment. */
+internal fun Stat.textColor(): Color = when (this) {
+    Stat.STR -> LevelUpColors.StrText
+    Stat.DEX -> LevelUpColors.DexText
+    Stat.INT -> LevelUpColors.IntText
+    Stat.WIS -> LevelUpColors.WisText
+    Stat.CHA -> LevelUpColors.ChaText
 }
 
 internal fun StatCategory.label(): String = when (this) {
@@ -54,6 +72,17 @@ internal fun InkText(text: String, modifier: Modifier = Modifier, faded: Boolean
 }
 
 @Composable
-internal fun SectionTitle(text: String, modifier: Modifier = Modifier) {
-    Text(text, style = MaterialTheme.typography.titleMedium, color = LevelUpColors.Ink, modifier = modifier)
+internal fun SectionTitle(text: String, modifier: Modifier = Modifier, icon: String? = null, color: Color = LevelUpColors.Ink) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        icon?.let { PixelIcon(it, Modifier.size(36.dp).padding(end = 8.dp)) }
+        Text(text, style = MaterialTheme.typography.titleMedium, color = color)
+    }
+}
+
+/** A framed picture across the screen, such as the gym on the test pages. */
+@Composable
+internal fun ScenePanel(path: String, width: Int, height: Int, description: String) {
+    PixelPanel(Modifier.fillMaxWidth(), style = PanelStyle.Wood) {
+        PixelAsset("scenes/$path.png", Modifier.fillMaxWidth().aspectRatio(width / height.toFloat()), description, integerScale = false)
+    }
 }

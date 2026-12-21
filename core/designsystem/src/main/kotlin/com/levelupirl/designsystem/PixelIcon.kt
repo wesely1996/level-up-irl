@@ -11,6 +11,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import com.levelupirl.domain.stats.Stat
 
 /** A bundled pixel-art image from `assets/<path>`, scaled crisply to fit. */
 @Composable
@@ -35,19 +36,10 @@ object Icons {
     const val TAB_LOG = "tab_log"
     const val TAB_SHOP = "tab_shop"
 
-    /** The icon for an activity id, by kind of activity. */
-    fun forActivity(id: String): String = when (id) {
-        "running", "cycling", "swimming", "sports", "jumping_jacks" -> "running"
-        "yoga", "plank" -> "meditation"
-        "reading", "study_science", "study_history", "study_geography", "study_math" -> "reading"
-        "puzzles", "memory_training" -> "puzzles"
-        "coding" -> "coding"
-        "drawing" -> "drawing"
-        "music" -> "music"
-        "writing", "journaling" -> "journaling"
-        "socializing", "public_speaking", "helping", "language_learning" -> "socializing"
-        else -> "strength"
-    }
+    /** Every activity has its own icon, named after its id. */
+    fun forActivity(id: String): String = if (id == "strength_workout") "strength" else id
+
+    fun forStat(stat: Stat): String = "stat_" + stat.name.lowercase()
 }
 
 @Composable

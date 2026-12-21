@@ -32,7 +32,10 @@ import com.levelupirl.designsystem.PixelChoiceRow
 import com.levelupirl.designsystem.PixelDialog
 import com.levelupirl.designsystem.PixelPanel
 import com.levelupirl.designsystem.PixelTextField
-import com.levelupirl.designsystem.TitleBanner
+import com.levelupirl.designsystem.PixelAsset
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
@@ -51,7 +54,13 @@ fun RewardsScreen() {
     var message by remember { mutableStateOf<String?>(null) }
 
     ScreenColumn {
-        TitleBanner("Reward Shop", Modifier.fillMaxWidth())
+        // The sign on the stall is the screen's title.
+        PixelAsset(
+            "scenes/shop.png",
+            Modifier.fillMaxWidth().aspectRatio(288f / 124f).semantics { heading() },
+            contentDescription = "Reward Shop",
+            integerScale = false,
+        )
         PixelPanel(Modifier.fillMaxWidth(), style = PanelStyle.Wood) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Your purse", style = MaterialTheme.typography.titleMedium, color = LevelUpColors.Parchment, modifier = Modifier.weight(1f))
@@ -60,7 +69,7 @@ fun RewardsScreen() {
         }
 
         PixelPanel(Modifier.fillMaxWidth()) {
-            SectionTitle("Real-life rewards")
+            SectionTitle("Real-life rewards", icon = "chest")
             if (rewards.isEmpty()) InkText("Set prices for treats you enjoy, like a chocolate bar or an hour of gaming, and earn them by training.", faded = true)
             rewards.forEach { reward ->
                 Row(

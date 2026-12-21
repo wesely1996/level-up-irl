@@ -1,5 +1,7 @@
 package com.levelupirl.app.ui
 
+import android.content.Context
+import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -41,6 +43,7 @@ import com.levelupirl.designsystem.PixelUnit
 import com.levelupirl.domain.avatar.AvatarConfig
 import com.levelupirl.domain.cosmetics.CosmeticCatalog
 import com.levelupirl.domain.cosmetics.CosmeticItem
+import com.levelupirl.domain.cosmetics.CosmeticSlot
 import kotlinx.coroutines.launch
 
 /** Cosmetics for the avatar and the book nook. Tap to buy (then it's equipped), tap owned items to equip or take off. */
@@ -56,7 +59,7 @@ fun CosmeticsShop() {
     var message by remember { mutableStateOf<String?>(null) }
 
     PixelPanel(Modifier.fillMaxWidth()) {
-        SectionTitle("Cosmetics")
+        SectionTitle("Cosmetics", icon = "tab_shop")
         InkText("Outfits, pets and furniture for your book nook. Owned items: tap to wear or take off.", faded = true)
         FlowRow(
             Modifier.fillMaxWidth().padding(top = 8.dp),
@@ -77,7 +80,7 @@ fun CosmeticsShop() {
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Image(
-                        preview(context, item, p.avatar),
+                        remember(item, p.avatar) { preview(context, item, p.avatar) },
                         contentDescription = item.name,
                         filterQuality = FilterQuality.None,
                         contentScale = ContentScale.Fit,
@@ -97,7 +100,7 @@ fun CosmeticsShop() {
 
     buying?.let { item ->
         PixelDialog(onDismiss = { buying = null }, title = item.name) {
-            Image(preview(context, item, p.avatar), item.name, filterQuality = FilterQuality.None, modifier = Modifier.fillMaxWidth().height(140.dp))
+            Image(remember(item, p.avatar) { preview(context, item, p.avatar) }, item.name, filterQuality = FilterQuality.None, modifier = Modifier.fillMaxWidth().height(140.dp))
             InkText("Buy for ${item.price} coins? It's equipped right away.")
             PixelButton("Buy", onClick = {
                 buying = null
@@ -122,9 +125,23 @@ fun CosmeticsShop() {
     }
 }
 
-/** Try-on preview: avatar items on your avatar, pets alone, decorations in the room. */
-private fun preview(context: android.content.Context, item: CosmeticItem, avatar: AvatarConfig): ImageBitmap = when {
+/** Try-on preview: avatar items on your avatar, pets alone, decorations close up in the room. */
+private fun preview(context: Context, item: CosmeticItem, avatar: AvatarConfig): ImageBitmap = when {
     item.slot.onAvatar -> AvatarArt.avatar(context, avatar, setOf(item.id))
-    item.slot == com.levelupirl.domain.cosmetics.CosmeticSlot.PET -> AvatarArt.asset(context, "cosmetics/${item.id}.png")!!
-    else -> AvatarArt.room(context, setOf(item.id))
+    item.slot == CosmeticSlot.PET -> AvatarArt.asset(context, "cosmetics/${item.id}.png")!!
+    else -> closeUp(AvatarArt.room(context, setOf(item.id)), AvatarArt.asset(context, "cosmetics/${item.id}.png")!!)
 }.asImageBitmap()
+
+/** The part of the [room] around the visible pixels of the decoration [layer]. */
+private fun closeUp(room: Bitmap, layer: Bitmap): Bitmap {
+    val w = layer.width; val h = layer.height
+    val px = IntArray(w * h).also { layer.getPixels(it, 0, w, 0, 0, w, h) }
+    val visible = px.indices.filter { px[it] ushr 24 > 60 }
+    if (visible.isEmpty()) return room
+    val left = visible.minOf { it % w }; val right = visible.maxOf { it % w }
+    val top = visible.first() / w; val bottom = visible.last() / w
+    val side = (maxOf(right - left, bottom - top) + 14).coerceIn(44, h)
+    val x = ((left + right - side) / 2).coerceIn(0, w - side)
+    val y = ((top + bottom - side) / 2).coerceIn(0, h - side)
+    return Bitmap.createBitmap(room, x, y, side, side)
+}

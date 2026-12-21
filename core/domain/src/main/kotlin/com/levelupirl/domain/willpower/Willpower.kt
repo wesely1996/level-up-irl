@@ -24,6 +24,12 @@ object Willpower {
     /** Willpower gained when the player beats a prescribed target. */
     const val OVERACHIEVE_GAIN = 1.5
 
+    /** Willpower gained for seeing a test through to the end. */
+    const val TEST_FINISHED_GAIN = 0.5
+
+    /** A target counts as beaten when the player did this much of it. */
+    const val OVERACHIEVE_FACTOR = 1.2
+
     /** Willpower lost when the player quits in the middle of a test. */
     const val ABANDON_PENALTY = 2.0
 
@@ -34,6 +40,11 @@ object Willpower {
     }
 
     fun afterOverachieving(willpower: Double): Double = willpower + OVERACHIEVE_GAIN
+
+    fun afterFinishingTest(willpower: Double): Double = willpower + TEST_FINISHED_GAIN
+
+    /** Whether [done] clearly beats [target], which earns willpower. */
+    fun overachieved(target: Int, done: Int): Boolean = done > target && done >= target * OVERACHIEVE_FACTOR
 
     fun afterAbandoningTest(willpower: Double): Double =
         (willpower - ABANDON_PENALTY).coerceAtLeast(StatScale.MIN)
@@ -60,8 +71,4 @@ object TaskPrescriber {
         val sets = if (Willpower.intensity(willpower) < 0.85) 4 else 3
         return Prescription(sets = sets, repsPerSet = reps)
     }
-
-    /** Whether the player did more than was asked, which earns willpower. */
-    fun overachieved(prescribed: Prescription, repsDonePerSet: List<Int>): Boolean =
-        repsDonePerSet.size >= prescribed.sets && repsDonePerSet.all { it > prescribed.repsPerSet }
 }

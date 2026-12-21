@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 11 and lower backup rules. -->
+<!-- Android 11 and lower backup rules. The -wal file holds the newest changes, so it must come along. -->
 <full-backup-content>
     <include domain="database" path="level-up.db" />
+    <include domain="database" path="level-up.db-wal" />
+    <include domain="database" path="level-up.db-shm" />
 </full-backup-content>

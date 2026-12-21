@@ -1,9 +1,15 @@
 package com.levelupirl.app.ui.assessment
 
+import android.content.Context
 import android.media.AudioManager
 import android.media.ToneGenerator
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,19 +24,25 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.levelupirl.app.container
 import com.levelupirl.app.ui.InkText
 import com.levelupirl.designsystem.LevelUpColors
 import com.levelupirl.designsystem.PanelStyle
@@ -58,11 +70,13 @@ private fun BigNumber(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-private fun beep() {
+/** Timer beep, for when the player isn't looking at the screen. Silent when sound effects are off. */
+private fun beep(context: Context) {
+    if (!context.container.settings.current().soundEffects) return
     runCatching {
-        ToneGenerator(AudioManager.STREAM_NOTIFICATION, 80).apply {
-            startTone(ToneGenerator.TONE_PROP_BEEP2, 400)
-        }
+        val tone = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 80)
+        tone.startTone(ToneGenerator.TONE_PROP_BEEP2, 400)
+        Handler(Looper.getMainLooper()).postDelayed({ tone.release() }, 600)
     }
 }
 
@@ -88,11 +102,12 @@ internal fun CountRunner(test: AssessmentTest, timed: Boolean, onFinish: (Double
     var stage by rememberSaveable { mutableIntStateOf(if (timed) 0 else 1) }
     var secondsLeft by rememberSaveable { mutableIntStateOf(if (timed) 3 else test.durationSeconds) }
 
+    val context = LocalContext.current
     LaunchedEffect(stage) {
         if (!timed) return@LaunchedEffect
         when (stage) {
-            0 -> { while (secondsLeft > 0) { delay(1000); secondsLeft-- }; beep(); secondsLeft = test.durationSeconds; stage = 1 }
-            1 -> { while (secondsLeft > 0) { delay(1000); secondsLeft-- }; beep(); stage = 2 }
+            0 -> { while (secondsLeft > 0) { delay(1000); secondsLeft-- }; beep(context); secondsLeft = test.durationSeconds; stage = 1 }
+            1 -> { while (secondsLeft > 0) { delay(1000); secondsLeft-- }; beep(context); stage = 2 }
         }
     }
 
@@ -140,7 +155,8 @@ internal fun HoldRunner(onFinish: (Double) -> Unit) {
 @Composable
 internal fun ReactionRunner(onFinish: (Double) -> Unit) {
     val rounds = 5
-    val times = remember { mutableStateListOf<Long>() }
+    var times by rememberSaveable { mutableStateOf(listOf<Long>()) }
+    val currentOnFinish by rememberUpdatedState(onFinish)
     // 0 = waiting for gold, 1 = gold showing, 2 = too early
     var state by remember { mutableIntStateOf(0) }
     var shownAt by remember { mutableLongStateOf(0L) }
@@ -149,23 +165,37 @@ internal fun ReactionRunner(onFinish: (Double) -> Unit) {
     LaunchedEffect(attempt) {
         state = 0
         delay(Random.nextLong(1500, 4000))
-        shownAt = System.nanoTime()
+        shownAt = SystemClock.uptimeMillis()
         state = 1
     }
-    PixelPanel(Modifier.fillMaxWidth()) { InkText("Round ${times.size + 1} of $rounds") }
+
+    fun react(at: Long) {
+        if (times.size == rounds) return
+        when (state) {
+            1 -> {
+                times = times + (at - shownAt).coerceAtLeast(1)
+                if (times.size == rounds) currentOnFinish(times.average()) else attempt++
+            }
+            0 -> state = 2
+            else -> attempt++
+        }
+    }
+    PixelPanel(Modifier.fillMaxWidth()) { InkText("Round ${(times.size + 1).coerceAtMost(rounds)} of $rounds") }
     Box(
         Modifier
             .fillMaxWidth()
             .height(260.dp)
             .background(if (state == 1) LevelUpColors.Gold else LevelUpColors.WoodDark)
-            .clickable(role = Role.Button, onClickLabel = "React") {
-                when (state) {
-                    1 -> {
-                        times += (System.nanoTime() - shownAt) / 1_000_000
-                        if (times.size == rounds) onFinish(times.average()) else attempt++
-                    }
-                    0 -> { state = 2 }
-                    else -> attempt++
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                onClick("React") { react(SystemClock.uptimeMillis()); true }
+            }
+            // Timed when the finger lands, not when it lifts, using the touch event's own timestamp.
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    down.consume()
+                    react(down.uptimeMillis)
                 }
             },
         contentAlignment = Alignment.Center,
@@ -176,7 +206,7 @@ internal fun ReactionRunner(onFinish: (Double) -> Unit) {
             color = if (state == 1) LevelUpColors.Ink else LevelUpColors.Parchment,
         )
     }
-    if (times.isNotEmpty()) InkText("Last: ${times.last()} ms", modifier = Modifier.padding(start = 4.dp))
+    if (times.isNotEmpty()) PixelPanel(Modifier.fillMaxWidth()) { InkText("Last: ${times.last()} ms") }
 }
 
 // ---- Mental ---------------------------------------------------------------
@@ -214,20 +244,23 @@ internal fun DigitSpanRunner(onFinish: (Double) -> Unit) {
     var best by rememberSaveable { mutableIntStateOf(0) }
     var round by rememberSaveable { mutableIntStateOf(0) }
     var showing by remember { mutableStateOf<String?>(null) }
-    var input by remember { mutableStateOf("") }
-    val digits = remember(round) { List(length) { Random.nextInt(10) }.joinToString("") }
+    var input by rememberSaveable { mutableStateOf("") }
+    val digits = rememberSaveable(round) { List(length) { Random.nextInt(10) }.joinToString("") }
+    var shown by rememberSaveable(round) { mutableStateOf(false) }
 
     LaunchedEffect(round) {
+        if (shown) return@LaunchedEffect // Turning the phone doesn't show the digits twice.
         input = ""
         delay(600)
         for (d in digits) { showing = d.toString(); delay(800); showing = " "; delay(200) }
         showing = null
+        shown = true
     }
     PixelPanel(Modifier.fillMaxWidth()) {
         InkText("Length $length · best so far $best")
         BigNumber(showing ?: "?")
     }
-    if (showing == null) {
+    if (shown) {
         PixelTextField(input, { input = it.filter(Char::isDigit).take(20) }, "Type the digits in order", keyboardType = KeyboardType.Number)
         PixelButton("Check", enabled = input.isNotEmpty(), onClick = {
             if (input == digits) {
@@ -242,7 +275,7 @@ internal fun DigitSpanRunner(onFinish: (Double) -> Unit) {
 @Composable
 internal fun LikertRunner(test: AssessmentTest, onFinish: (Double) -> Unit) {
     val statements = remember { QuestionSource.statements(test.id) }
-    val answers = remember { mutableStateListOf<Int>() }
+    var answers by rememberSaveable { mutableStateOf(listOf<Int>()) }
     val s = statements[answers.size.coerceAtMost(statements.size - 1)]
     PixelPanel(Modifier.fillMaxWidth()) {
         Text("${answers.size + 1} / ${statements.size}", style = MaterialTheme.typography.labelLarge, color = LevelUpColors.InkFaded)
@@ -250,8 +283,10 @@ internal fun LikertRunner(test: AssessmentTest, onFinish: (Double) -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             (1..5).forEach { v ->
                 PixelButton("$v", onClick = {
-                    answers += v
-                    if (answers.size == statements.size) onFinish(QuestionSource.likertScore(statements, answers.toList()))
+                    if (answers.size < statements.size) {
+                        answers = answers + v
+                        if (answers.size == statements.size) onFinish(QuestionSource.likertScore(statements, answers))
+                    }
                 }, modifier = Modifier.weight(1f))
             }
         }
@@ -266,13 +301,14 @@ internal fun LikertRunner(test: AssessmentTest, onFinish: (Double) -> Unit) {
 internal fun IdeasRunner(test: AssessmentTest, onFinish: (Double) -> Unit) {
     val obj = rememberSaveable { QuestionSource.ideaObjects.random() }
     var secondsLeft by rememberSaveable { mutableIntStateOf(test.durationSeconds) }
-    val ideas = remember { mutableStateListOf<String>() }
-    var input by remember { mutableStateOf("") }
+    var ideas by rememberSaveable { mutableStateOf(listOf<String>()) }
+    var input by rememberSaveable { mutableStateOf("") }
     fun score() = ideas.map { it.trim().lowercase() }.filter { it.length >= 2 }.toSet().size.toDouble()
 
+    val context = LocalContext.current
     LaunchedEffect(Unit) {
         while (secondsLeft > 0) { delay(1000); secondsLeft-- }
-        beep()
+        beep(context)
         onFinish(score())
     }
     PixelPanel(Modifier.fillMaxWidth(), style = PanelStyle.Parchment) {
@@ -281,7 +317,7 @@ internal fun IdeasRunner(test: AssessmentTest, onFinish: (Double) -> Unit) {
     }
     Row(verticalAlignment = Alignment.Bottom) {
         PixelTextField(input, { input = it.take(60) }, "An idea", Modifier.weight(1f))
-        PixelButton("Add", enabled = input.isNotBlank(), onClick = { ideas += input; input = "" }, modifier = Modifier.padding(start = 6.dp))
+        PixelButton("Add", enabled = input.isNotBlank(), onClick = { ideas = ideas + input; input = "" }, modifier = Modifier.padding(start = 6.dp))
     }
     PixelPanel(Modifier.fillMaxWidth()) {
         if (ideas.isEmpty()) InkText("Your ideas will appear here.", faded = true)

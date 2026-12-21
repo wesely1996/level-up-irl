@@ -6,6 +6,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -32,12 +33,16 @@ import kotlinx.coroutines.launch
 @Composable
 fun AiSettingsScreen(onBack: () -> Unit) {
     val container = LocalContext.current.container
-    val current = container.settings.current()
-    var provider by rememberSaveable { mutableStateOf(current.aiProvider?.let { n -> AiProvider.entries.firstOrNull { it.name == n } }) }
-    var model by rememberSaveable { mutableStateOf(current.aiModel) }
+    fun savedModel(p: AiProvider?) = container.settings.current().let { if (p != null && it.aiProvider == p.name) it.aiModel else "" }
+    var provider by rememberSaveable {
+        mutableStateOf(container.settings.current().aiProvider?.let { n -> AiProvider.entries.firstOrNull { it.name == n } })
+    }
+    var model by rememberSaveable { mutableStateOf(savedModel(provider)) }
     var key by remember { mutableStateOf("") }
     var status by remember { mutableStateOf<String?>(null) }
-    val hasKey = provider?.let { container.apiKeys.get(it) != null } ?: false
+    // Reading a key means decrypting it, so only when the provider or the key changes.
+    var keyChanges by remember { mutableIntStateOf(0) }
+    val hasKey = remember(provider, keyChanges) { provider?.let { container.apiKeys.get(it) != null } ?: false }
 
     ScreenColumn {
         TitleBanner("AI settings", Modifier.fillMaxWidth())
@@ -51,7 +56,11 @@ fun AiSettingsScreen(onBack: () -> Unit) {
         }
         PixelPanel(Modifier.fillMaxWidth()) {
             Text("Provider", style = MaterialTheme.typography.titleMedium, color = LevelUpColors.Ink)
-            PixelChoiceRow(listOf<AiProvider?>(null) + AiProvider.entries, provider, { it?.label ?: "Off" }, { provider = it; status = null })
+            PixelChoiceRow(listOf<AiProvider?>(null) + AiProvider.entries, provider, { it?.label ?: "Off" }, {
+                // A model name or half-typed key belongs to one provider only.
+                if (it != provider) { provider = it; model = savedModel(it); key = "" }
+                status = null
+            })
             provider?.let { p ->
                 PixelTextField(
                     model,
@@ -73,6 +82,7 @@ fun AiSettingsScreen(onBack: () -> Unit) {
             container.settings.update { it.copy(aiProvider = provider?.name, aiModel = model) }
             provider?.let { p -> if (key.isNotBlank()) container.apiKeys.set(p, key) }
             key = ""
+            keyChanges++
             status = if (provider == null) "AI is off." else "Saved."
         }, modifier = Modifier.fillMaxWidth())
         provider?.let { p ->
@@ -91,7 +101,7 @@ fun AiSettingsScreen(onBack: () -> Unit) {
                     }
                 }
             }, modifier = Modifier.fillMaxWidth())
-            if (hasKey) PixelButton("Remove saved key", onClick = { container.apiKeys.clear(p); status = "Key removed." }, modifier = Modifier.fillMaxWidth())
+            if (hasKey) PixelButton("Remove saved key", onClick = { container.apiKeys.clear(p); keyChanges++; status = "Key removed." }, modifier = Modifier.fillMaxWidth())
         }
         PixelButton("Back", onClick = onBack, modifier = Modifier.fillMaxWidth())
     }

@@ -46,7 +46,7 @@ fun LevelUpWatcher() {
             Text(
                 "$shown",
                 fontFamily = PixelFont, fontWeight = FontWeight.Bold, fontSize = 72.sp,
-                color = LevelUpColors.GoldDark, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+                color = LevelUpColors.GoldText, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
             )
             InkText("You reached level $shown and earned ${Economy.levelUpCoins(shown)} bonus coins.")
             PixelButton("Onward!", onClick = {

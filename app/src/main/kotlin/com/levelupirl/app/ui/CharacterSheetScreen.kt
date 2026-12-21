@@ -30,6 +30,7 @@ import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.remember
 import com.levelupirl.designsystem.CoinAmount
+import com.levelupirl.designsystem.Icons
 import com.levelupirl.designsystem.LevelUpColors
 import com.levelupirl.designsystem.PanelStyle
 import com.levelupirl.designsystem.PixelBar
@@ -89,6 +90,7 @@ fun CharacterSheetScreen(onOpenSettings: () -> Unit, onEditAvatar: () -> Unit, o
                     label = stat.abbreviation,
                     value = p.stat(stat).roundToInt(),
                     color = stat.color(),
+                    icon = Icons.forStat(stat),
                     modifier = Modifier
                         .clickable(role = Role.Button, onClickLabel = "Show ${stat.displayName} details") {
                             expanded = if (expanded == stat) null else stat
@@ -130,7 +132,7 @@ fun CharacterSheetScreen(onOpenSettings: () -> Unit, onEditAvatar: () -> Unit, o
 private fun DecayWarnings(p: PlayerState) {
     if (p.decayWarnings.isEmpty()) return
     PixelPanel(Modifier.fillMaxWidth()) {
-        Text("Stat trends", style = MaterialTheme.typography.titleMedium, color = LevelUpColors.Str)
+        Text("Stat trends", style = MaterialTheme.typography.titleMedium, color = LevelUpColors.StrText)
         p.decayWarnings.forEach { (category, daysLeft) ->
             val text = if (daysLeft == 0) {
                 "${category.label()} stats (${category.stats()}) are fading −1 a day! Log a ${category.label().lowercase()} activity to stop it."
