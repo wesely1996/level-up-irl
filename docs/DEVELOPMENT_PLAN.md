@@ -355,11 +355,13 @@ Each phase ends with a releasable APK built by CI on merge to `main`.
 ### Phase 5: AI coach ✅
 - [x] Coach tab with the owl: rule-based advice (tier 0, offline): untested → assessment, fading stats, unfinished tests, weakest sub-stat, streak praise
 - [x] Lesson library: 11 lessons in `content/lessons/` + `manifest.json`, served from this repository; downloaded when opened, removed after N days unread (3/7/14/30/never), "download all" (keeps forever), delete, storage used; pin to keep a lesson; cleanup runs with the daily tick
+- [x] Lessons expanded (v1.3.0): 41 lessons, basics and a next step for each of the 20 sub-stats, with tips, safety notes, self-check questions and practice tasks. Ticks are saved and finish the lesson. The coach picks unfinished lessons by score. `tools/lessons/build_manifest.py` writes sizes, reading times and checksums; a saved lesson whose checksum changed is downloaded again. Lessons go live for all installed versions when they reach `main`, so they only use Markdown that v1.0 can show
+- [x] Equipment room and training room (v1.3.0): the player ticks 18 kinds of equipment; workouts are built from about 120 exercises by equipment, measured level, hidden willpower and time (`core/domain/.../training/`), survive closing the app, and are logged as one activity that credits the skills trained. AI lessons for physical skills know the equipment too
 - [x] Bring-your-own-key: Claude (official Anthropic Java SDK, `claude-opus-5-5` by default, server-side refusal fallbacks), OpenAI and Gemini (HTTPS); model is editable; keys encrypted with an Android Keystore AES-GCM key, excluded from backups; test-connection button
 - [x] AI lessons pitched to the player's score and hidden willpower; only the skill, the score and the player's note are sent
 - [ ] On-device model (tier 1): **not shipped.** A local LLM runtime adds 20–40 MB of native code per ABI plus a 0.5–1.5 GB model download, which conflicts with the "lightweight" goal. The `LlmClient` interface makes it a drop-in later (e.g. MediaPipe LLM Inference) if wanted
 - [ ] Fine-tune/LoRA dataset (stretch, depends on tier 1)
-- [x] Database v5 (lessons) with a tested migration; backup format v5 (AI and pinned lessons)
+- [x] Database v5 (lessons) with a tested migration; backup format v5 (AI and pinned lessons). v6 adds lesson progress
 
 ### Phase 6: Polish & release ✅
 - [x] Accessibility: 48 dp minimum touch targets on buttons and choices, larger color swatches, stat rows read as one item ("STR, 101"), descriptions for character/owl/room images, stats always labelled so color is never the only cue, text in sp (follows the system font size)

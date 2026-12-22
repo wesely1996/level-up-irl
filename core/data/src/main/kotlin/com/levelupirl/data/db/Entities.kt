@@ -250,3 +250,14 @@ data class LessonEntity(
         const val SOURCE_AI = "AI"
     }
 }
+
+/** Which practice tasks of a lesson are ticked. Kept when the lesson itself is cleaned up. */
+@Serializable
+@Entity(tableName = "lesson_progress")
+data class LessonProgressEntity(
+    @PrimaryKey val lessonId: String,
+    /** Ticked tasks, one per line. Stored as text, so ticks survive a rewritten lesson as far as they still fit. */
+    val doneTasks: String,
+    /** When all tasks were done, or null. */
+    val finishedAt: Long? = null,
+)

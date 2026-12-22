@@ -340,6 +340,24 @@ interface LessonDao {
     @Query("DELETE FROM lesson WHERE id = :id")
     suspend fun delete(id: String)
 
+    @Query("SELECT * FROM lesson_progress")
+    fun observeProgress(): Flow<List<LessonProgressEntity>>
+
+    @Query("SELECT * FROM lesson_progress")
+    suspend fun allProgress(): List<LessonProgressEntity>
+
+    @Query("SELECT * FROM lesson_progress WHERE lessonId = :id")
+    suspend fun progress(id: String): LessonProgressEntity?
+
+    @Upsert
+    suspend fun upsertProgress(progress: List<LessonProgressEntity>)
+
+    @Query("DELETE FROM lesson_progress WHERE lessonId = :id")
+    suspend fun deleteProgress(id: String)
+
+    @Query("DELETE FROM lesson_progress")
+    suspend fun clearProgress()
+
     @Query("SELECT COALESCE(SUM(LENGTH(markdown)), 0) FROM lesson")
     fun observeBytes(): Flow<Long>
 }

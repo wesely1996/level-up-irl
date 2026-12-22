@@ -53,4 +53,16 @@ class MigrationTest {
         helper.createDatabase("migration-test-5", 4).close()
         helper.runMigrationsAndValidate("migration-test-5", 5, true).close()
     }
+
+    @Test fun migrate5To6AddsLessonProgressAndKeepsLessons() {
+        helper.createDatabase("migration-test-6", 5).apply {
+            execSQL("INSERT INTO lesson (id, title, subStat, source, markdown, savedAt, lastViewedAt, pinned) VALUES ('ai-1', 'Mine', 'CORE', 'AI', '# Mine', 0, 0, 0)")
+            close()
+        }
+        val db = helper.runMigrationsAndValidate("migration-test-6", 6, true)
+        db.query("SELECT title FROM lesson").use { c ->
+            c.moveToFirst()
+            assertEquals("Mine", c.getString(0))
+        }
+    }
 }

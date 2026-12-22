@@ -7,6 +7,7 @@ import com.levelupirl.domain.avatar.AvatarConfig
 import com.levelupirl.domain.cosmetics.CosmeticCatalog
 import com.levelupirl.domain.cosmetics.CosmeticSlot
 import com.levelupirl.domain.stats.Stat
+import com.levelupirl.domain.training.Equipment
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -72,6 +73,14 @@ class ArtAssetsTest {
         (icons + Stat.entries.map { Icons.forStat(it) }).forEach { name ->
             val img = image("icons/$name.png")
             assertTrue(name, img.width in 12..36 && img.height in 12..36)
+        }
+    }
+
+    @Test fun allEquipmentHasItsOwnIcon() {
+        assertEquals(Equipment.entries.size, Equipment.entries.map { it.icon }.toSet().size)
+        Equipment.entries.forEach { e ->
+            val img = image("icons/${e.icon}.png")
+            assertTrue(e.name, img.width in 20..40 && img.height in 14..36)
         }
     }
 

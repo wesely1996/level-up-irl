@@ -39,8 +39,10 @@ object ActivityCatalog {
         minutes("plank", "Plank", CORE to 0.5, MUSCULAR_ENDURANCE to 0.2, default = 3),
         minutes("strength_workout", "Strength workout", UPPER_BODY to 0.03, LOWER_BODY to 0.03, CORE to 0.02, MUSCULAR_ENDURANCE to 0.02, default = 45),
         minutes("running", "Running", CARDIO to 0.05, LOWER_BODY to 0.01),
+        minutes("walking", "Walking", CARDIO to 0.025, LOWER_BODY to 0.005),
         minutes("cycling", "Cycling", CARDIO to 0.04, LOWER_BODY to 0.015),
         minutes("swimming", "Swimming", CARDIO to 0.04, UPPER_BODY to 0.01, MUSCULAR_ENDURANCE to 0.01),
+        minutes("rowing", "Rowing", CARDIO to 0.04, UPPER_BODY to 0.01, MUSCULAR_ENDURANCE to 0.01, default = 20),
         minutes("yoga", "Yoga / stretching", BALANCE to 0.05, CORE to 0.01),
         minutes("sports", "Sports / dance", AGILITY to 0.04, CARDIO to 0.02, REACTION to 0.01, default = 60),
         // Mental

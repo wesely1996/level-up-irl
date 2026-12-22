@@ -11,6 +11,7 @@ import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -25,7 +26,9 @@ import com.levelupirl.domain.cosmetics.CosmeticCatalog
 import com.levelupirl.domain.goals.GoalMetric
 import com.levelupirl.domain.goals.GoalPeriod
 import com.levelupirl.domain.goals.GoalSpec
+import com.levelupirl.domain.coach.LessonText
 import com.levelupirl.domain.stats.Stat
+import com.levelupirl.domain.training.Equipment
 import com.levelupirl.domain.stats.StatCategory
 import com.levelupirl.app.ui.assessment.AssessmentScreen
 import com.levelupirl.app.ui.assessment.TestScreen
@@ -66,7 +69,7 @@ class ScreensRenderTest {
 
     private fun seed() = runBlocking {
         val repo = app.container.repository
-        repo.createProfile("Nikola", 1996, Sex.MALE, AvatarConfig(HairStyle.SHORT, 0, 1, 0, 0))
+        repo.createProfile("Robin", 1990, Sex.MALE, AvatarConfig(HairStyle.SHORT, 0, 1, 0, 0))
         val water = repo.addHabit("Drink 2 L of water", SubStat.CARDIO, Difficulty.EASY)
         repo.addHabit("50 push-ups", SubStat.UPPER_BODY, Difficulty.HARD)
         repo.addHabit("Read 30 minutes", SubStat.LANGUAGE, Difficulty.MEDIUM)
@@ -117,7 +120,7 @@ class ScreensRenderTest {
     @Test fun characterSheet() {
         seed()
         render("02-character-sheet") { MainScreen(onOpenSettings = {}, onEditAvatar = {}) }
-        waitForText("Nikola")
+        waitForText("Robin")
         snapshot("02-character-sheet")
         compose.onAllNodesWithText("STR")[0].performClick()
         compose.waitForIdle()
@@ -125,7 +128,7 @@ class ScreensRenderTest {
     }
 
     @Test fun goalPicker() {
-        runBlocking { app.container.repository.createProfile("Nikola", 1996, Sex.MALE, AvatarConfig()) }
+        runBlocking { app.container.repository.createProfile("Robin", 1990, Sex.MALE, AvatarConfig()) }
         render("14-goal-picker") { GoalPickerScreen(GoalPeriod.WEEK) }
         waitForText("Seal the goal")
         waitForText("Train your body")
@@ -267,7 +270,7 @@ class ScreensRenderTest {
         seed()
         furnish("hat_wizard", "face_glasses", "neck_scarf", "pet_cat", "shelf_trophies", "seat_cushion", "plant_cactus", "light_candles", "rug_royal", "wall_painting")
         render("16-room") { CharacterSheetScreen(onOpenSettings = {}, onEditAvatar = {}, onOpenAssessment = {}) }
-        waitForText("Nikola")
+        waitForText("Robin")
         snapshot("16-room")
     }
 
@@ -275,7 +278,7 @@ class ScreensRenderTest {
         seed()
         furnish("hat_crown", "neck_scarf", "pet_owl", "shelf_globe", "seat_beanbag", "plant_monstera", "light_fairy", "rug_green", "wall_map")
         render("21-room") { CharacterSheetScreen(onOpenSettings = {}, onEditAvatar = {}, onOpenAssessment = {}) }
-        waitForText("Nikola")
+        waitForText("Robin")
         snapshot("21-room")
     }
 
@@ -302,8 +305,52 @@ class ScreensRenderTest {
         seed()
         cacheLibrary()
         render("18-coach") { CoachScreen(onOpenLesson = {}, onOpenAssessment = {}, onOpenAiSettings = {}) }
-        waitForText("The Push-up Ladder")
+        waitForText("Picked for you")
         snapshot("18-coach")
+        compose.onNodeWithText("WIS").performScrollTo().performClick()
+        waitForText("Cracking Clue Puzzles")
+        compose.onNodeWithText("Cracking Clue Puzzles").performScrollTo()
+        compose.waitForIdle()
+        snapshot("18-coach-library")
+    }
+
+    @Test fun equipmentRoom() {
+        render("24-equipment") { EquipmentScreen(onBack = {}) }
+        listOf("Dumbbells", "Bench", "Pull-up bar", "Resistance bands").forEach {
+            compose.onNodeWithText(it).performScrollTo().performClick()
+        }
+        compose.waitForIdle()
+        assertEquals(
+            setOf(Equipment.DUMBBELLS, Equipment.BENCH, Equipment.PULL_UP_BAR, Equipment.BANDS),
+            app.container.settings.current().equipment,
+        )
+        compose.onNodeWithText("Clear all").performScrollTo()
+        compose.waitForIdle()
+        snapshot("24-equipment")
+    }
+
+    @Test fun trainingRoom() {
+        seed()
+        app.container.settings.update { it.copy(equipment = setOf(Equipment.DUMBBELLS, Equipment.BENCH, Equipment.PULL_UP_BAR)) }
+        render("25-training") { TrainingScreen(onOpenEquipment = {}, onBack = {}) }
+        waitForText("Create my workout")
+        snapshot("25-training")
+        compose.onNodeWithText("Create my workout").performScrollTo().performClick()
+        waitForText("Finish with 0")
+        val first = app.container.settings.workout!!.items.first().exercise
+        compose.onNodeWithContentDescription(first.name).performClick()
+        waitForText("Finish with 1")
+        compose.waitForIdle()
+        snapshot("26-workout")
+        val second = app.container.settings.workout!!.items[1].exercise
+        compose.onNodeWithText(second.name).performClick()
+        waitForText(second.how)
+        compose.onNodeWithText("Swap for another exercise").performClick()
+        compose.waitUntil(5_000) { app.container.settings.workout!!.items[1].exercise != second }
+        waitForText("Finish with 1")
+        compose.onNodeWithText("Finish with 1", substring = true).performScrollTo().performClick()
+        waitForText("Logged as Strength workout")
+        assertEquals(null, app.container.settings.workout)
     }
 
     @Test fun lessonReader() {
@@ -316,6 +363,15 @@ class ScreensRenderTest {
         render("19-lesson") { LessonScreen("str-core-basics", onBack = {}) }
         waitForText("A Strong Core")
         snapshot("19-lesson")
+        compose.onAllNodesWithText("Think first, then tap for the answer")[0].performScrollTo().performClick()
+        waitForText("Keeping your spine steady")
+        val tasks = LessonText.tasks(File("../content/lessons/str-core-basics.md").readText())
+        tasks.forEach { compose.onNodeWithText(it).performScrollTo().performClick() }
+        waitForText("Lesson finished")
+        compose.onNodeWithText("Lesson finished", substring = true).performScrollTo()
+        compose.waitForIdle()
+        snapshot("19-lesson-2")
+        compose.waitUntil(5_000) { runBlocking { app.container.lessons.finished.first() } == setOf("str-core-basics") }
     }
 
     @Test fun aiSettings() {

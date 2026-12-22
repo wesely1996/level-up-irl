@@ -3,6 +3,9 @@ package com.levelupirl.data
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.levelupirl.data.backup.BackupManager
+import com.levelupirl.data.db.LessonProgressEntity
+import com.levelupirl.domain.training.Equipment
+import com.levelupirl.domain.training.WorkoutFocus
 import com.levelupirl.data.db.LevelUpDatabase
 import com.levelupirl.data.repo.GameRepository
 import com.levelupirl.data.repo.TimeProvider
@@ -167,15 +170,40 @@ class GameRepositoryTest {
         assertTrue("one-time rewards disappear", repo.rewards.first().isEmpty())
     }
 
+    @Test fun aWorkoutIsLoggedOnceAndTrainsWhatWasDone() = runTest {
+        var workout = repo.workoutGenerator(setOf(Equipment.DUMBBELLS)).generate(WorkoutFocus.CORE_ONLY, 20)
+        assertTrue("untested players start easy", workout.items.all { it.exercise.level == 1 })
+        workout.items.indices.forEach { workout = workout.toggle(it) }
+        val award = repo.logWorkout(workout.log()!!)
+        assertEquals("strength_workout", award.label)
+        assertEquals(workout.minutes, award.amount)
+        val p = player()
+        assertTrue(p.subStats.getValue(SubStat.CORE) > p.subStats.getValue(SubStat.LOWER_BODY))
+        repo.undoAward(award.id)
+        assertEquals(100.0, player().subStats.getValue(SubStat.CORE), 1e-9)
+    }
+
+    @Test fun workoutsMatchTheMeasuredLevel() = runTest {
+        assertEquals(WorkoutFocus.FULL_BODY, repo.recommendedFocus())
+        repo.recordTestResult("push_ups_max", 60.0)
+        repo.recordTestResult("plank_hold", 20.0)
+        assertEquals(WorkoutFocus.CORE_ONLY, repo.recommendedFocus())
+        val items = (1..20).flatMap { repo.workoutGenerator(emptySet()).generate(WorkoutFocus.UPPER_BODY, 30).items }
+        assertTrue(items.any { it.exercise.level == 3 })
+    }
+
     @Test fun backupRoundTrip() = runTest {
         repo.logActivity("running", 30)
+        db.lessonDao().upsertProgress(listOf(LessonProgressEntity("a", "Run", 5)))
         repo.addHabit("Read", SubStat.LANGUAGE, Difficulty.EASY)
         val backup = BackupManager(db)
         val json = backup.export(time.nowMillis())
         val before = player()
 
         repo.logActivity("running", 30)
+        db.lessonDao().clearProgress()
         backup.import(json)
+        assertEquals("Run", db.lessonDao().progress("a")!!.doneTasks)
 
         assertEquals(before, player())
         assertEquals(1, repo.habits.first().size)

@@ -45,16 +45,24 @@ import com.levelupirl.designsystem.PixelUnit
 import com.levelupirl.designsystem.TitleBanner
 import com.levelupirl.domain.assessment.TestBattery
 import com.levelupirl.domain.coach.CoachInput
+import com.levelupirl.domain.coach.LessonInfo
+import com.levelupirl.domain.coach.LessonPicks
 import com.levelupirl.domain.coach.LessonPrompts
 import com.levelupirl.domain.coach.RuleBasedCoach
 import com.levelupirl.domain.stats.Stat
+import com.levelupirl.domain.stats.StatCategory
 import com.levelupirl.domain.stats.SubStat
 import com.levelupirl.domain.stats.subStatOrNull
 import com.levelupirl.domain.willpower.Willpower
 import kotlinx.coroutines.launch
 
 @Composable
-fun CoachScreen(onOpenLesson: (String) -> Unit, onOpenAssessment: () -> Unit, onOpenAiSettings: () -> Unit) {
+fun CoachScreen(
+    onOpenLesson: (String) -> Unit,
+    onOpenAssessment: () -> Unit,
+    onOpenAiSettings: () -> Unit,
+    onOpenTraining: () -> Unit = {},
+) {
     val container = LocalContext.current.container
     val repo = container.repository
     val player by repo.player.collectAsStateWithLifecycle(null)
@@ -62,6 +70,8 @@ fun CoachScreen(onOpenLesson: (String) -> Unit, onOpenAssessment: () -> Unit, on
     val habits by repo.habits.collectAsStateWithLifecycle(emptyList())
     val goals by remember { repo.currentGoals() }.collectAsStateWithLifecycle(emptyList())
     val saved by container.lessons.saved.collectAsStateWithLifecycle(emptyList())
+    val finished by container.lessons.finished.collectAsStateWithLifecycle(emptySet())
+    var shelf by rememberSaveable { mutableStateOf<Stat?>(null) }
     val settings by container.settings.settings.collectAsStateWithLifecycle(container.settings.current())
     val scope = rememberCoroutineScope()
     var library by remember { mutableStateOf<List<LibraryLesson>?>(null) }
@@ -114,21 +124,51 @@ fun CoachScreen(onOpenLesson: (String) -> Unit, onOpenAssessment: () -> Unit, on
         if (tested.size < TestBattery.all.size) {
             PixelButton("Stat tests & retests", onClick = onOpenAssessment, modifier = Modifier.fillMaxWidth())
         }
+        PixelButton("Make me a workout", onClick = onOpenTraining, modifier = Modifier.fillMaxWidth())
         PixelButton(
             "Ask the coach for a lesson",
             onClick = { if (settings.aiProvider == null) error = NO_AI else asking = true },
             modifier = Modifier.fillMaxWidth(),
         )
 
+        val lessons = library.orEmpty()
+        @Composable
+        fun Lesson(lesson: LibraryLesson, showSkill: Boolean) {
+            val sub = subStatOrNull(lesson.subStat)
+            val facts = listOfNotNull(sub?.displayName.takeIf { showSkill }, lesson.level.label, "${lesson.minutes} min".takeIf { lesson.minutes > 0 })
+            val state = when {
+                lesson.id in finished -> "done ✓"
+                saved.any { it.id == lesson.id } -> "saved"
+                else -> null
+            }
+            LessonRow(lesson.title, facts.joinToString(" · "), lesson.summary, state, sub?.parent) { open(lesson) }
+        }
+
+        val infos = lessons.mapNotNull { l -> subStatOrNull(l.subStat)?.let { LessonInfo(l.id, it, l.level) } }
+        val picks = LessonPicks.pick(infos, p.subStats, finished, focus, PICKS)
+        if (picks.isNotEmpty()) {
+            PixelPanel(Modifier.fillMaxWidth()) {
+                SectionTitle("Picked for you", icon = "target")
+                picks.forEach { pick -> Lesson(lessons.first { it.id == pick.id }, showSkill = true) }
+            }
+        }
+
         PixelPanel(Modifier.fillMaxWidth()) {
             SectionTitle("Lesson library", icon = "lessons")
             when {
                 library == null && libraryError != null -> InkText(libraryError!!, faded = true)
                 library == null -> InkText("Opening the library…", faded = true)
-                else -> library!!.sortedByDescending { it.subStat == focus?.name }.forEach { lesson ->
-                    val sub = subStatOrNull(lesson.subStat)
-                    val have = saved.any { it.id == lesson.id }
-                    LessonRow(lesson.title, "${sub?.parent?.abbreviation ?: ""} · ${lesson.summary}", if (have) "saved" else "download", sub?.parent) { open(lesson) }
+                else -> {
+                    InkText("${lessons.count { it.id in finished }} of ${lessons.size} lessons finished. Tick all practice tasks to finish one.", faded = true)
+                    val stat = shelf ?: focus?.parent ?: Stat.STR
+                    PixelChoiceRow(Stat.entries, stat, { it.abbreviation }, { shelf = it }, Modifier.padding(vertical = 8.dp))
+                    stat.subStats.forEach { sub ->
+                        val onShelf = lessons.filter { it.subStat == sub.name }.sortedBy { it.level }
+                        if (onShelf.isNotEmpty()) {
+                            Text(sub.displayName, style = MaterialTheme.typography.labelLarge, color = LevelUpColors.GoldText, modifier = Modifier.padding(top = 8.dp))
+                            onShelf.forEach { Lesson(it, showSkill = false) }
+                        }
+                    }
                 }
             }
         }
@@ -139,7 +179,11 @@ fun CoachScreen(onOpenLesson: (String) -> Unit, onOpenAssessment: () -> Unit, on
                 SectionTitle("My lessons", icon = "reading")
                 mine.forEach { l ->
                     val sub = subStatOrNull(l.subStat)
-                    LessonRow(l.title, (if (l.source == LessonEntity.SOURCE_AI) "Written for you" else "Library") + if (l.pinned) " · kept" else "", null, sub?.parent) { onOpenLesson(l.id) }
+                    val origin = if (l.source == LessonEntity.SOURCE_AI) "Written for you" else "Library"
+                    LessonRow(l.title, origin + if (l.pinned) " · kept" else "", null, "done ✓".takeIf { l.id in finished }, sub?.parent) {
+                        // Through the library, so an improved text replaces the kept one.
+                        lessons.firstOrNull { it.id == l.id }?.let { open(it) } ?: onOpenLesson(l.id)
+                    }
                 }
             }
         }
@@ -155,7 +199,7 @@ fun CoachScreen(onOpenLesson: (String) -> Unit, onOpenAssessment: () -> Unit, on
             working = "The owl is writing your lesson…"
             container.appScope.launch {
                 try {
-                    val prompt = LessonPrompts.lessonRequest(sub, p.subStats[sub] ?: 100.0, Willpower.intensity(repo.willpower()), wish)
+                    val prompt = LessonPrompts.lessonRequest(sub, p.subStats[sub] ?: 100.0, Willpower.intensity(repo.willpower()), wish, settings.equipment)
                     val markdown = LlmClients.create(provider, key, settings.aiModel).complete(LessonPrompts.system, prompt)
                     val lesson = container.lessons.saveGenerated(sub.name, markdown)
                     working = null
@@ -180,10 +224,12 @@ fun CoachScreen(onOpenLesson: (String) -> Unit, onOpenAssessment: () -> Unit, on
     }
 }
 
+private const val PICKS = 4
+
 private const val NO_AI = "Custom lessons need an AI provider. Add your own API key in AI settings. The lesson library works without one."
 
 @Composable
-private fun LessonRow(title: String, subtitle: String, action: String?, stat: Stat?, onClick: () -> Unit) {
+private fun LessonRow(title: String, facts: String, summary: String?, state: String?, stat: Stat?, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -191,9 +237,10 @@ private fun LessonRow(title: String, subtitle: String, action: String?, stat: St
         stat?.let { PixelIcon(Icons.forStat(it), Modifier.size(38.dp).padding(end = 8.dp)) }
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, color = stat?.textColor() ?: LevelUpColors.Ink)
-            InkText(subtitle, faded = true)
+            InkText(facts, faded = true)
+            summary?.let { InkText(it, faded = true) }
         }
-        action?.let { InkText(it, faded = true, modifier = Modifier.padding(start = 8.dp)) }
+        state?.let { InkText(it, faded = true, modifier = Modifier.padding(start = 8.dp)) }
     }
 }
 
@@ -207,7 +254,8 @@ private fun AskLessonDialog(initial: SubStat, onDismiss: () -> Unit, onAsk: (Sub
         PixelChoiceRow(Stat.entries, stat, { it.abbreviation }, { stat = it; sub = it.subStats.first() })
         PixelChoiceRow(stat.subStats, sub, { it.displayName }, { sub = it })
         PixelTextField(wish, { wish = it.take(200) }, "Anything specific? (optional)")
-        InkText("Only the skill, your score for it and this note are sent to your AI provider.", faded = true)
+        val sent = if (stat.category == StatCategory.PHYSICAL) "the skill, your score for it, your equipment and this note" else "the skill, your score for it and this note"
+        InkText("Only $sent are sent to your AI provider.", faded = true)
         PixelButton("Write my lesson", onClick = { onAsk(sub, wish) }, modifier = Modifier.fillMaxWidth())
         PixelButton("Cancel", onClick = onDismiss, modifier = Modifier.fillMaxWidth())
     }

@@ -12,6 +12,8 @@ coins, then spend them on real-life treats you define or on cosmetics for your c
 
 ![v1.2 art](docs/screenshots/v1.2-art.png)
 
+![v1.3 coach, equipment room, training room and lessons](docs/screenshots/v1.3-training.png)
+
 <details><summary>Earlier screenshots</summary>
 
 ![Phase 1 screens](docs/screenshots/phase1.png)

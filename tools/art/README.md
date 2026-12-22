@@ -11,11 +11,11 @@ transparent backgrounds, recolorable character). Run with Python 3 + Pillow + Nu
 | `cutout.py` | Cuts an item off a flat background (flood fill), pixelizes it |
 | `refine_labels.py` | Cleans up the material maps of `label.py`, so recolors don't leak between skin, hair and clothes |
 | `cosmetics.py` | Builds the cosmetics of v1.1.0. Still the source of the wizard hat, glasses, eyepatch and cat |
-| `build_art.py` | Builds the v1.2.0 art: icons, scene headers, room items, beanie, crown, scarf, owl and slime. Run after `cosmetics.py`, whose versions it replaces |
+| `build_art.py` | Builds the v1.2.0 art and the equipment icons of v1.3.0: icons, scene headers, room items, beanie, crown, scarf, owl and slime. Run after `cosmetics.py`, whose versions it replaces |
 | `fix_font.py` | Redraws the letters and digits of Pixelify Sans that were easy to mix up (needs fontTools) |
 
 Assets live in `core/designsystem/src/main/assets/`: `avatar/` (sprites + `_mat` material maps),
-`cosmetics/`, `room/attic.png`, `icons/` (one per activity id and `stat_*`), `scenes/`. `ArtAssetsTest` checks sizes and
+`cosmetics/`, `room/attic.png`, `icons/` (one per activity id, `stat_*` and equipment), `scenes/`. `ArtAssetsTest` checks sizes and
 material coverage.
 
 Character grid: 43 × 79 (drawn with 10 px headroom for hats). Room grid: 192 × 144; the character
