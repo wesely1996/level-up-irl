@@ -37,8 +37,8 @@ fun LevelUpWatcher() {
     val level = player?.level ?: return
     var shown by remember { mutableIntStateOf(0) }
     LaunchedEffect(level) {
-        val seen = container.settings.int("seen_level", 0)
-        if (seen == 0) container.settings.setInt("seen_level", level) // first launch: nothing to celebrate
+        val seen = container.settings.seenLevel
+        if (seen == 0) container.settings.seenLevel = level // first launch: nothing to celebrate
         else if (level > seen) { shown = level; container.sound(Sound.LEVEL_UP) }
     }
     if (shown > 0) {
@@ -50,7 +50,7 @@ fun LevelUpWatcher() {
             )
             InkText("You reached level $shown and earned ${Economy.levelUpCoins(shown)} bonus coins.")
             PixelButton("Onward!", onClick = {
-                container.settings.setInt("seen_level", shown)
+                container.settings.seenLevel = shown
                 shown = 0
             }, modifier = Modifier.fillMaxWidth())
         }

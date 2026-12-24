@@ -4,7 +4,7 @@
 > (exercise, learning, creativity) into a cozy pixel-art RPG.
 > Your avatar's stats mirror *you*: they grow when you train and fade when you don't.
 
-**Status:** version 1.3.0 is released; all planned phases are done. §1–4 describe the app as it is today, §5 is its history, and
+**Status:** version 1.3.1; all planned phases are done. §1–4 describe the app as it is today, §5 is its history, and
 §5b lists what's left. Diagrams of every rule and flow: [`FLOWS.md`](FLOWS.md).
 
 ---
@@ -28,7 +28,7 @@ inspiration from their mechanics only. All art, names and content are original.
 
 ## 2. Game design
 
-How the game works in version 1.3.0. The same rules as diagrams, with links to the code: [`FLOWS.md`](FLOWS.md).
+How the game works in version 1.3.1. The same rules as diagrams, with links to the code: [`FLOWS.md`](FLOWS.md).
 
 ### 2.1 Stats
 
@@ -58,7 +58,7 @@ score = 100 + 15 × (result − population_mean) / population_sd
 - 100 = average adult, 115 = top ~16 %, 130 = top ~2 %. **No upper cap**: training keeps adding points. The floor is 1.
 - Every sub-stat stores two numbers: its current **value** and its **baseline**, the last test score (100 before the first test).
   Training raises the value, neglect lowers it, and a test sets both to the new score.
-- The scores are game approximations, not clinical IQ or medical fitness measures. **The app doesn't say so yet**, see §5b.
+- The scores are game approximations, not clinical IQ or medical fitness measures. The first screen and the test list say so.
 
 ### 2.3 Assessment ("Quick Start Check")
 
@@ -257,7 +257,8 @@ Activities, tests, exercises, cosmetics and badges are defined in code, and thei
 
 - **GitHub build:** Settings → Check for updates asks for the latest public GitHub release, compares it with the installed
   version and offers the APK.
-- **Play build:** the same button uses Google Play's in-app update API. Its last step is still missing, see [`PLAY_STORE.md`](PLAY_STORE.md).
+- **Play build:** the same button uses Google Play's in-app update API. Play downloads the update
+  in the background, then the button becomes "Install and restart".
 
 ---
 
@@ -281,6 +282,7 @@ Each phase ended with a releasable APK built by CI on merge to `main`. Unticked 
 | 1.1.0 | 2026-12-21 | Art from the reference images |
 | 1.2.0 | 2026-12-21 | Review fixes, fairer goals, repainted icons, scenes and room items |
 | 1.3.0 | 2026-12-22 | 41 lessons, equipment room, training room |
+| 1.3.1 | 2026-12-24 | Restore a backup on the first screen, clearer notes about scores and privacy, Play update fix |
 
 ### Phase 0: Foundations (week 1–2)
 - [x] Development plan (this doc)
@@ -365,13 +367,10 @@ Each phase ended with a releasable APK built by CI on merge to `main`. Unticked 
 2. **Google Play (2027):** follow [`PLAY_STORE.md`](PLAY_STORE.md).
 3. **Keep a backup of the signing key** outside GitHub (§6). Without it, no update can be installed over an existing app.
 
-**Known gaps in the app:**
+**Known gaps:**
 
-- No note in the app says that the scores are game approximations and not medical or IQ measurements (§2.2).
-- Two in-app sentences about what goes online are incomplete once an AI key is set up: the one next to "Check for updates" doesn't mention AI
-  lessons, and the one in "Ask for a lesson" doesn't mention the easy-or-challenging hint. [`PRIVACY.md`](PRIVACY.md) is complete.
-- After restoring a backup on a new phone, a level-up scroll can celebrate a level that was reached long ago.
-- The Play build needs a few additions before its first release, listed in [`PLAY_STORE.md`](PLAY_STORE.md).
+- Backups don't include settings, the equipment list or a running workout.
+- Two decisions are open before the first Play release, listed in [`PLAY_STORE.md`](PLAY_STORE.md).
 
 **Ideas for later:** at least 60 quiz questions per subject, counting reps with the phone's sensors, translations
 ([`LOCALIZATION.md`](LOCALIZATION.md)), EQ (§10).
@@ -429,7 +428,8 @@ All tests run on the JVM, on every pull request and again on `main`.
 | Art | `ArtAssetsTest`: sizes, one icon per activity, material maps |
 | Screens | `ScreensRenderTest`: opens the screens with Robolectric, taps through important flows and saves screenshots to `app/build/screenshots/` |
 
-**Not covered by automatic tests:** the widgets, the background workers, real notifications, sounds, and Google Play's update dialog. These
+**Not covered by automatic tests:** the widgets, the background workers, real notifications, sounds, and updating through the real Google Play (tested only
+against Google's stand-in). These
 need a phone.
 
 ---

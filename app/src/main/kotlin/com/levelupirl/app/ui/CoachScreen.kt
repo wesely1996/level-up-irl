@@ -254,8 +254,11 @@ private fun AskLessonDialog(initial: SubStat, onDismiss: () -> Unit, onAsk: (Sub
         PixelChoiceRow(Stat.entries, stat, { it.abbreviation }, { stat = it; sub = it.subStats.first() })
         PixelChoiceRow(stat.subStats, sub, { it.displayName }, { sub = it })
         PixelTextField(wish, { wish = it.take(200) }, "Anything specific? (optional)")
-        val sent = if (stat.category == StatCategory.PHYSICAL) "the skill, your score for it, your equipment and this note" else "the skill, your score for it and this note"
-        InkText("Only $sent are sent to your AI provider.", faded = true)
+        val equipment = if (stat.category == StatCategory.PHYSICAL) ", your equipment" else ""
+        InkText(
+            "Your AI provider gets only the skill, your score for it$equipment, this note and whether the practice should be easy or challenging.",
+            faded = true,
+        )
         PixelButton("Write my lesson", onClick = { onAsk(sub, wish) }, modifier = Modifier.fillMaxWidth())
         PixelButton("Cancel", onClick = onDismiss, modifier = Modifier.fillMaxWidth())
     }

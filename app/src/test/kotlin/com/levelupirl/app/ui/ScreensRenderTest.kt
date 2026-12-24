@@ -1,9 +1,19 @@
 package com.levelupirl.app.ui
 
+import android.app.Activity
+import android.content.Intent
 import android.graphics.Bitmap
+import android.net.Uri
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
@@ -17,6 +27,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
+import androidx.core.app.ActivityOptionsCompat
 import androidx.test.core.app.ApplicationProvider
 import com.levelupirl.app.LevelUpApp
 import com.levelupirl.data.db.StatSnapshotEntity
@@ -26,6 +37,7 @@ import com.levelupirl.domain.cosmetics.CosmeticCatalog
 import com.levelupirl.domain.goals.GoalMetric
 import com.levelupirl.domain.goals.GoalPeriod
 import com.levelupirl.domain.goals.GoalSpec
+import com.levelupirl.domain.progression.XpCurve
 import com.levelupirl.domain.coach.LessonText
 import com.levelupirl.domain.stats.Stat
 import com.levelupirl.domain.training.Equipment
@@ -34,6 +46,7 @@ import com.levelupirl.app.ui.assessment.AssessmentScreen
 import com.levelupirl.app.ui.assessment.TestScreen
 import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import com.levelupirl.designsystem.LevelUpTheme
 import com.levelupirl.designsystem.woodPlanks
 import com.levelupirl.domain.avatar.AvatarConfig
@@ -116,6 +129,39 @@ class ScreensRenderTest {
     }
 
     @Test fun onboarding() = render("01-onboarding") { OnboardingScreen() }
+
+    /** On a new phone, a backup replaces onboarding, and levels reached long ago aren't celebrated again. */
+    @Test fun restoringABackupOnTheFirstScreen() {
+        val file = File(app.cacheDir, "backup.json")
+        runBlocking {
+            app.container.repository.createProfile("Robin", 1990, Sex.MALE, AvatarConfig())
+            val profiles = app.container.database.profileDao()
+            profiles.upsert(profiles.get()!!.copy(totalXp = 5_000))
+            file.writeText(app.container.backup.export(0))
+            app.container.database.maintenanceDao().clearProfile()
+        }
+        app.container.settings.seenLevel = 1
+        val picker = object : ActivityResultRegistry() {
+            override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?) {
+                dispatchResult(requestCode, Activity.RESULT_OK, Intent().setData(Uri.fromFile(file)))
+            }
+        }
+        val owner = object : ActivityResultRegistryOwner { override val activityResultRegistry = picker }
+        render("27-restore") {
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
+                val profile by app.container.repository.hasProfile.collectAsState(null)
+                if (profile == null) OnboardingScreen() else { InkText("Welcome back"); LevelUpWatcher() }
+            }
+        }
+        compose.onNodeWithText("Restore from backup").performScrollTo().performClick()
+        waitForText("Welcome back")
+        val level = XpCurve.levelFor(5_000)
+        assertTrue(level > 1)
+        assertEquals(level, app.container.settings.seenLevel)
+        runBlocking { app.container.repository.player.first { it != null } }
+        compose.waitForIdle()
+        compose.onNodeWithText("Level up!").assertDoesNotExist()
+    }
 
     @Test fun characterSheet() {
         seed()

@@ -17,6 +17,7 @@ import com.levelupirl.data.coach.KeystoreApiKeyStore
 import com.levelupirl.data.coach.LessonLibrary
 import com.levelupirl.data.db.LevelUpDatabase
 import com.levelupirl.data.repo.GameRepository
+import com.levelupirl.domain.progression.XpCurve
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -27,8 +28,9 @@ import java.util.concurrent.TimeUnit
 class AppContainer(private val context: Context) {
     val database: LevelUpDatabase = LevelUpDatabase.create(context)
     val repository = GameRepository(database)
-    val backup = BackupManager(database)
     val settings = SettingsStore(context)
+    // Levels reached before the backup were celebrated back then.
+    val backup = BackupManager(database, onRestored = { settings.seenLevel = XpCurve.levelFor(it.totalXp) })
     val apiKeys = KeystoreApiKeyStore(context)
     val lessons = LessonLibrary(database, BuildConfig.LESSONS_URL, context.filesDir)
 

@@ -52,8 +52,11 @@ data class BackupFile(
     }
 }
 
-/** Exports and restores all player data as a single JSON document. There is no cloud. */
-class BackupManager(private val db: LevelUpDatabase) {
+/**
+ * Exports and restores all player data as a single JSON document. There is no cloud.
+ * [onRestored] gets the restored character just before the new data becomes visible.
+ */
+class BackupManager(private val db: LevelUpDatabase, private val onRestored: (ProfileEntity) -> Unit = {}) {
     private val json = Json { prettyPrint = true; ignoreUnknownKeys = true; encodeDefaults = true }
 
     suspend fun export(nowMillis: Long): String = db.withTransaction {
@@ -116,6 +119,7 @@ class BackupManager(private val db: LevelUpDatabase) {
             db.lessonDao().upsertAll(file.lessons)
             db.lessonDao().clearProgress()
             db.lessonDao().upsertProgress(file.lessonProgress)
+            onRestored(file.profile.single())
         }
     }
 }
