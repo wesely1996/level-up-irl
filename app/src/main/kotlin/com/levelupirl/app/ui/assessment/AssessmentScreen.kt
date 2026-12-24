@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.levelupirl.app.container
 import com.levelupirl.app.ui.InkText
+import com.levelupirl.app.ui.SCORE_NOTE
 import com.levelupirl.app.ui.ScreenColumn
 import com.levelupirl.app.ui.ScenePanel
 import com.levelupirl.app.ui.SectionTitle
@@ -43,6 +44,7 @@ fun AssessmentScreen(onStartTest: (String) -> Unit, onBack: () -> Unit) {
         ScenePanel("gym", 206, 90, "A cozy gym")
         PixelPanel(Modifier.fillMaxWidth()) {
             InkText("One short test for every sub-stat. Your results set your starting stats: 100 is the average adult of your age.")
+            InkText(SCORE_NOTE, faded = true, modifier = Modifier.padding(top = 6.dp))
             InkText(
                 "Take a break between tests whenever you like and come back later. But once a test starts, finish it: " +
                     "quitting mid-test is a sign of low patience, and patience is something to train too.",

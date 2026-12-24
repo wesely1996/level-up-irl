@@ -1,6 +1,5 @@
 package com.levelupirl.app.ui
 
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -70,7 +69,6 @@ private fun BackupSection() {
     val container = context.container
     val scope = rememberCoroutineScope()
     var message by remember { mutableStateOf<String?>(null) }
-    var pendingImport by remember { mutableStateOf<Uri?>(null) }
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         uri ?: return@rememberLauncherForActivityResult
@@ -87,9 +85,6 @@ private fun BackupSection() {
             }
         }
     }
-    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        pendingImport = uri
-    }
 
     NoticePanel {
         SectionTitle("Backup", icon = "chest")
@@ -104,38 +99,9 @@ private fun BackupSection() {
             onClick = { exportLauncher.launch("level-up-irl-${LocalDate.now()}.json") },
             modifier = Modifier.fillMaxWidth(),
         )
-        PixelButton(
-            "Restore from backup",
-            onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
-            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-        )
+        RestoreBackupButton(hasProgress = true, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
     }
 
-    pendingImport?.let { uri ->
-        PixelDialog(onDismiss = { pendingImport = null }, title = "Restore backup?") {
-            Text(
-                "This replaces ALL current progress with the backup. This can't be undone.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = LevelUpColors.Ink,
-            )
-            PixelButton("Restore", onClick = {
-                pendingImport = null
-                scope.launch {
-                    message = try {
-                        val text = withContext(Dispatchers.IO) {
-                            context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-                                ?: error("could not open file")
-                        }
-                        container.backup.import(text)
-                        "Backup restored."
-                    } catch (e: Exception) {
-                        "Restore failed: ${e.message}"
-                    }
-                }
-            }, modifier = Modifier.fillMaxWidth())
-            PixelButton("Cancel", onClick = { pendingImport = null }, modifier = Modifier.fillMaxWidth())
-        }
-    }
     message?.let { text ->
         PixelDialog(onDismiss = { message = null }, title = "Backup") {
             Text(text, style = MaterialTheme.typography.bodyMedium, color = LevelUpColors.Ink)

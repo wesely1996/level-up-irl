@@ -49,7 +49,7 @@ fun AiSettingsScreen(onBack: () -> Unit) {
         PixelPanel(Modifier.fillMaxWidth()) {
             InkText("The coach and the lesson library work without AI. With your own API key, the coach can write lessons made for you.")
             InkText(
-                "Your key is encrypted on this phone and only sent to the provider you choose, together with the skill you ask about.",
+                "Your key is encrypted on this phone and only sent to the provider you choose. What a lesson request contains is shown before you send it.",
                 faded = true,
                 modifier = Modifier.padding(top = 6.dp),
             )

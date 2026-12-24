@@ -3,15 +3,14 @@
 The `play` flavor uses Google Play's in-app update API instead of the GitHub update check, and CI builds a signed
 **AAB** (`app-play-release.aab`) for every release. Google's rules below were checked on 2026-12-24; check them again before publishing.
 
-## Still to do in the app
+## Still to decide in the app
 
-1. **Finish the update button.** It starts a flexible update, but nothing installs it after the download. The app must check for a
-   downloaded update and call `completeUpdate()` ([Google's guide][updates]). File: `app/src/play/.../update/UpdatePanel.kt`.
-2. **AI lessons.** Google requires an in-app way to report offensive content in apps that generate content with AI ([policy][ai]). It doesn't
+1. **AI lessons.** Google requires an in-app way to report offensive content in apps that generate content with AI ([policy][ai]). It doesn't
    say whether an optional feature with the player's own key counts. Either add a "Report this lesson" button or leave AI
    lessons out of the Play build.
-3. **Say that scores are game approximations**, not medical or IQ measurements.
-4. **Decide the youngest age.** Onboarding accepts players from 8 years on, but the target audience below is 13+.
+2. **Decide the youngest age.** Onboarding accepts players from 8 years on, but the target audience below is 13+.
+
+The update button is finished ([Google's guide][updates]), but it can only be tried for real with two versions on a Play testing track.
 
 ## One-time setup (owner actions)
 

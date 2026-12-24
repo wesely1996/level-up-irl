@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,6 +33,8 @@ import com.levelupirl.domain.avatar.HairStyle
 import com.levelupirl.domain.stats.Sex
 import java.time.LocalDate
 
+internal const val SCORE_NOTE = "Scores are game estimates, not medical or IQ measurements."
+
 @Composable
 fun OnboardingScreen() {
     val context = LocalContext.current
@@ -53,6 +56,11 @@ fun OnboardingScreen() {
                 "Welcome, traveler. Your character's stats will mirror your real life: train and they grow, " +
                     "rest too long and they fade. 100 is the average adult, and there is no limit.",
             )
+            InkText(SCORE_NOTE, faded = true, modifier = Modifier.padding(top = 6.dp))
+        }
+        PixelPanel(Modifier.fillMaxWidth()) {
+            InkText("Played before? Bring your character back from a backup file.", modifier = Modifier.padding(bottom = 6.dp))
+            RestoreBackupButton(hasProgress = false, modifier = Modifier.fillMaxWidth())
         }
         PixelPanel(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

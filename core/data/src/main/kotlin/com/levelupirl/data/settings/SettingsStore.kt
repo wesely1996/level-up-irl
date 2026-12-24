@@ -79,8 +79,10 @@ class SettingsStore(context: Context) {
     fun flag(name: String): Boolean = prefs.getBoolean("flag_$name", false)
     fun setFlag(name: String) = prefs.edit().putBoolean("flag_$name", true).apply()
 
-    fun int(name: String, default: Int): Int = prefs.getInt("int_$name", default)
-    fun setInt(name: String, value: Int) = prefs.edit().putInt("int_$name", value).apply()
+    /** The highest level the player was congratulated on; 0 = none yet. */
+    var seenLevel: Int
+        get() = prefs.getInt(SEEN_LEVEL, 0)
+        set(value) = prefs.edit().putInt(SEEN_LEVEL, value).apply()
 
     /** The workout in progress, or null. */
     var workout: Workout?
@@ -100,5 +102,6 @@ class SettingsStore(context: Context) {
         const val AI_MODEL = "ai_model"
         const val EQUIPMENT = "equipment"
         const val WORKOUT = "workout"
+        const val SEEN_LEVEL = "int_seen_level"
     }
 }

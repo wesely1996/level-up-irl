@@ -481,6 +481,7 @@ stateDiagram-v2
     Loading --> Month: no goal this month
     Loading --> Main: both goals set
     Onboarding --> Week: begin adventure
+    Onboarding --> Main: restore a backup
     Week --> Month: goal picked, none for the month
     Week --> Main: goal picked
     Month --> Main: goal picked
@@ -488,6 +489,7 @@ stateDiagram-v2
     Main --> Month: a new month begins
 ```
 
+- After restoring a backup, the goal screens appear only if the backup has no goal for the current week or month.
 - The goal screens can't be skipped. They replace only the main screen, so they never interrupt a test, a lesson or a workout.
 - The main screen asks for the notification permission once (Android 13 and newer).
 - When a new level is seen for the first time, the main screen celebrates it.
@@ -544,16 +546,18 @@ for today or for a week.
 ```mermaid
 flowchart TD
     A["Export backup"] --> F["One JSON file, saved<br/>where the player wants"]
-    F --> R["Restore from backup"]
+    F --> R["Restore in the settings"]
+    F --> N["Restore on the first screen"]
     R --> C{"Replace all<br/>progress?"}
+    N --> V
     C -->|"cancel"| X["Nothing changes"]
     C -->|"restore"| V{"A backup of this app,<br/>not from a newer version,<br/>with a character?"}
     V -->|"no"| E["Error, nothing changes"]
     V -->|"yes"| D["Replace the progress<br/>in one transaction"]
 ```
 
-Both buttons are in the settings. On a new phone, the player first creates a character and picks goals, because the settings open from
-the main screen. Restoring then replaces both.
+Exporting is in the settings. A new phone offers the restore on the first screen, instead of creating a character. After restoring, the
+daily tick catches up with the days since the backup, and levels reached before the backup aren't celebrated again.
 
 | Data | Backup file | Android's own backup |
 |---|---|---|
@@ -587,6 +591,24 @@ stateDiagram-v2
     Failed --> Checking: again
     Available --> Download: download
     Download --> [*]: the player installs it
+```
+
+The Google Play build ([`UpdatePanel.kt`](../app/src/play/kotlin/com/levelupirl/app/update/UpdatePanel.kt)) doesn't leave the app:
+
+```mermaid
+stateDiagram-v2
+    state "Not checked" as Idle
+    state "Google Play asks the player" as Ask
+    state "Downloading" as Loading
+    state "Ready to install" as Ready
+
+    [*] --> Idle
+    Idle --> Ask: newer version
+    Ask --> Idle: no thanks
+    Ask --> Loading: update
+    Loading --> Idle: failed
+    Loading --> Ready: downloaded
+    Ready --> [*]: install and restart
 ```
 
 ### 21. Modules and data
