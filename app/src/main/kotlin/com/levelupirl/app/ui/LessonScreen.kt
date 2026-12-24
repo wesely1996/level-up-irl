@@ -3,6 +3,7 @@ package com.levelupirl.app.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
@@ -37,19 +38,23 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.levelupirl.app.container
+import com.levelupirl.data.coach.LessonReporter
 import com.levelupirl.data.db.LessonEntity
 import com.levelupirl.designsystem.BookPage
 import com.levelupirl.designsystem.LevelUpColors
 import com.levelupirl.designsystem.PixelButton
 import com.levelupirl.designsystem.PixelCheckbox
 import com.levelupirl.designsystem.PixelDialog
+import com.levelupirl.designsystem.PixelIconButton
 import com.levelupirl.designsystem.PixelPanel
 import com.levelupirl.designsystem.TitleBanner
+import com.levelupirl.designsystem.TrashSprite
+import com.levelupirl.designsystem.WarningSprite
 import kotlinx.coroutines.launch
 
 /** Reads a saved lesson as an open book. Pin it to keep it past the automatic cleanup. */
 @Composable
-fun LessonScreen(id: String, onBack: () -> Unit) {
+fun LessonScreen(id: String, onBack: () -> Unit, reporter: LessonReporter? = LocalContext.current.container.lessonReporter) {
     val container = LocalContext.current.container
     val lesson by produceState<LessonEntity?>(null, id) { value = container.lessons.openSaved(id) }
     val l = lesson ?: return
@@ -61,17 +66,32 @@ fun LessonScreen(id: String, onBack: () -> Unit) {
     val finished = tasks.isNotEmpty() && done.containsAll(tasks)
     val written = l.source == LessonEntity.SOURCE_AI
     var confirmDelete by remember { mutableStateOf(false) }
+    var reporting by rememberSaveable { mutableStateOf(false) }
+    fun delete() {
+        container.appScope.launch { container.lessons.delete(l.id) }
+        onBack()
+    }
     val days = container.settings.current().lessonCleanupDays
 
     ScreenColumn {
         TitleBanner(if (written) "Written for you" else "Lesson", Modifier.fillMaxWidth())
-        BookPage(Modifier.fillMaxWidth()) {
+        BookPage(
+            Modifier.fillMaxWidth(),
+            corner = {
+                if (written && reporter != null) PixelIconButton(WarningSprite, "Report this lesson", onClick = { reporting = true })
+                if (written) PixelIconButton(TrashSprite, "Delete this lesson", onClick = { confirmDelete = true })
+            },
+        ) {
+            // The title leaves room for the ribbon and the buttons beside it.
+            val corner = if (!written) 40.dp else if (reporter == null) 76.dp else 112.dp
             blocks.forEachIndexed { i, block ->
                 val task = (block as? LessonBlock.Task)?.text
-                LessonPart(block, task != null && task in done) {
-                    done = if (task!! in done) done - task else done + task
-                    val ticked = done
-                    container.appScope.launch { container.lessons.saveDoneTasks(l.id, tasks, ticked) }
+                Box(Modifier.padding(end = if (i == 0) corner else 0.dp)) {
+                    LessonPart(block, task != null && task in done) {
+                        done = if (task!! in done) done - task else done + task
+                        val ticked = done
+                        container.appScope.launch { container.lessons.saveDoneTasks(l.id, tasks, ticked) }
+                    }
                 }
                 if (i == 0) subStatOrNull(l.subStat)?.let { sub ->
                     InkText("${sub.displayName} · ${LessonText.minutes(l.markdown)} min read", faded = true, modifier = Modifier.padding(top = 2.dp))
@@ -89,23 +109,22 @@ fun LessonScreen(id: String, onBack: () -> Unit) {
                 },
                 faded = true,
             )
-            if (written) {
-                PixelButton("Delete this lesson", onClick = { confirmDelete = true }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
-            } else PixelButton(if (pinned) "Stop keeping" else "Keep this lesson", onClick = {
+            if (!written) PixelButton(if (pinned) "Stop keeping" else "Keep this lesson", onClick = {
                 pinned = !pinned
                 container.appScope.launch { container.lessons.setPinned(l.id, pinned) }
             }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
         }
         PixelButton("Back", onClick = onBack, modifier = Modifier.fillMaxWidth())
     }
+    if (reporting && reporter != null) {
+        PixelDialog(onDismiss = { reporting = false }, title = "Report this lesson") {
+            ReportLesson(l, reporter, onClose = { reporting = false }, onDelete = { reporting = false; delete() })
+        }
+    }
     if (confirmDelete) {
         PixelDialog(onDismiss = { confirmDelete = false }, title = "Delete this lesson?") {
             InkText("The coach wrote it for you, so it can't be downloaded again.")
-            PixelButton("Delete", onClick = {
-                confirmDelete = false
-                container.appScope.launch { container.lessons.delete(l.id) }
-                onBack()
-            }, modifier = Modifier.fillMaxWidth())
+            PixelButton("Delete", onClick = { confirmDelete = false; delete() }, modifier = Modifier.fillMaxWidth())
             PixelButton("Keep it", onClick = { confirmDelete = false }, modifier = Modifier.fillMaxWidth())
         }
     }
@@ -116,7 +135,7 @@ fun LessonScreen(id: String, onBack: () -> Unit) {
 private fun LessonPart(block: LessonBlock, done: Boolean, onToggle: () -> Unit) {
     val body = MaterialTheme.typography.bodyMedium
     when (block) {
-        is LessonBlock.Title -> Text(block.text, style = MaterialTheme.typography.headlineSmall, color = LevelUpColors.Ink, modifier = Modifier.padding(end = 40.dp).semantics { heading() })
+        is LessonBlock.Title -> Text(block.text, style = MaterialTheme.typography.headlineSmall, color = LevelUpColors.Ink, modifier = Modifier.semantics { heading() })
         is LessonBlock.Heading -> Text(block.text, style = MaterialTheme.typography.titleMedium, color = LevelUpColors.GoldText, modifier = Modifier.padding(top = 18.dp, bottom = 2.dp).semantics { heading() })
         is LessonBlock.Paragraph -> Text(inline(block.text), style = body, color = LevelUpColors.Ink, modifier = Modifier.padding(top = 6.dp))
         is LessonBlock.Item -> Row(Modifier.padding(top = 5.dp)) {

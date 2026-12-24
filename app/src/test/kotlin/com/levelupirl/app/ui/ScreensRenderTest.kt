@@ -14,12 +14,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -32,7 +41,9 @@ import androidx.test.core.app.ApplicationProvider
 import com.levelupirl.app.LevelUpApp
 import com.levelupirl.data.db.StatSnapshotEntity
 import com.levelupirl.data.db.InventoryEntity
+import com.levelupirl.data.coach.LessonReporter
 import com.levelupirl.data.db.LessonEntity
+import com.sun.net.httpserver.HttpServer
 import com.levelupirl.domain.cosmetics.CosmeticCatalog
 import com.levelupirl.domain.goals.GoalMetric
 import com.levelupirl.domain.goals.GoalPeriod
@@ -48,6 +59,7 @@ import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import com.levelupirl.designsystem.LevelUpTheme
+import com.levelupirl.designsystem.PixelPanel
 import com.levelupirl.designsystem.woodPlanks
 import com.levelupirl.domain.avatar.AvatarConfig
 import com.levelupirl.domain.avatar.HairStyle
@@ -62,6 +74,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import java.net.InetSocketAddress
+import java.time.LocalDate
+import java.util.concurrent.LinkedBlockingQueue
 
 /** Test application that skips WorkManager scheduling. */
 class TestLevelUpApp : LevelUpApp() {
@@ -161,6 +176,33 @@ class ScreensRenderTest {
         runBlocking { app.container.repository.player.first { it != null } }
         compose.waitForIdle()
         compose.onNodeWithText("Level up!").assertDoesNotExist()
+    }
+
+    @Test fun playersUnder13CantStart() {
+        val birthday = LocalDate.now().minusYears(13)
+        render("28-age") { OnboardingScreen() }
+        val fields = compose.onAllNodes(hasSetTextAction())
+        fun enter(date: LocalDate) {
+            listOf(date.dayOfMonth, date.monthValue, date.year).forEachIndexed { i, n -> fields[i + 1].performScrollTo().performTextReplacement("$n") }
+            compose.waitForIdle()
+        }
+        fields[0].performTextInput("Robin")
+        compose.onNodeWithText("Begin adventure").assertIsNotEnabled()
+
+        enter(birthday.plusDays(1)) // turns 13 tomorrow
+        compose.onNodeWithText("aged 13 and over", substring = true).assertExists()
+        compose.onNodeWithText("Begin adventure").assertIsNotEnabled()
+        snapshot("28-age")
+
+        fields[1].performTextReplacement("32")
+        compose.onNodeWithText("Please enter a valid date.").assertExists()
+        compose.onNodeWithText("Begin adventure").assertIsNotEnabled()
+
+        enter(birthday)
+        compose.onNodeWithText("aged 13 and over", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Begin adventure").performScrollTo().assertIsEnabled().performClick()
+        val saved = runBlocking { app.container.repository.hasProfile.first { it != null }!! }
+        assertEquals(birthday.year, saved.birthYear)
     }
 
     @Test fun characterSheet() {
@@ -418,6 +460,69 @@ class ScreensRenderTest {
         compose.waitForIdle()
         snapshot("19-lesson-2")
         compose.waitUntil(5_000) { runBlocking { app.container.lessons.finished.first() } == setOf("str-core-basics") }
+    }
+
+    /** Without its dialog: Robolectric never gets idle while a dialog shows a text field. */
+    @Test fun reportingAnAiLesson() {
+        val lesson = LessonEntity("ai-1", "Better Focus", "WORKING_MEMORY", LessonEntity.SOURCE_AI, "# Better Focus\n\nPut your phone away.", 0, 0)
+        val requests = LinkedBlockingQueue<String>()
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/") { call ->
+            requests.add(call.requestBody.bufferedReader().readText())
+            call.sendResponseHeaders(if (requests.size == 1) 500 else 200, -1)
+            call.close()
+        }
+        server.start()
+        try {
+            val reporter = LessonReporter.of("http://127.0.0.1:${server.address.port}/f/viewform?entry.1=REASON&entry.2=NOTE&entry.3=LESSON&entry.4=VERSION")!!
+            var deleted = false
+            render("29-report") { PixelPanel { ReportLesson(lesson, reporter, onClose = {}, onDelete = { deleted = true }) } }
+            compose.onNodeWithText("Send report").assertIsNotEnabled()
+            compose.onNodeWithText("Dangerous advice").performClick()
+            compose.waitForIdle()
+            snapshot("29-report")
+            compose.onNodeWithText("Send report").performClick()
+            waitForText("Couldn't send the report")
+            compose.onNodeWithText("Send report").performClick()
+            waitForText("Do you want to delete this lesson?")
+            assertEquals(2, requests.size)
+            assertTrue(requests.last().startsWith("entry.1=Dangerous+advice&entry.2=&entry.3=%23+Better+Focus"))
+            compose.onNodeWithText("Delete").performClick()
+            assertTrue(deleted)
+        } finally {
+            server.stop(0)
+        }
+    }
+
+    @Test fun aiLessonsCanBeReportedAndDeletedInTheCorner() {
+        seed()
+        val reporter = LessonReporter.of("https://example.com/viewform?entry.1=REASON&entry.2=NOTE&entry.3=LESSON&entry.4=VERSION")
+        val dao = app.container.database.lessonDao()
+        val text = File("../content/lessons/wis-working-memory.md").readText()
+        runBlocking {
+            dao.upsert(LessonEntity("ai", "Focus", "WORKING_MEMORY", LessonEntity.SOURCE_AI, text, 0, 0))
+            dao.upsert(LessonEntity("lib", "Memory", "WORKING_MEMORY", LessonEntity.SOURCE_LIBRARY, text, 0, 0))
+        }
+        var shown by mutableStateOf("lib" to reporter)
+        var closed = false
+        render("30-ai-lesson") { key(shown) { LessonScreen(shown.first, onBack = { closed = true }, reporter = shown.second) } }
+        waitForText("Keep this lesson")
+        compose.onNodeWithContentDescription("Report this lesson").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Delete this lesson").assertDoesNotExist()
+
+        shown = "ai" to null // no report form set up
+        waitForText("Written just for you")
+        compose.onNodeWithContentDescription("Report this lesson").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Delete this lesson").assertExists()
+
+        shown = "ai" to reporter
+        compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("Report this lesson").fetchSemanticsNodes().isNotEmpty() }
+        snapshot("30-ai-lesson")
+        compose.onNodeWithContentDescription("Delete this lesson").performClick()
+        waitForText("Delete this lesson?".uppercase())
+        compose.onNodeWithText("Delete").performClick()
+        compose.waitUntil(5_000) { runBlocking { dao.all().map { it.id } } == listOf("lib") }
+        assertTrue(closed)
     }
 
     @Test fun aiSettings() {

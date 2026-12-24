@@ -459,6 +459,26 @@ sequenceDiagram
 
 Name, birth year, sex and everything else stay on the phone. See the [privacy policy](PRIVACY.md).
 
+A bad lesson can be reported without leaving the app, with the warning triangle in its corner. It is there only when the report form is set up
+([`LessonReporter.kt`](../core/data/src/main/kotlin/com/levelupirl/data/coach/LessonReporter.kt)):
+
+```mermaid
+stateDiagram-v2
+    state "Reading the lesson" as Reading
+    state "Report form" as Form
+    state "Sending" as Sending
+    state "Report sent" as Sent
+
+    [*] --> Reading
+    Reading --> Form: report this lesson
+    Form --> Reading: cancel
+    Form --> Sending: reason picked, send
+    Sending --> Form: not delivered, try again
+    Sending --> Sent: delivered
+    Sent --> Reading: keep the lesson
+    Sent --> [*]: delete the lesson
+```
+
 ---
 
 ## The app
@@ -489,6 +509,7 @@ stateDiagram-v2
     Main --> Month: a new month begins
 ```
 
+- New players must be 13 or over (`PlayerAge`). They enter their full date of birth, but only the year is saved.
 - After restoring a backup, the goal screens appear only if the backup has no goal for the current week or month.
 - The goal screens can't be skipped. They replace only the main screen, so they never interrupt a test, a lesson or a workout.
 - The main screen asks for the notification permission once (Android 13 and newer).

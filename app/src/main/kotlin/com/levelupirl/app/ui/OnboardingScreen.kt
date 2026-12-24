@@ -2,6 +2,7 @@ package com.levelupirl.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -30,6 +31,7 @@ import com.levelupirl.designsystem.PixelTextField
 import com.levelupirl.designsystem.TitleBanner
 import com.levelupirl.domain.avatar.AvatarConfig
 import com.levelupirl.domain.avatar.HairStyle
+import com.levelupirl.domain.stats.PlayerAge
 import com.levelupirl.domain.stats.Sex
 import java.time.LocalDate
 
@@ -39,15 +41,17 @@ internal const val SCORE_NOTE = "Scores are game estimates, not medical or IQ me
 fun OnboardingScreen() {
     val context = LocalContext.current
     var name by rememberSaveable { mutableStateOf("") }
+    var birthDay by rememberSaveable { mutableStateOf("") }
+    var birthMonth by rememberSaveable { mutableStateOf("") }
     var birthYear by rememberSaveable { mutableStateOf("") }
     var sex by rememberSaveable { mutableStateOf(Sex.FEMALE) }
     var avatar by rememberSaveable(stateSaver = AvatarSaver) { mutableStateOf(AvatarConfig()) }
     var submitted by rememberSaveable { mutableStateOf(false) }
 
-    val currentYear = LocalDate.now().year
     val year = birthYear.toIntOrNull()
-    val yearValid = year != null && year in (currentYear - 110)..(currentYear - 8)
-    val canStart = name.isNotBlank() && yearValid && !submitted
+    val dateEntered = birthDay.isNotEmpty() && birthMonth.isNotEmpty() && birthYear.length == 4
+    val age = if (dateEntered) PlayerAge.check(birthDay.toInt(), birthMonth.toInt(), year!!, LocalDate.now()) else null
+    val canStart = name.isNotBlank() && age == PlayerAge.Check.OK && !submitted
 
     ScreenColumn {
         TitleBanner("A new adventure", Modifier.fillMaxWidth())
@@ -65,17 +69,21 @@ fun OnboardingScreen() {
         PixelPanel(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 PixelTextField(name, { name = it.take(24) }, "Character name")
-                PixelTextField(
-                    birthYear,
-                    { birthYear = it.filter(Char::isDigit).take(4) },
-                    "Birth year",
-                    keyboardType = KeyboardType.Number,
-                )
-                if (birthYear.length == 4 && !yearValid) InkText("Please enter a valid birth year.", faded = true)
+                Text("Date of birth", style = MaterialTheme.typography.labelMedium, color = LevelUpColors.InkFaded)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DateField(birthDay, { birthDay = it }, "Day", 2, Modifier.weight(1f))
+                    DateField(birthMonth, { birthMonth = it }, "Month", 2, Modifier.weight(1f))
+                    DateField(birthYear, { birthYear = it }, "Year", 4, Modifier.weight(1.5f))
+                }
+                when (age) {
+                    PlayerAge.Check.TOO_YOUNG -> InkText("Level Up IRL is for players aged ${PlayerAge.MIN} and over.")
+                    PlayerAge.Check.INVALID -> InkText("Please enter a valid date.")
+                    else -> Unit
+                }
                 Text("Sex", style = MaterialTheme.typography.labelMedium, color = LevelUpColors.InkFaded)
                 PixelChoiceRow(Sex.entries, sex, { if (it == Sex.MALE) "Male" else "Female" }, { sex = it })
                 InkText(
-                    "Age and sex are only used to compare your fitness tests with people like you. They never leave this phone.",
+                    "Used only to compare your fitness tests with people like you, and to check your age. Of the date, only the year is saved. None of this leaves your phone.",
                     faded = true,
                 )
             }
@@ -92,6 +100,10 @@ fun OnboardingScreen() {
         )
     }
 }
+
+@Composable
+private fun DateField(value: String, onChange: (String) -> Unit, label: String, digits: Int, modifier: Modifier) =
+    PixelTextField(value, { onChange(it.filter { c -> c in '0'..'9' }.take(digits)) }, label, modifier, KeyboardType.Number)
 
 @Composable
 fun AvatarCreator(avatar: AvatarConfig, onChange: (AvatarConfig) -> Unit) {

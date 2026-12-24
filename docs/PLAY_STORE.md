@@ -3,14 +3,36 @@
 The `play` flavor uses Google Play's in-app update API instead of the GitHub update check, and CI builds a signed
 **AAB** (`app-play-release.aab`) for every release. Google's rules below were checked on 2026-12-24; check them again before publishing.
 
-## Still to decide in the app
+## Still to do in the app
 
-1. **AI lessons.** Google requires an in-app way to report offensive content in apps that generate content with AI ([policy][ai]). It doesn't
-   say whether an optional feature with the player's own key counts. Either add a "Report this lesson" button or leave AI
-   lessons out of the Play build.
-2. **Decide the youngest age.** Onboarding accepts players from 8 years on, but the target audience below is 13+.
+1. **Set up the report form.** Google requires an in-app way to report offensive content in apps that generate content with AI ([policy][ai]). The
+   warning triangle in the corner of AI lessons is ready, but stays hidden until the form exists. See the next section.
 
 The update button is finished ([Google's guide][updates]), but it can only be tried for real with two versions on a Play testing track.
+
+## Report form for AI lessons (owner action)
+
+Reports go to a private Google Form, because the app has no server. Only the form's owner can read them.
+
+1. On [forms.google.com](https://forms.google.com), click **Blank form** and name it, for example "Level Up IRL reports".
+2. Add four questions. Leave **Required** off and add no rules to the answers:
+
+   | Question | Type |
+   |---|---|
+   | Reason | Short answer |
+   | Note | Paragraph |
+   | Lesson | Paragraph |
+   | Version | Short answer |
+3. In **Settings → Responses**, keep **Collect email addresses** and **Limit to 1 response** off. Players must be able to answer without signing in.
+4. Click **Publish**. Under **Manage → General access**, choose anyone with the link.
+5. Click **⋮ → Pre-fill form**. Type the answers `REASON`, `NOTE`, `LESSON` and `VERSION` into the matching questions, in capitals. Click
+   **Get link** and copy the link.
+6. Put the link into `REPORT_FORM` in `app/build.gradle.kts` and release a new version. The app reads the form's address and fields from it.
+7. Send a test report from the app and check that it arrives. In the form, **Responses → ⋮ → Get email notifications for new responses** sends an email for
+   every report.
+
+Google's help: [publishing and pre-filled links][forms], [responses][responses]. The app sends the answers to the form's own web address. Google doesn't
+document that as an interface for apps, so repeat step 7 before every Play release.
 
 ## One-time setup (owner actions)
 
@@ -26,13 +48,13 @@ The update button is finished ([Google's guide][updates]), but it can only be tr
 6. **Data safety form** ([definitions][safety]):
    - With AI lessons in the Play build, "No data collected" would be wrong. Google counts everything the app sends off the phone, also to other
      companies' servers. Declare fitness info (score, equipment) and other user-generated content (the note) as collected, **optional**, for app
-     functionality, encrypted in transit.
+     functionality, encrypted in transit. Reports about AI lessons (the lesson text and a note) are user-generated content too.
    - It doesn't have to be declared as "shared", because the player starts it and expects it.
    - Without AI lessons in the Play build: no data collected, no data shared.
 7. **Health apps declaration:** required for every app; declare the fitness features ([details][health]).
 8. **Content rating questionnaire:** no violence, no user-generated content shared with others,
    no ads. Expected rating: Everyone / PEGI 3.
-9. **Target audience:** 13+ (self-improvement, fitness tests).
+9. **Target audience:** 13 and over. The app enforces this for new characters.
 10. Upload the AAB from the GitHub release's workflow run (artifact `play-bundle`, kept for 30 days) to an internal testing track first, then to the
     closed test.
 
@@ -58,6 +80,8 @@ The update button is finished ([Google's guide][updates]), but it can only be tr
 
 [updates]: https://developer.android.com/guide/playcore/in-app-updates/kotlin-java
 [ai]: https://support.google.com/googleplay/android-developer/answer/13985936
+[forms]: https://support.google.com/docs/answer/2839588
+[responses]: https://support.google.com/docs/answer/139706
 [testers]: https://support.google.com/googleplay/android-developer/answer/14151465
 [signing]: https://support.google.com/googleplay/android-developer/answer/9842756
 [safety]: https://support.google.com/googleplay/android-developer/answer/10787469

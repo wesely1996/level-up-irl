@@ -33,6 +33,8 @@ android {
         buildConfigField("String", "UPDATE_REPO", "\"wesely1996/level-up-irl\"")
         // Lesson library, downloaded on demand (see content/lessons in this repository).
         buildConfigField("String", "LESSONS_URL", "\"https://raw.githubusercontent.com/wesely1996/level-up-irl/main/content/lessons\"")
+        // Pre-filled link of the private Google Form for reports about AI lessons (see docs/PLAY_STORE.md). Empty = no report button.
+        buildConfigField("String", "REPORT_FORM", "\"\"")
     }
 
     // "github": sideloaded APK from GitHub Releases, updates via the GitHub release check.
