@@ -5,7 +5,8 @@ Your avatar's stats (STR, DEX, INT, WIS, CHA, each with detailed sub-stats) come
 100 is the average adult and there is no cap. They grow when you train and fade when you don't. Complete habits and quests to earn
 coins, then spend them on real-life treats you define or on cosmetics for your character and book-nook room.
 
-- 📜 **Development plan:** [`docs/DEVELOPMENT_PLAN.md`](docs/DEVELOPMENT_PLAN.md)
+- 🗺️ **How it works, in diagrams:** [`docs/FLOWS.md`](docs/FLOWS.md)
+- 📜 **Game design, architecture and roadmap:** [`docs/DEVELOPMENT_PLAN.md`](docs/DEVELOPMENT_PLAN.md)
 - 🎨 **Art reference prompts:** [`docs/ART_PROMPTS.md`](docs/ART_PROMPTS.md)
 - ⚙️ **CI/CD:** PRs into `main` run tests + lint. Merges to `main` build the app; a **public release** is published
   only when `VERSION_NAME` in [`version.properties`](version.properties) changes.
@@ -28,18 +29,16 @@ coins, then spend them on real-life treats you define or on cosmetics for your c
 
 | Module | Contents |
 |---|---|
-| `:app` | Activity, navigation, screens (onboarding, character sheet, habits, activity log, reward shop, settings), daily worker |
-| `:core:domain` | Pure-Kotlin game rules: stat scale, sub-stats, decay, XP, training, economy, streaks, hidden willpower, activity catalog |
-| `:core:data` | Room database, `GameRepository` (all game actions, transactional), JSON backup |
-| `:core:designsystem` | Pixel-art Compose components, palette, Pixelify Sans font, code-defined sprites |
+| `:app` | Navigation and screens (onboarding, character sheet, quests and habits, activity log, training room, shop, coach and lessons, tests, settings), home-screen widgets, notifications, background workers |
+| `:core:domain` | Pure-Kotlin game rules: stats, tests and norms, decay, XP, economy, streaks, goals and quests, hidden willpower, workouts, coach, cosmetics, badges |
+| `:core:data` | Room database, `GameRepository` (all game actions, transactional), lesson library, AI providers, settings, JSON backup |
+| `:core:designsystem` | Pixel-art Compose components, palette, font, character and room drawing, all art assets |
+| `content/lessons` | The lesson library. The app downloads it from `main`, so merged changes reach every installed version |
+| `tools` | Scripts for the art ([`tools/art`](tools/art/README.md)) and the lesson manifest (`tools/lessons`) |
 
 ## Building
 
-Requires JDK 17+ and the Android SDK (platform `android-37.2`).
-
-Screenshots of every screen are written to `app/build/screenshots/` by the unit tests.
-
-## Builds
+Requires a JDK (CI uses 21) and the Android SDK (platform `android-37.2`).
 
 | Flavor | For | Updates |
 |---|---|---|
@@ -48,14 +47,23 @@ Screenshots of every screen are written to `app/build/screenshots/` by the unit 
 
 ```bash
 ./gradlew :app:assembleGithubDebug            # debug APK
-./gradlew testDebugUnitTest testGithubDebugUnitTest :core:domain:test lintDebug lintGithubDebug
+# the same checks as CI:
+./gradlew testDebugUnitTest testGithubDebugUnitTest testPlayDebugUnitTest :core:domain:test lintDebug lintGithubDebug lintPlayDebug
 ```
+
+The tests also write screenshots of the screens to `app/build/screenshots/`.
+
+## Adding or changing a lesson
+
+1. Edit or add a Markdown file in `content/lessons/`. New lessons also need an entry in `manifest.json` with id, sub-stat, level, summary and file.
+2. Run `python3 tools/lessons/build_manifest.py`. It fills in title, size, reading time and checksum.
+3. Run `./gradlew :core:data:testDebugUnitTest`. `LessonContentTest` checks the structure of every lesson.
 
 ## Releasing
 
 1. Bump `VERSION_NAME` in `version.properties`.
 2. Merge to `main`. CI publishes release `vX.Y.Z` with the signed APK.
-   Signing secrets must be configured first (see plan §6). CI also builds a signed Play AAB.
+   CI also builds a signed bundle for Google Play. How signing is set up: [plan §6](docs/DEVELOPMENT_PLAN.md#6-cicd).
 
 Docs: [privacy policy](docs/PRIVACY.md) · [Google Play checklist](docs/PLAY_STORE.md) · [localization](docs/LOCALIZATION.md)
 

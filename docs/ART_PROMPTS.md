@@ -1,5 +1,9 @@
 # Art & screen reference prompts
 
+> **Status:** these prompts were used for the art of versions 1.1.0 and 1.2.0. They are kept for new art in the same style and describe wishes, not
+> the finished app: it has five tabs (Hero, Quests, Log, Shop, Coach), and the character is one recolorable sprite per hair style. How images become
+> game art: [`tools/art/README.md`](../tools/art/README.md).
+
 Use these to generate (or commission) reference images. Every prompt starts with the
 shared **style block**, so all screens come out looking like one game. Paste the style block plus one
 screen prompt into your image generator. Generate several, then pick the best one per screen.
