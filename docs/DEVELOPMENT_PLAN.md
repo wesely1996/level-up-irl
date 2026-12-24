@@ -4,7 +4,7 @@
 > (exercise, learning, creativity) into a cozy pixel-art RPG.
 > Your avatar's stats mirror *you*: they grow when you train and fade when you don't.
 
-**Status:** version 1.3.1; all planned phases are done. §1–4 describe the app as it is today, §5 is its history, and
+**Status:** version 1.4.0; all planned phases are done. §1–4 describe the app as it is today, §5 is its history, and
 §5b lists what's left. Diagrams of every rule and flow: [`FLOWS.md`](FLOWS.md).
 
 ---
@@ -28,7 +28,7 @@ inspiration from their mechanics only. All art, names and content are original.
 
 ## 2. Game design
 
-How the game works in version 1.3.1. The same rules as diagrams, with links to the code: [`FLOWS.md`](FLOWS.md).
+How the game works in version 1.4.0. The same rules as diagrams, with links to the code: [`FLOWS.md`](FLOWS.md).
 
 ### 2.1 Stats
 
@@ -284,7 +284,7 @@ Each phase ended with a releasable APK built by CI on merge to `main`. Unticked 
 | 1.2.0 | 2026-12-21 | Review fixes, fairer goals, repainted icons, scenes and room items |
 | 1.3.0 | 2026-12-22 | 41 lessons, equipment room, training room |
 | 1.3.1 | 2026-12-24 | Restore a backup on the first screen, clearer notes about scores and privacy, Play update fix |
-| next | | Minimum age 13, report button for AI lessons |
+| 1.4.0 | 2026-12-24 | Minimum age 13, report button for AI lessons (hidden until the form is set up) |
 
 ### Phase 0: Foundations (week 1–2)
 - [x] Development plan (this doc)
