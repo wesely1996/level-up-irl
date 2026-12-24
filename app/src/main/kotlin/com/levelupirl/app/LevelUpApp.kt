@@ -15,6 +15,7 @@ import com.levelupirl.data.backup.BackupManager
 import com.levelupirl.data.settings.SettingsStore
 import com.levelupirl.data.coach.KeystoreApiKeyStore
 import com.levelupirl.data.coach.LessonLibrary
+import com.levelupirl.data.coach.LessonReporter
 import com.levelupirl.data.db.LevelUpDatabase
 import com.levelupirl.data.repo.GameRepository
 import com.levelupirl.domain.progression.XpCurve
@@ -33,6 +34,9 @@ class AppContainer(private val context: Context) {
     val backup = BackupManager(database, onRestored = { settings.seenLevel = XpCurve.levelFor(it.totalXp) })
     val apiKeys = KeystoreApiKeyStore(context)
     val lessons = LessonLibrary(database, BuildConfig.LESSONS_URL, context.filesDir)
+
+    /** Null until the report form is set up; then the report button is hidden. */
+    val lessonReporter: LessonReporter? = LessonReporter.of(BuildConfig.REPORT_FORM)
 
     /** Outlives screens, so a write started from the UI always finishes. */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

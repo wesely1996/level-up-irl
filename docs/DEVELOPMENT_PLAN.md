@@ -4,7 +4,7 @@
 > (exercise, learning, creativity) into a cozy pixel-art RPG.
 > Your avatar's stats mirror *you*: they grow when you train and fade when you don't.
 
-**Status:** version 1.3.1; all planned phases are done. §1–4 describe the app as it is today, §5 is its history, and
+**Status:** version 1.4.0; all planned phases are done. §1–4 describe the app as it is today, §5 is its history, and
 §5b lists what's left. Diagrams of every rule and flow: [`FLOWS.md`](FLOWS.md).
 
 ---
@@ -28,7 +28,7 @@ inspiration from their mechanics only. All art, names and content are original.
 
 ## 2. Game design
 
-How the game works in version 1.3.1. The same rules as diagrams, with links to the code: [`FLOWS.md`](FLOWS.md).
+How the game works in version 1.4.0. The same rules as diagrams, with links to the code: [`FLOWS.md`](FLOWS.md).
 
 ### 2.1 Stats
 
@@ -156,7 +156,8 @@ Willpower is **never shown** to the player. It starts at 100 and sets how close 
 - API keys are encrypted with an AES-256-GCM key from the **Android Keystore**. They are never logged or backed up.
 - Tier 2 is the only feature that sends anything about the player: the skill, its score, an optional note, whether practice should be easy or
   challenging, and the equipment list for physical skills. It goes only to the provider the player chose.
-- AI lessons are saved on the phone and stay until the player deletes them.
+- AI lessons are saved on the phone and stay until the player deletes them with the trash can in the corner. The warning triangle next to it sends a
+  report about a bad lesson to the developer's private Google Form (`LessonReporter.kt`). It is hidden until the form is set up, see [`PLAY_STORE.md`](PLAY_STORE.md).
 
 ### 2.10a Lesson library: downloaded on demand
 
@@ -251,7 +252,7 @@ Activities, tests, exercises, cosmetics and badges are defined in code, and thei
 
 - All data stays on the device. **Export/import** as one JSON file (Storage Access Framework), because there is no cloud.
 - Android's own backup includes the database, but neither the settings nor the API keys.
-- Network use: update check (button), lesson list and lessons, and AI requests with the player's own key. Details: [`PRIVACY.md`](PRIVACY.md).
+- Network use: update check (button), lesson list and lessons, AI requests with the player's own key, and reports about AI lessons. Details: [`PRIVACY.md`](PRIVACY.md).
 
 ### 3.5 Updates
 
@@ -283,6 +284,7 @@ Each phase ended with a releasable APK built by CI on merge to `main`. Unticked 
 | 1.2.0 | 2026-12-21 | Review fixes, fairer goals, repainted icons, scenes and room items |
 | 1.3.0 | 2026-12-22 | 41 lessons, equipment room, training room |
 | 1.3.1 | 2026-12-24 | Restore a backup on the first screen, clearer notes about scores and privacy, Play update fix |
+| 1.4.0 | 2026-12-24 | Minimum age 13, report button for AI lessons (hidden until the form is set up) |
 
 ### Phase 0: Foundations (week 1–2)
 - [x] Development plan (this doc)
@@ -370,7 +372,7 @@ Each phase ended with a releasable APK built by CI on merge to `main`. Unticked 
 **Known gaps:**
 
 - Backups don't include settings, the equipment list or a running workout.
-- Two decisions are open before the first Play release, listed in [`PLAY_STORE.md`](PLAY_STORE.md).
+- The report button for AI lessons stays hidden until its Google Form exists, see [`PLAY_STORE.md`](PLAY_STORE.md).
 
 **Ideas for later:** at least 60 quiz questions per subject, counting reps with the phone's sensors, translations
 ([`LOCALIZATION.md`](LOCALIZATION.md)), EQ (§10).
@@ -462,6 +464,8 @@ need a phone.
 | 8 | EQ stat | **Dropped for now**, possible later feature (§10). |
 | 9 | On-device AI model | **Not shipped**, it conflicts with a light app (2.10). |
 | 10 | Workouts | Built from the **equipment the player picks** in the equipment room. |
+| 11 | Minimum age | **13**, checked by date of birth when a character is created. Only the year is saved. |
+| 12 | Reports about AI lessons | Go to a **private Google Form**, sent from inside the app. |
 
 ---
 

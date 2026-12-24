@@ -31,7 +31,7 @@ fun UpdatePanel() {
     var result by remember { mutableStateOf<UpdateCheckResult?>(null) }
 
     Text(
-        "The app goes online only when you tap below, for the lessons in the Coach tab, and for lessons by an AI provider if you set one up. Checking for updates sends nothing about you.",
+        "The app goes online only when you tap below, for the lessons in the Coach tab, and to write or report AI lessons if you set them up. Checking for updates sends nothing about you.",
         style = MaterialTheme.typography.labelMedium,
         color = LevelUpColors.InkFaded,
         modifier = Modifier.padding(vertical = 6.dp),

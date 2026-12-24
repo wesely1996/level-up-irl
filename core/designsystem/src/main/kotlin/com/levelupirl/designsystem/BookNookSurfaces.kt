@@ -1,9 +1,14 @@
 package com.levelupirl.designsystem
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -63,9 +68,15 @@ private val LeatherLight = Color(0xFF9A5230)
 
 /** An open book: leather cover, page edges, a shaded inner margin and a red ribbon. */
 @Composable
-fun BookPage(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun BookPage(
+    modifier: Modifier = Modifier,
+    /** Small buttons in the top corner, beside the ribbon. */
+    corner: @Composable RowScope.() -> Unit = {},
+    content: @Composable ColumnScope.() -> Unit,
+) = Box(modifier) {
     Column(
-        modifier
+        Modifier
+            .fillMaxWidth()
             .drawBehind {
                 val px = PixelUnit.toPx()
                 val (w, h) = size
@@ -93,4 +104,5 @@ fun BookPage(modifier: Modifier = Modifier, content: @Composable ColumnScope.() 
             .padding(start = 24.dp, end = 22.dp, top = 24.dp, bottom = 24.dp),
         content = content,
     )
+    Row(Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 44.dp), content = corner)
 }
