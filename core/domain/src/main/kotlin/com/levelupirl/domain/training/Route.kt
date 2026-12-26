@@ -19,7 +19,7 @@ data class RoutePoint(val time: Long, val lat: Double, val lon: Double, val accu
 data class Route(val meters: Double, val movingSeconds: Int, val splits: List<Int>, val standing: Boolean, val line: List<List<RoutePoint>>) {
     companion object {
         /** Positions less exact than this are useless for measuring. */
-        private const val MAX_ACCURACY = 35f
+        const val MAX_ACCURACY = 35f
 
         /** GPS wobbles while standing; smaller moves than this aren't moves. */
         private const val MIN_MOVE = 6.0

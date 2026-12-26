@@ -54,6 +54,7 @@ import com.levelupirl.domain.stats.StatCategory
 import com.levelupirl.domain.stats.SubStat
 import com.levelupirl.domain.stats.subStatOrNull
 import com.levelupirl.domain.willpower.Willpower
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 @Composable
@@ -199,7 +200,9 @@ fun CoachScreen(
             working = "The owl is writing your lesson…"
             container.appScope.launch {
                 try {
-                    val prompt = LessonPrompts.lessonRequest(sub, p.subStats[sub] ?: 100.0, Willpower.intensity(repo.willpower()), wish, settings.equipment)
+                    container.workouts.prepare()
+                    val equipment = container.workouts.equipment.first().values.flatten().toSet()
+                    val prompt = LessonPrompts.lessonRequest(sub, p.subStats[sub] ?: 100.0, Willpower.intensity(repo.willpower()), wish, equipment)
                     val markdown = LlmClients.create(provider, key, settings.aiModel).complete(LessonPrompts.system, prompt)
                     val lesson = container.lessons.saveGenerated(sub.name, markdown)
                     working = null

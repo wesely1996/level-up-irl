@@ -486,10 +486,50 @@ def boot(c):
     for x, y in ((14, 7), (15, 10), (18, 12)): c.line([(x - 3, y), (x + 1, y)], (236, 206, 130))
 
 
+def eq_cables(c):
+    for x in (3, 29): post(c, x, 2, 28, RUBBER, 3)
+    bar(c, 3, 31, 2, RUBBER, 3); bar(c, 1, 7, 28, RUBBER, 3); bar(c, 24, 34, 28, RUBBER, 3)
+    for y in range(13, 27, 3): c.slab([(25, y), (33, y), (33, y + 1), (25, y + 1)], GOLD if y == 16 else STEEL, .45, lambda x, yy: .2 if x < 28 else 0)
+    c.ball(13, 7, 2.8, 2.8, (190, 190, 200)); c.line([(13, 10), (13, 17)], (60, 54, 66), 1)
+    c.slab([(8, 18), (19, 18), (19, 20), (8, 20)], PAD_RED, .55, lambda x, y: .2 if y < 19 else 0); c.line([(10, 17), (13, 15), (16, 17)], STEEL, 1)
+
+
+def eq_foam_roller(c):
+    c.slab([(7, 4), (28, 4), (31, 6), (33, 10), (33, 14), (31, 18), (28, 20), (7, 20)], (72, 132, 140), .62, lambda x, y: -(y - 5) * .028 + (-.16 if int(x) % 5 == 2 else 0) + (-.1 if int(y) % 5 == 2 else 0))
+    c.ball(7.5, 12, 6, 8, (72, 132, 140)); c.ball(7.5, 12, 3.4, 5, (44, 40, 52))
+    c.paint(lambda x, y: ((x - 7.5) / 2.2) ** 2 + ((y - 12.4) / 3.6) ** 2 <= 1, lambda x, y: .15, (60, 44, 50))
+
+
+def eq_elliptical(c):
+    c.slab([(2, 25), (33, 25), (33, 28), (2, 28)], RUBBER, .45, lambda x, y: .2 if y < 26 else 0)
+    c.ball(9, 19, 7, 7, RUBBER); ring(c, 9, 19, 3.4, 4.8, STEEL)
+    c.line([(9, 21), (30, 22)], STEEL, 2); c.slab([(18, 18), (28, 19), (28, 21), (18, 20)], PAD_RED, .55)
+    c.line([(29, 25), (24, 6)], STEEL, 3); c.line([(20, 21), (17, 3)], (196, 150, 70), 2); c.line([(17, 3), (13, 2)], RUBBER, 2)
+    c.slab([(21, 2), (30, 4), (29, 8), (20, 6)], DARK, .5); c.slab([(23, 4), (27, 5), (27, 6), (23, 5)], (120, 190, 160), .7)
+
+
+def eq_stair_climber(c):
+    for i in range(4):
+        x, y = 4 + i * 6, 23 - i * 5
+        c.slab([(x, y), (32, y), (32, y + 5), (x, y + 5)], RUBBER, .34, lambda xx, yy: .05)
+        c.slab([(x, y), (32, y), (32, y + 1), (x, y + 1)], STEEL, .6)
+    c.line([(3, 17), (22, 1)], (196, 150, 70), 2); c.line([(4, 17), (4, 23)], STEEL, 2)
+    c.slab([(23, 1), (32, 1), (32, 6), (23, 6)], DARK, .5); c.slab([(25, 3), (30, 3), (30, 4), (25, 4)], (120, 190, 160), .7)
+
+
+def eq_punching_bag(c):
+    for x in (7, 15): c.line([(11, 1), (x, 7)], STEEL, 1)
+    c.slab([(9, 0), (13, 0), (13, 1), (9, 1)], RUBBER, .5)
+    c.tube(3, 19, 7, 30, PAD_RED); c.ball(11, 30, 8, 2.4, PAD_RED)
+    for y in (9, 24): c.tube(3, 19, y, y + 2, RUBBER)
+
+
 for n, w, h, f in (('eq_barbell', 38, 28, eq_barbell), ('eq_bench', 35, 26, eq_bench), ('eq_machines', 31, 32, eq_machines), ('eq_medicine_ball', 26, 26, eq_medicine_ball),
                    ('eq_pull_up_bar', 35, 31, eq_pull_up_bar), ('eq_dip_bars', 36, 28, eq_dip_bars), ('eq_rings', 31, 29, eq_rings), ('eq_bands', 32, 26, eq_bands),
                    ('eq_ab_wheel', 35, 27, eq_ab_wheel), ('eq_stability_ball', 28, 28, eq_stability_ball), ('eq_step_box', 34, 28, eq_step_box),
-                   ('eq_treadmill', 35, 29, eq_treadmill), ('eq_rower', 39, 27, eq_rower), ('rowing', 30, 29, rowing_oars), ('walking', 31, 26, boot)):
+                   ('eq_treadmill', 35, 29, eq_treadmill), ('eq_rower', 39, 27, eq_rower), ('rowing', 30, 29, rowing_oars), ('walking', 31, 26, boot),
+                   ('eq_cables', 36, 32, eq_cables), ('eq_foam_roller', 35, 25, eq_foam_roller), ('eq_elliptical', 35, 30, eq_elliptical),
+                   ('eq_stair_climber', 34, 30, eq_stair_climber), ('eq_punching_bag', 23, 34, eq_punching_bag)):
     icon(n, w, h, f)
 
 # ---- Icons that were cropped too tightly before

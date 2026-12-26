@@ -11,7 +11,13 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -21,36 +27,46 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.levelupirl.app.container
+import com.levelupirl.app.ui.training.rememberBook
 import com.levelupirl.designsystem.LevelUpColors
 import com.levelupirl.designsystem.PanelStyle
 import com.levelupirl.designsystem.PixelButton
 import com.levelupirl.designsystem.PixelCheckbox
+import com.levelupirl.designsystem.PixelChoiceRow
 import com.levelupirl.designsystem.PixelIcon
 import com.levelupirl.designsystem.PixelPanel
 import com.levelupirl.designsystem.TitleBanner
 import com.levelupirl.domain.training.Equipment
 import com.levelupirl.domain.training.EquipmentShelf
-import com.levelupirl.domain.training.Exercises
+import com.levelupirl.domain.training.Place
+import kotlinx.coroutines.launch
 
-/** The equipment room: the player ticks what they can train with, and workouts use only that. */
+/** The equipment room: the player ticks what they can train with at home and at the gym, and workouts use only that. */
 @Composable
 fun EquipmentScreen(onBack: () -> Unit) {
-    val store = LocalContext.current.container.settings
-    val settings by store.settings.collectAsStateWithLifecycle(store.current())
-    val owned = settings.equipment
-    fun set(equipment: Set<Equipment>) = store.update { it.copy(equipment = equipment) }
+    val workouts = LocalContext.current.container.workouts
+    val scope = rememberCoroutineScope()
+    val book = rememberBook()
+    LaunchedEffect(Unit) { workouts.prepare() }
+    val places by remember { workouts.equipment }.collectAsStateWithLifecycle(null)
+    var place by rememberSaveable { mutableStateOf(Place.HOME) }
+    val owned = places?.getValue(place) ?: return
+    val gym = place == Place.GYM
+    fun set(equipment: Set<Equipment>) { scope.launch { workouts.setEquipment(place, equipment) } }
 
     ScreenColumn {
         TitleBanner("Equipment room", Modifier.fillMaxWidth())
         PixelPanel(Modifier.fillMaxWidth()) {
-            InkText("Tap everything you can train with, at home or at a gym. Your workouts only use what's here.")
+            PixelChoiceRow(listOf(Place.HOME, Place.GYM), place, { if (it == Place.HOME) "At home" else "At my gym" }, { place = it }, Modifier.padding(bottom = 8.dp))
+            InkText(if (gym) "Tap everything your gym has. Workouts at the gym only use what's here." else "Tap everything you can train with at home. Workouts at home only use what's here.")
             InkText(
-                "You always have a floor, a wall, a sturdy chair, stairs and a backpack. ${Exercises.possibleWith(owned).size} of ${Exercises.all.size} exercises are possible now.",
+                (if (gym) "" else "You always have a floor, a wall, a sturdy chair, stairs and a backpack. ") +
+                    "${book.possibleWith(owned).size} of ${book.all.size} exercises are possible.",
                 faded = true,
                 modifier = Modifier.padding(top = 4.dp),
             )
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PixelButton("I go to a gym", onClick = { set(owned + Equipment.GYM) }, modifier = Modifier.weight(1f))
+                if (gym) PixelButton("A normal gym", onClick = { set(owned + Equipment.GYM) }, modifier = Modifier.weight(1f))
                 PixelButton("Clear all", onClick = { set(emptySet()) }, enabled = owned.isNotEmpty(), modifier = Modifier.weight(1f))
             }
         }

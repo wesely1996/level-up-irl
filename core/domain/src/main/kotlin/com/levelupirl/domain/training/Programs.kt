@@ -35,7 +35,7 @@ data class Program(
             Program("first_steps", "First steps", "Short, easy workouts that make training a habit.", "eq_step_box", 4, listOf(2), Place.HOME) { week, _ ->
                 WorkoutSpec(TrainingType.STRENGTH, Place.HOME, Intensity.LIGHT, 15 + 5 * week, Target.FULL_BODY, bodyOnly = true)
             },
-            Program("dumbbells_home", "Dumbbells at home", "The whole body, three times a week, with one pair of dumbbells.", "eq_dumbbells", 8, listOf(3), Place.HOME, setOf(Equipment.DUMBBELLS)) { week, slot ->
+            Program("dumbbells_home", "Dumbbells at home", "The whole body, three times a week, with one pair of dumbbells.", "strength", 8, listOf(3), Place.HOME, setOf(Equipment.DUMBBELLS)) { week, slot ->
                 val target = listOf(Target.FULL_BODY, Target.LOWER_BODY, Target.UPPER_BODY)[slot]
                 WorkoutSpec(TrainingType.STRENGTH, Place.HOME, Intensity.MODERATE, if (week < 2) 30 else 40, target).inWeek(week)
             },

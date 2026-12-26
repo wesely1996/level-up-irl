@@ -184,7 +184,7 @@ object Plates {
 
     /** All values in the same unit. Null when [total] is lighter than the bar. */
     fun forWeight(total: Double, bar: Double, plates: List<Double>): Result? {
-        if (total < bar) return null
+        if (total < bar - 1e-3) return null
         var side = (total - bar) / 2
         val out = mutableListOf<Double>()
         plates.sortedDescending().forEach { p ->

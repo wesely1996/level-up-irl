@@ -133,6 +133,9 @@ data class Session(
         return s.finish(now)
     }
 
+    /** Adds a lighter set before the real ones; the step stays the same. */
+    fun warmUp(set: DoneSet, now: Long): Session = resume(now).let { it.copy(done = it.done + set.copy(warmUp = true, step = index), stepAt = now, touchedAt = now) }
+
     fun roundDone(now: Long): Session = copy(rounds = rounds + 1, touchedAt = now)
 
     fun tick(item: Int): Session = copy(ticked = if (item in ticked) ticked - item else ticked + item)

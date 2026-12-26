@@ -41,8 +41,16 @@ data class Settings(
     /** Routes show where the player lives, so backups leave them out unless wanted. */
     val routesInBackup: Boolean = false,
 ) {
+    /** Smallest step for weights, or null for the usual ones: 2.5 kg, and 5 kg for the legs. */
+    val stepKg: Double? get() = weightStepKg ?: if (units == Units.IMPERIAL) units.toKg(5.0) else null
+
+    /** Other units come with their own usual bar and weights. */
+    fun withUnits(new: Units): Settings = if (new == units) this else copy(units = new, barKg = usualBar(new), weightStepKg = null)
+
     fun notificationsActive(today: Long): Boolean = notificationsOn && (pausedUntilDay == null || today > pausedUntilDay)
 }
+
+private fun usualBar(units: Units): Double = if (units == Units.METRIC) Plates.BAR_KG else units.toKg(Plates.BAR_LB)
 
 class SettingsStore(context: Context) {
     private val prefs: SharedPreferences = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -63,9 +71,8 @@ class SettingsStore(context: Context) {
         spokenCues = prefs.getBoolean(SPOKEN_CUES, false),
         simpleWorkouts = prefs.getBoolean(SIMPLE_WORKOUTS, false),
         weightStepKg = prefs.getFloat(WEIGHT_STEP, 0f).takeIf { it > 0 }?.toDouble(),
-        barKg = prefs.getFloat(BAR, Plates.BAR_KG.toFloat()).toDouble(),
         routesInBackup = prefs.getBoolean(ROUTES_IN_BACKUP, false),
-    )
+    ).let { it.copy(barKg = if (prefs.contains(BAR)) prefs.getFloat(BAR, 0f).toDouble() else usualBar(it.units)) }
 
     val settings: Flow<Settings> = callbackFlow {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> trySend(current()) }

@@ -79,7 +79,7 @@ enum class CardioKind(val label: String, val icon: String, val places: Set<Place
     ROPE("Jump rope", "jumping_jacks", setOf(Place.HOME, Place.GYM, Place.OUTDOORS), Equipment.JUMP_ROPE),
     STEP("Step", "eq_step_box", setOf(Place.HOME, Place.GYM), Equipment.STEP_BOX),
     BOXING("Boxing", "eq_punching_bag", setOf(Place.HOME, Place.GYM)),
-    AT_HOME("March and dance", "sports", setOf(Place.HOME)),
+    AT_HOME("March and dance", "music", setOf(Place.HOME)),
     SWIM("Swim", "swimming", setOf(Place.POOL)),
     ;
 

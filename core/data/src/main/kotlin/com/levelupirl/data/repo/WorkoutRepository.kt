@@ -47,6 +47,8 @@ import com.levelupirl.domain.training.WorkoutSpec
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 import java.time.LocalDate
@@ -130,9 +132,13 @@ class WorkoutRepository(
         dao.upsertEquipment(equipment.map { EquipmentEntity(place.name, it.name) })
     }
 
+    private val preparing = Mutex()
+
     /** Fills the two lists once, and moves what versions before 2.0 kept in the settings. */
     suspend fun prepare() {
-        if (!settings.flag(FLAG_PREPARED)) {
+        if (settings.flag(FLAG_PREPARED)) return
+        preparing.withLock {
+            if (settings.flag(FLAG_PREPARED)) return
             db.withTransaction {
                 if (dao.equipment().isEmpty()) {
                     val old = Equipment.parse(settings.oldEquipment())
@@ -148,7 +154,10 @@ class WorkoutRepository(
         }
     }
 
-    suspend fun choices(): WorkoutChoices = dao.equipment().byPlace().let { WorkoutChoices(it.getValue(Place.HOME), it.getValue(Place.GYM), book()) }
+    suspend fun choices(): WorkoutChoices {
+        prepare()
+        return dao.equipment().byPlace().let { WorkoutChoices(it.getValue(Place.HOME), it.getValue(Place.GYM), book()) }
+    }
 
     // ---- Exercises ---------------------------------------------------------
 
@@ -187,7 +196,7 @@ class WorkoutRepository(
         }
         return PlayerFitness(
             scores = measured.scores, willpower = measured.willpower, maxes = measured.maxes, history = history,
-            adult = bodyInfo()?.adult ?: false, step = settings.current().weightStepKg, today = time.today(),
+            adult = bodyInfo()?.adult ?: false, step = settings.current().stepKg, today = time.today(),
         )
     }
 
@@ -206,10 +215,19 @@ class WorkoutRepository(
 
     /** Today's suggestion from skills, past days and the last choices. */
     suspend fun suggestion(base: WorkoutSpec): WorkoutSpec {
-        val recent = dao.since(time.today() - RECENT_DAYS).mapNotNull { w ->
-            RecentWorkout(w.day, enumOrNull<TrainingType>(w.type) ?: return@mapNotNull null, enumOrNull<Intensity>(w.intensity) ?: Intensity.MODERATE, w.muscleSet())
+        val workouts = dao.since(time.today() - RECENT_DAYS)
+        val recent = workouts.mapNotNull { w ->
+            val intensity = if (w.feeling == FELT_HARD) Intensity.HARD else enumOrNull<Intensity>(w.intensity) ?: Intensity.MODERATE
+            RecentWorkout(w.day, enumOrNull<TrainingType>(w.type) ?: return@mapNotNull null, intensity, w.muscleSet())
         }
-        return Suggest.pick(base, game.measured().scores, recent, time.today(), choices())
+        // Too hard once means easier now; too easy has to happen twice before it gets harder.
+        val felt = workouts.filter { it.intensity == base.intensity.name }.take(2).map { it.feeling }
+        val intensity = when {
+            felt.firstOrNull() == FELT_HARD -> Intensity.entries[maxOf(base.intensity.ordinal - 1, 0)]
+            felt == listOf(FELT_EASY, FELT_EASY) -> Intensity.entries[minOf(base.intensity.ordinal + 1, Intensity.entries.lastIndex)]
+            else -> base.intensity
+        }
+        return Suggest.pick(base.copy(intensity = intensity), game.measured().scores, recent, time.today(), choices())
     }
 
     /** Active calories for a plan, or null without a weight. */
@@ -313,6 +331,9 @@ class WorkoutRepository(
         if (award != null && workout.day == time.today()) game.undoAward(award.id) else game.removeWorkout(id, program = false)
     }
 
+    /** The XP and coins a workout gave. */
+    suspend fun reward(id: Long): AwardEntity? = dao.get(id)?.let { db.awardDao().find(AwardEntity.SOURCE_ACTIVITY, id, it.day) }
+
     fun plan(workout: WorkoutEntity): WorkoutPlan? = workout.workoutPlan()
 
     private fun WorkoutEntity.workoutPlan(): WorkoutPlan? = plan?.let { decode(WorkoutPlan.serializer(), it) }
@@ -399,6 +420,11 @@ class WorkoutRepository(
 
     val routeCount: Flow<Int> = dao.observeRouteCount()
 
+    /** Positions of the running workout. */
+    suspend fun runningPoints(): List<RoutePoint> = dao.route(RoutePointEntity.RUNNING).map { it.toPoint() }
+
+    suspend fun forgetRunningPoints() = dao.deleteRoute(RoutePointEntity.RUNNING)
+
     suspend fun addPoints(points: List<RoutePoint>) =
         dao.upsertPoints(points.map { RoutePointEntity(RoutePointEntity.RUNNING, it.time, it.lat, it.lon, it.accuracy, it.start) })
 
@@ -418,6 +444,9 @@ class WorkoutRepository(
 
     companion object {
         const val ADULT_AGE = 18
+        const val FELT_EASY = 1
+        const val FELT_RIGHT = 2
+        const val FELT_HARD = 3
         private const val HISTORY_DAYS = 180L
         private const val RECENT_DAYS = 14L
         private const val MIN_ROUTE_METERS = 50.0
