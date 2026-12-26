@@ -155,6 +155,31 @@ a candle; **Level 25** a two-storey library tower with a spiral staircase.
 
 ---
 
+## 16. Body map for workouts
+
+Two pictures with the same figure, same size and same pose. Each muscle has its own flat color, so the app can light
+it up alone. No style block needed, because the colors here are only a code.
+
+**Front**
+
+> Pixel-art anatomy chart of a neutral, faceless training mannequin, front view, standing straight, arms slightly away
+> from the body, palms forward, feet hip-width apart, full body centered on a plain white background. Light-grey body,
+> plain dark-grey shorts. Sex-neutral, athletic but average build. Each muscle group is one flat, clearly separated color with a
+> thin dark outline: chest red, shoulders blue, biceps green, forearms yellow, abs orange, side abs purple, front
+> thighs cyan, inner thighs pink, calves brown. Left and right are mirrored. Chunky pixels, no gradients, no shading,
+> no text, no labels.
+
+**Back**
+
+> The same mannequin in the same size and pose, seen from behind, on a plain white background. Same light-grey body and dark-grey
+> shorts, with the glutes marked on the shorts. Flat, clearly separated colors with a thin dark outline: upper back red,
+> shoulders blue, triceps green, forearms yellow, lats orange, lower back purple, glutes cyan, back thighs pink, calves
+> brown. Left and right are mirrored. Chunky pixels, no gradients, no shading, no text, no labels.
+
+**Size:** 1024×1536 each. Slightly wrong colors are fine as long as neighboring muscles differ.
+
+---
+
 ### How to send them back
 
 - Send whatever comes out. I'll match **layout, mood and palette** from the screen images.

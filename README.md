@@ -7,6 +7,7 @@ coins, then spend them on real-life treats you define or on cosmetics for your c
 
 - 🗺️ **How it works, in diagrams:** [`docs/FLOWS.md`](docs/FLOWS.md)
 - 📜 **Game design, architecture and roadmap:** [`docs/DEVELOPMENT_PLAN.md`](docs/DEVELOPMENT_PLAN.md)
+- 🏋️ **Planned workout app:** [`docs/WORKOUT_PLAN.md`](docs/WORKOUT_PLAN.md)
 - 🎨 **Art reference prompts:** [`docs/ART_PROMPTS.md`](docs/ART_PROMPTS.md)
 - ⚙️ **CI/CD:** PRs into `main` run tests + lint. Merges to `main` build the app; a **public release** is published
   only when `VERSION_NAME` in [`version.properties`](version.properties) changes.

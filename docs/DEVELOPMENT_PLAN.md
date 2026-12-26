@@ -374,6 +374,9 @@ Each phase ended with a releasable APK built by CI on merge to `main`. Unticked 
 - Backups don't include settings, the equipment list or a running workout.
 - The report button for AI lessons stays hidden until its Google Form exists, see [`PLAY_STORE.md`](PLAY_STORE.md).
 
+**Planned next:** the training room becomes a full workout app with categories, a calorie estimate, a workout player and
+programs. The details are in [`WORKOUT_PLAN.md`](WORKOUT_PLAN.md).
+
 **Ideas for later:** at least 60 quiz questions per subject, counting reps with the phone's sensors, translations
 ([`LOCALIZATION.md`](LOCALIZATION.md)), EQ (§10).
 
