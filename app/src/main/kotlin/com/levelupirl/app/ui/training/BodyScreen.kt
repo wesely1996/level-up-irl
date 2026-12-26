@@ -9,7 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -78,7 +77,7 @@ fun ColumnScope.BodyFields(weight: String, height: String, inches: String, onCha
 fun BodyScreen(onBack: () -> Unit) {
     val container = LocalContext.current.container
     val workouts = container.workouts
-    val scope = rememberCoroutineScope()
+    val scope = rememberMainScope()
     val settings = rememberSettings()
     val units = settings.units
     val body by rememberBody()

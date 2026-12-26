@@ -131,7 +131,8 @@ class WorkoutBuilder(
             .maxByOrNull { e ->
                 val wanted = player.level(e.pattern) - if (spec.intensity == Intensity.LIGHT) 1 else 0
                 var fit = -1.5 * abs(wanted.coerceAtLeast(1) - e.level)
-                if (e.needs.isNotEmpty()) fit += if (spec.place == Place.GYM) 3.0 else 1.5
+                // At a gym, bands and balls are only the second choice after weights and bars.
+                if (e.needs.isNotEmpty()) fit += if (spec.place == Place.GYM && e.needs.any { it in GYM_FIRST }) 3.0 else 1.5
                 // The first muscle listed is the one an exercise trains most.
                 if (e.worked.main.first() in slot) fit += 1.0
                 if (Muscle.regionOf(slot.first()) != Muscle.MIDDLE && e.worked.all.size >= 3 && taken.size < 4) fit += 0.8
@@ -139,6 +140,8 @@ class WorkoutBuilder(
                 // Holding still is for the core and for learning skills.
                 if (e.dose.unit == DoseUnit.SECONDS && e.pattern != Pattern.CORE) fit -= 1.0
                 fit -= 0.3 * (patterns[e.pattern] ?: 0)
+                // A gym has more to offer than one kind of machine.
+                if (spec.place == Place.GYM) fit -= 0.7 * taken.count { t -> t.needs.any { it in Exercise.LOADED && it in e.needs } }
                 if (ExerciseTag.HEAVY in e.tags && spec.intensity == Intensity.LIGHT) fit -= 2.0
                 // Exercises done before make progress visible, but not every time the same.
                 if (player.history[e.id].orEmpty().isNotEmpty()) fit += 0.6
@@ -464,6 +467,7 @@ class WorkoutBuilder(
         private const val MAX_SETS = 5
         private const val CHANGE = 6
         private const val EMOM_MAX_REPS = 15
+        private val GYM_FIRST = Exercise.LOADED + setOf(Equipment.PULL_UP_BAR, Equipment.DIP_BARS, Equipment.RINGS)
         private val MOBILITY = listOf("arm_circles", "hip_circles", "leg_swings", "ankle_rocks", "cat_cow", "lunge_rotation", "deep_squat", "thread_needle")
         private val COOL_DOWN = listOf(
             "quad_stretch", "hip_flexor", "hamstring", "calf_stretch", "figure_four", "butterfly", "childs_pose", "lat_stretch", "door_chest",

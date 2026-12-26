@@ -11,7 +11,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -56,7 +55,7 @@ private val SpecSaver = Saver<WorkoutSpec, String>({ Json.encodeToString(Workout
 fun NewWorkoutScreen(type: TrainingType?, onShow: () -> Unit, onOpenEquipment: () -> Unit, onBack: () -> Unit) {
     val container = LocalContext.current.container
     val workouts = container.workouts
-    val scope = rememberCoroutineScope()
+    val scope = rememberMainScope()
     val settings = rememberSettings()
     val showCalories = rememberShowCalories()
     val book = rememberBook()

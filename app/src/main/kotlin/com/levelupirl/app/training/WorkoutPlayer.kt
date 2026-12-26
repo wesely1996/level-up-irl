@@ -359,7 +359,14 @@ object StepText {
     fun phase(r: RunningWorkout, step: Step): String = when (step.kind) {
         StepKind.WARM_UP -> "Warm-up"
         StepKind.COOL_DOWN -> "Cool-down"
-        StepKind.REST -> if (step.exerciseId == null && r.upcoming?.isTraining == true && step.set == 0 && step.sets == 1) "Get ready" else "Rest"
+        StepKind.REST -> {
+            val before = r.steps.takeWhile { it !== step }
+            when {
+                before.none { it.isTraining } -> "Get ready"
+                before.last().side == 1 -> "Change sides"
+                else -> "Rest"
+            }
+        }
         StepKind.EASY -> if (r.cardio == CardioKind.RUN) "Walk" else "Easy"
         StepKind.WORK -> when {
             r.cardio == CardioKind.RUN -> "Run"

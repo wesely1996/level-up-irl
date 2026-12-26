@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -77,7 +76,8 @@ fun ProgramsScreen(onOpen: (String) -> Unit, onBack: () -> Unit) {
 private fun facts(p: Program): String =
     "${p.weeks} weeks · ${p.days.joinToString(" or ")} days a week · ${p.place.label.lowercase()}" + if (p.needs.isEmpty()) "" else " · needs ${p.needs.joinToString { it.displayName.lowercase() }}"
 
-private fun weekday(day: Int) = DayOfWeek.of(day).getDisplayName(TextStyle.SHORT, Locale.ENGLISH)
+/** Two letters, so a week fits in one row. */
+private fun weekday(day: Int) = DayOfWeek.of(day).getDisplayName(TextStyle.SHORT, Locale.ENGLISH).take(2)
 
 /** One program: what it's about, on which days, start and stop. */
 @Composable
@@ -85,7 +85,7 @@ fun ProgramScreen(id: String, onStarted: () -> Unit, onBack: () -> Unit) {
     val program = Program.find(id) ?: return
     val container = LocalContext.current.container
     val workouts = container.workouts
-    val scope = rememberCoroutineScope()
+    val scope = rememberMainScope()
     val active by remember { workouts.program }.collectAsStateWithLifecycle(null)
     val equipment by remember { workouts.equipment }.collectAsStateWithLifecycle(null)
     val mine = active?.takeIf { it.program.id == id }
@@ -104,9 +104,10 @@ fun ProgramScreen(id: String, onStarted: () -> Unit, onBack: () -> Unit) {
         PixelPanel(Modifier.fillMaxWidth()) {
             SectionTitle("The weeks", Modifier.padding(bottom = 4.dp))
             val perWeek = days.size.takeIf { it in program.days } ?: program.days.first()
-            (0 until program.weeks).forEach { week ->
-                val specs = (0 until perWeek).map { program.spec(week * perWeek + it, perWeek) }
-                InkText("${week + 1}. " + specs.map { "${it.title} ${it.minutes} min" }.distinct().joinToString(", ") + if (specs.first().intensity.ordinal == 0 && week > 0) " (lighter)" else "", modifier = Modifier.padding(top = 3.dp))
+            val weeks = (0 until program.weeks).map { week -> (0 until perWeek).map { program.spec(week * perWeek + it, perWeek) } }
+            weeks.forEachIndexed { week, specs ->
+                val lighter = week > 0 && specs.first().intensity < weeks[week - 1].first().intensity
+                InkText("${week + 1}. " + specs.map { "${it.title} ${it.minutes} min" }.distinct().joinToString(", ") + if (lighter) " (lighter)" else "", modifier = Modifier.padding(top = 3.dp))
             }
         }
         PixelPanel(Modifier.fillMaxWidth()) {
@@ -145,7 +146,7 @@ fun ProgramScreen(id: String, onStarted: () -> Unit, onBack: () -> Unit) {
 fun RoutinesScreen(onShow: () -> Unit, onBack: () -> Unit) {
     val container = LocalContext.current.container
     val workouts = container.workouts
-    val scope = rememberCoroutineScope()
+    val scope = rememberMainScope()
     val book = rememberBook()
     val routines by remember { workouts.routines }.collectAsStateWithLifecycle(emptyList())
     var deleting by remember { mutableStateOf<Routine?>(null) }

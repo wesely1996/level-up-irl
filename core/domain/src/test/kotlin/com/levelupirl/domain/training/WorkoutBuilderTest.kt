@@ -89,6 +89,18 @@ class WorkoutBuilderTest {
         assertTrue("${gym.count { it.needs.isNotEmpty() }} of ${gym.size}", gym.count { it.needs.isNotEmpty() } > gym.size * 2 / 3)
     }
 
+    @Test fun aGymWorkoutUsesSeveralKindsOfEquipment() = (1..30).forEach { seed ->
+        listOf(Target.PUSH, Target.PULL, Target.FULL_BODY).forEach { target ->
+            val plan = build(WorkoutSpec(place = Place.GYM, target = target, minutes = 45), seed = seed)
+            val kinds = plan.exercises(book).flatMap { it.needs }.filter { it in Exercise.LOADED }
+            assertTrue("$target $seed: $kinds", kinds.toSet().size >= 2)
+        }
+    }
+
+    /** More weight on these machines makes the exercise easier, so it can't count as progress. */
+    @Test fun assistedExercisesHaveNoWeight() =
+        book.all.filter { "assisted" in it.name.lowercase() }.forEach { assertFalse(it.name, it.hasWeight) }
+
     @Test fun everyPieceOfEquipmentGetsUsed() {
         val specs = everyChoice(Equipment.entries.toSet(), 30, Intensity.MODERATE)
         val used = specs.flatMapIndexed { i, s -> build(s, Equipment.entries.toSet(), fitness(130.0), i).exercises(book) }.flatMap { it.needs }.toSet()

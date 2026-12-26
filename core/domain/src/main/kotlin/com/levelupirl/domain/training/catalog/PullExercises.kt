@@ -166,7 +166,7 @@ internal val pullExercises: List<Exercise> = listOf(
     ),
     ex(
         "assisted_pull_up", "Assisted pull-up machine", Pattern.PULL, 1, reps(6..12), work(LATS, BICEPS, UPPER_BACK),
-        "The more weight you set, the easier it gets.",
+        "More weight makes it easier. Set less when all repetitions feel easy.",
         steps = listOf(
             "Set a weight that helps you enough and kneel on the pad.",
             "Hang with straight arms.",
@@ -174,6 +174,7 @@ internal val pullExercises: List<Exercise> = listOf(
             "Lower slowly.",
         ),
         mistakes = listOf("Stopping halfway down.", "Dropping onto the pad."),
+        tags = setOf(ASSISTED),
         needs = setOf(MACHINES),
     ),
     ex(

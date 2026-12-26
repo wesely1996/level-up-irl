@@ -14,7 +14,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -128,7 +127,7 @@ fun ExerciseScreen(id: String, onOpen: (String) -> Unit, onEdit: (String) -> Uni
     val exercise = book.find(id) ?: return
     val history by remember(id) { container.workouts.setsOf(id) }.collectAsStateWithLifecycle(emptyList())
     var deleting by rememberSaveable { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberMainScope()
 
     ScreenColumn {
         TitleBanner(exercise.name, Modifier.fillMaxWidth())
@@ -257,7 +256,7 @@ internal fun shortDate(day: Long): String = LocalDate.ofEpochDay(day).format(DAY
 @Composable
 fun OwnExerciseScreen(id: String?, onDone: () -> Unit) {
     val workouts = LocalContext.current.container.workouts
-    val scope = rememberCoroutineScope()
+    val scope = rememberMainScope()
     var loaded by rememberSaveable { mutableStateOf(id == null) }
     var name by rememberSaveable { mutableStateOf("") }
     var pattern by rememberSaveable { mutableStateOf(Pattern.PUSH) }

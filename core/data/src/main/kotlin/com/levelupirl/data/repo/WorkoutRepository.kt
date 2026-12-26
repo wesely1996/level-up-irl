@@ -132,6 +132,10 @@ class WorkoutRepository(
         dao.upsertEquipment(equipment.map { EquipmentEntity(place.name, it.name) })
     }
 
+    suspend fun changeEquipment(place: Place, change: (Set<Equipment>) -> Set<Equipment>) = db.withTransaction {
+        setEquipment(place, change(dao.equipment().byPlace().getValue(place)))
+    }
+
     private val preparing = Mutex()
 
     /** Fills the two lists once, and moves what versions before 2.0 kept in the settings. */

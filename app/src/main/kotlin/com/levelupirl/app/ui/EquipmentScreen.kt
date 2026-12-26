@@ -15,7 +15,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -28,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.levelupirl.app.container
 import com.levelupirl.app.ui.training.rememberBook
+import com.levelupirl.app.ui.training.rememberMainScope
 import com.levelupirl.designsystem.LevelUpColors
 import com.levelupirl.designsystem.PanelStyle
 import com.levelupirl.designsystem.PixelButton
@@ -45,14 +45,15 @@ import kotlinx.coroutines.launch
 @Composable
 fun EquipmentScreen(onBack: () -> Unit) {
     val workouts = LocalContext.current.container.workouts
-    val scope = rememberCoroutineScope()
+    val scope = rememberMainScope()
     val book = rememberBook()
     LaunchedEffect(Unit) { workouts.prepare() }
     val places by remember { workouts.equipment }.collectAsStateWithLifecycle(null)
     var place by rememberSaveable { mutableStateOf(Place.HOME) }
     val owned = places?.getValue(place) ?: return
     val gym = place == Place.GYM
-    fun set(equipment: Set<Equipment>) { scope.launch { workouts.setEquipment(place, equipment) } }
+    // From what is saved, not from what is shown: two quick taps must both count.
+    fun change(new: (Set<Equipment>) -> Set<Equipment>) { scope.launch { workouts.changeEquipment(place, new) } }
 
     ScreenColumn {
         TitleBanner("Equipment room", Modifier.fillMaxWidth())
@@ -66,15 +67,15 @@ fun EquipmentScreen(onBack: () -> Unit) {
                 modifier = Modifier.padding(top = 4.dp),
             )
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (gym) PixelButton("A normal gym", onClick = { set(owned + Equipment.GYM) }, modifier = Modifier.weight(1f))
-                PixelButton("Clear all", onClick = { set(emptySet()) }, enabled = owned.isNotEmpty(), modifier = Modifier.weight(1f))
+                if (gym) PixelButton("A normal gym", onClick = { change { it + Equipment.GYM } }, modifier = Modifier.weight(1f))
+                PixelButton("Clear all", onClick = { change { emptySet() } }, enabled = owned.isNotEmpty(), modifier = Modifier.weight(1f))
             }
         }
         EquipmentShelf.entries.forEach { shelf ->
             PixelPanel(Modifier.fillMaxWidth(), style = PanelStyle.Wood) {
                 Text(shelf.label, style = MaterialTheme.typography.titleMedium, color = LevelUpColors.GoldLight, modifier = Modifier.padding(bottom = 6.dp))
                 TileGrid(Equipment.entries.filter { it.shelf == shelf }) { item, modifier ->
-                    EquipmentTile(item, item in owned, modifier) { on -> set(if (on) owned + item else owned - item) }
+                    EquipmentTile(item, item in owned, modifier) { on -> change { if (on) it + item else it - item } }
                 }
             }
         }

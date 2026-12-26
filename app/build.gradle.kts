@@ -95,6 +95,8 @@ android {
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        // Test classes run next to each other; the screens take most of the time.
+        unitTests.all { it.maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1) }
     }
 
     lint {

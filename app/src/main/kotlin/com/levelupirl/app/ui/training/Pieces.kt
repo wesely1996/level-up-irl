@@ -20,9 +20,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -43,10 +45,12 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.levelupirl.app.container
 import com.levelupirl.app.ui.InkText
+import com.levelupirl.data.repo.BodyInfo
 import com.levelupirl.data.settings.Settings
 import com.levelupirl.designsystem.LevelUpColors
 import com.levelupirl.designsystem.MinTouchTarget
 import com.levelupirl.designsystem.PixelButton
+import com.levelupirl.designsystem.PixelChoiceRow
 import com.levelupirl.designsystem.PixelDialog
 import com.levelupirl.designsystem.PixelFontBold
 import com.levelupirl.designsystem.PixelIcon
@@ -62,6 +66,8 @@ import com.levelupirl.domain.training.Units
 import com.levelupirl.domain.training.Worked
 import com.levelupirl.domain.training.WorkoutPlan
 import com.levelupirl.domain.training.doseLabel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 
 /** A scrolling page with buttons that stay at the bottom. */
 @Composable
@@ -278,12 +284,16 @@ private fun StepSign(sign: String, label: String, onClick: () -> Unit) = Box(
 internal fun SwitchRow(label: String, on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.bodyMedium, color = LevelUpColors.Ink, modifier = Modifier.weight(1f).padding(end = 8.dp))
-        com.levelupirl.designsystem.PixelChoiceRow(listOf(true, false), on, { if (it) "On" else "Off" }, onChange)
+        PixelChoiceRow(listOf(true, false), on, { if (it) "On" else "Off" }, onChange)
     }
 }
 
+/** For work that ends by going to another page, which only the main thread may do. */
 @Composable
-internal fun rememberBody(): androidx.compose.runtime.State<com.levelupirl.data.repo.BodyInfo?> {
+internal fun rememberMainScope(): CoroutineScope = rememberCoroutineScope { Dispatchers.Main.immediate }
+
+@Composable
+internal fun rememberBody(): State<BodyInfo?> {
     val workouts = LocalContext.current.container.workouts
     return remember { workouts.body }.collectAsStateWithLifecycle(null)
 }

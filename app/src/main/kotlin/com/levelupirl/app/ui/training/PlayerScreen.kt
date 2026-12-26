@@ -51,6 +51,7 @@ import com.levelupirl.designsystem.PixelCheckbox
 import com.levelupirl.designsystem.PixelDialog
 import com.levelupirl.designsystem.PixelIcon
 import com.levelupirl.designsystem.PixelPanel
+import com.levelupirl.designsystem.TitleBanner
 import com.levelupirl.domain.training.Calories
 import com.levelupirl.domain.training.DoneSet
 import com.levelupirl.domain.training.DoseUnit
@@ -159,7 +160,7 @@ private fun Header(r: RunningWorkout, step: Step, now: Long) {
     PixelPanel(Modifier.fillMaxWidth(), style = PanelStyle.Wood) {
         Text(r.plan.title, style = MaterialTheme.typography.titleMedium, color = LevelUpColors.GoldLight, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            listOfNotNull(where, Units.clock(seconds), kcal?.let { "~${Calories.round(it)} kcal" }).forEach {
+            listOfNotNull(where, Units.clock(seconds), kcal?.let { Calories.round(it) }?.takeIf { it > 0 }?.let { "~$it kcal" }).forEach {
                 Text(it, style = MaterialTheme.typography.labelMedium, color = LevelUpColors.Parchment)
             }
         }
@@ -443,7 +444,7 @@ private fun SimplePlayer(r: RunningWorkout, player: WorkoutPlayer, onMenu: () ->
         PixelButton(if (done == r.plan.items.size) "Finish and log it" else "Finish with $done of ${r.plan.items.size} done", enabled = done > 0, onClick = player::finish, modifier = Modifier.fillMaxWidth())
         PixelButton("Menu", onClick = onMenu, modifier = Modifier.fillMaxWidth())
     }) {
-        com.levelupirl.designsystem.TitleBanner(r.plan.title, Modifier.fillMaxWidth())
+        TitleBanner(r.plan.title, Modifier.fillMaxWidth())
         PixelPanel(Modifier.fillMaxWidth()) {
             if (r.plan.isHiit) InkText(r.plan.spec.hiit.how + if (r.plan.rounds > 1) " ${r.plan.rounds} rounds." else "")
             r.plan.items.forEachIndexed { i, item ->

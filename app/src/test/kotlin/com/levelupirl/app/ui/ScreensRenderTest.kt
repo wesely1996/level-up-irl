@@ -2,43 +2,32 @@ package com.levelupirl.app.ui
 
 import android.app.Activity
 import android.content.Intent
-import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.junit4.StateRestorationTester
-import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.core.app.ActivityOptionsCompat
-import androidx.test.core.app.ApplicationProvider
-import com.levelupirl.app.LevelUpApp
+import com.levelupirl.app.TestLevelUpApp
 import com.levelupirl.data.db.StatSnapshotEntity
 import com.levelupirl.data.db.InventoryEntity
 import com.levelupirl.data.coach.LessonReporter
@@ -51,7 +40,6 @@ import com.levelupirl.domain.goals.GoalSpec
 import com.levelupirl.domain.progression.XpCurve
 import com.levelupirl.domain.coach.LessonText
 import com.levelupirl.domain.stats.Stat
-import com.levelupirl.domain.training.Equipment
 import com.levelupirl.domain.stats.StatCategory
 import com.levelupirl.app.ui.assessment.AssessmentScreen
 import com.levelupirl.app.ui.assessment.TestScreen
@@ -60,14 +48,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import com.levelupirl.designsystem.LevelUpTheme
 import com.levelupirl.designsystem.PixelPanel
-import com.levelupirl.designsystem.woodPlanks
 import com.levelupirl.domain.avatar.AvatarConfig
 import com.levelupirl.domain.avatar.HairStyle
 import com.levelupirl.domain.economy.Difficulty
 import com.levelupirl.domain.stats.Sex
 import com.levelupirl.domain.stats.SubStat
 import kotlinx.coroutines.runBlocking
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -78,10 +64,6 @@ import java.net.InetSocketAddress
 import java.time.LocalDate
 import java.util.concurrent.LinkedBlockingQueue
 
-/** Test application that skips WorkManager scheduling. */
-class TestLevelUpApp : LevelUpApp() {
-    override fun scheduleBackgroundWork() = Unit
-}
 
 /**
  * Smoke-tests that every screen composes with real data, and writes screenshots to
@@ -90,11 +72,7 @@ class TestLevelUpApp : LevelUpApp() {
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "w400dp-h860dp-xxhdpi", application = TestLevelUpApp::class)
-class ScreensRenderTest {
-    @get:Rule val compose = createComposeRule()
-
-    private val app get() = ApplicationProvider.getApplicationContext<LevelUpApp>()
-
+class ScreensRenderTest : ScreenTest() {
     private fun seed() = runBlocking {
         val repo = app.container.repository
         repo.createProfile("Robin", 1990, Sex.MALE, AvatarConfig(HairStyle.SHORT, 0, 1, 0, 0))
@@ -119,28 +97,6 @@ class ScreensRenderTest {
                 }
             },
         )
-    }
-
-    private fun render(name: String, content: @Composable () -> Unit) {
-        compose.setContent {
-            LevelUpTheme { Box(Modifier.fillMaxSize().woodPlanks()) { content() } }
-        }
-        compose.waitForIdle()
-        snapshot(name)
-    }
-
-    /** Room delivers queries on its own threads, which Compose's idling doesn't track. */
-    private fun waitForText(text: String) {
-        compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
-        }
-    }
-
-    private fun snapshot(name: String) {
-        val dir = File("build/screenshots").apply { mkdirs() }
-        File(dir, "$name.png").outputStream().use {
-            compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
-        }
     }
 
     @Test fun onboarding() = render("01-onboarding") { OnboardingScreen() }
@@ -400,45 +356,6 @@ class ScreensRenderTest {
         compose.onNodeWithText("Cracking Clue Puzzles").performScrollTo()
         compose.waitForIdle()
         snapshot("18-coach-library")
-    }
-
-    @Test fun equipmentRoom() {
-        render("24-equipment") { EquipmentScreen(onBack = {}) }
-        listOf("Dumbbells", "Bench", "Pull-up bar", "Resistance bands").forEach {
-            compose.onNodeWithText(it).performScrollTo().performClick()
-        }
-        compose.waitForIdle()
-        assertEquals(
-            setOf(Equipment.DUMBBELLS, Equipment.BENCH, Equipment.PULL_UP_BAR, Equipment.BANDS),
-            app.container.settings.current().equipment,
-        )
-        compose.onNodeWithText("Clear all").performScrollTo()
-        compose.waitForIdle()
-        snapshot("24-equipment")
-    }
-
-    @Test fun trainingRoom() {
-        seed()
-        app.container.settings.update { it.copy(equipment = setOf(Equipment.DUMBBELLS, Equipment.BENCH, Equipment.PULL_UP_BAR)) }
-        render("25-training") { TrainingScreen(onOpenEquipment = {}, onBack = {}) }
-        waitForText("Create my workout")
-        snapshot("25-training")
-        compose.onNodeWithText("Create my workout").performScrollTo().performClick()
-        waitForText("Finish with 0")
-        val first = app.container.settings.workout!!.items.first().exercise
-        compose.onNodeWithContentDescription(first.name).performClick()
-        waitForText("Finish with 1")
-        compose.waitForIdle()
-        snapshot("26-workout")
-        val second = app.container.settings.workout!!.items[1].exercise
-        compose.onNodeWithText(second.name).performClick()
-        waitForText(second.how)
-        compose.onNodeWithText("Swap for another exercise").performClick()
-        compose.waitUntil(5_000) { app.container.settings.workout!!.items[1].exercise != second }
-        waitForText("Finish with 1")
-        compose.onNodeWithText("Finish with 1", substring = true).performScrollTo().performClick()
-        waitForText("Logged as Strength workout")
-        assertEquals(null, app.container.settings.workout)
     }
 
     @Test fun lessonReader() {

@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
@@ -64,7 +65,10 @@ internal fun LineChart(points: List<Pair<Long, Double>>, unit: String, title: St
                 drawCircle(LevelUpColors.Parchment, 6.dp.toPx(), at(last))
                 drawCircle(LevelUpColors.IntText, 4.dp.toPx(), at(last))
             }
-            Text("${Units.number(last.second)} $unit", style = MaterialTheme.typography.labelLarge, color = LevelUpColors.Ink, modifier = Modifier.padding(start = 6.dp))
+            val height = if (high > low) (1 - 2 * (last.second - low) / (high - low)).toFloat() else 0f
+            Box(Modifier.height(110.dp).padding(start = 6.dp), contentAlignment = BiasAlignment(-1f, height)) {
+                Text("${Units.number(last.second)} $unit", style = MaterialTheme.typography.labelLarge, color = LevelUpColors.Ink)
+            }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             InkText(shortDate(first.first), faded = true)

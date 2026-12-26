@@ -13,7 +13,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -56,7 +55,7 @@ import kotlinx.coroutines.launch
 fun SummaryScreen(id: Long, justDone: Boolean, onRepeat: () -> Unit, onClose: () -> Unit) {
     val container = LocalContext.current.container
     val workouts = container.workouts
-    val scope = rememberCoroutineScope()
+    val scope = rememberMainScope()
     val settings = rememberSettings()
     val units = settings.units
     val book = rememberBook()
@@ -158,7 +157,7 @@ private const val MAX_DISTANCE = 500.0
 @Composable
 private fun RoutePanel(id: Long, w: WorkoutEntity, kind: CardioKind?, units: Units) {
     val workouts = LocalContext.current.container.workouts
-    val scope = rememberCoroutineScope()
+    val scope = rememberMainScope()
     val points by remember(id) { workouts.routeFlow(id) }.collectAsStateWithLifecycle(emptyList())
     if (points.isEmpty() || kind == null) return
     val route = remember(points) { Route.of(points, kind, workouts.splitMeters()) }

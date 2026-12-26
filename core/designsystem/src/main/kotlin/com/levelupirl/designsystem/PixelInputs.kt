@@ -64,6 +64,7 @@ fun PixelTextField(
                 .padding(top = 2.dp)
                 .background(LevelUpColors.ParchmentShade)
                 .border(PixelUnit, LevelUpColors.WoodDark)
+                .semantics { contentDescription = label }
                 .padding(horizontal = 10.dp, vertical = 8.dp),
         )
     }

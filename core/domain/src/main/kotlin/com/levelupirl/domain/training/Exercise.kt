@@ -51,6 +51,9 @@ enum class ExerciseTag {
     /** A heavy barbell lift that needs safety bars or a spotter. */
     HEAVY,
 
+    /** The weight helps instead of making it harder, so it isn't written down as progress. */
+    ASSISTED,
+
     /** Uses a loaded backpack, which everybody has. */
     BACKPACK,
     FOOTWORK,
@@ -122,7 +125,7 @@ data class Exercise(
     val own: Boolean = false,
 ) {
     /** Lifted with a weight that can be written down. */
-    val hasWeight: Boolean get() = needs.any { it in LOADED }
+    val hasWeight: Boolean get() = needs.any { it in LOADED } && ExerciseTag.ASSISTED !in tags
 
     /** Two weights, one in each hand, so the weight is written per hand. */
     val perHand: Boolean get() = Equipment.DUMBBELLS in needs && !dose.perSide && id !in ONE_DUMBBELL

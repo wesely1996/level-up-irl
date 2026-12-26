@@ -322,7 +322,7 @@ internal val pushExercises: List<Exercise> = listOf(
     ),
     ex(
         "assisted_dip", "Assisted dip machine", Pattern.PUSH, 1, reps(8..12), work(setOf(TRICEPS, CHEST), SHOULDERS),
-        "The more weight you set, the easier it gets.",
+        "More weight makes it easier. Set less when all repetitions feel easy.",
         steps = listOf(
             "Set a weight that helps you enough and kneel on the pad.",
             "Hold the handles with straight arms.",
@@ -330,6 +330,7 @@ internal val pushExercises: List<Exercise> = listOf(
             "Push up and breathe out.",
         ),
         mistakes = listOf("Dropping down fast.", "Going deeper than your shoulders like."),
+        tags = setOf(ASSISTED),
         needs = setOf(MACHINES),
     ),
     ex(

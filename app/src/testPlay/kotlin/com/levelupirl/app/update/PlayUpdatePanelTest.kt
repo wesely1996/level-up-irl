@@ -6,7 +6,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.google.android.play.core.appupdate.testing.FakeAppUpdateManager
-import com.levelupirl.app.ui.TestLevelUpApp
+import com.levelupirl.app.TestLevelUpApp
 import com.levelupirl.designsystem.LevelUpTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule

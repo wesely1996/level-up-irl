@@ -10,7 +10,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -61,7 +60,7 @@ internal const val SAFETY_NOTE = "Stop when something hurts sharply. If you're n
 @Composable
 fun TrainingHall(links: TrainingLinks, onBack: () -> Unit) {
     val container = LocalContext.current.container
-    val scope = rememberCoroutineScope()
+    val scope = rememberMainScope()
     val running by container.player.running.collectAsStateWithLifecycle()
     val book = rememberBook()
 
@@ -137,7 +136,7 @@ internal const val FLAG_ASKED_BODY = "asked_body"
 private fun Today(links: TrainingLinks, onShow: (WorkoutPlan) -> Unit) {
     val container = LocalContext.current.container
     val workouts = container.workouts
-    val scope = rememberCoroutineScope()
+    val scope = rememberMainScope()
     val program by remember { workouts.program }.collectAsStateWithLifecycle(null)
     val spec by produceState<WorkoutSpec?>(null) { value = workouts.suggestion(container.settings.workoutSpec ?: WorkoutSpec()) }
 

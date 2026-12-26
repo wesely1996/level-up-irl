@@ -1,7 +1,6 @@
 package com.levelupirl.app.ui.training
 
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
@@ -65,7 +64,7 @@ fun NavGraphBuilder.trainingRoutes(nav: NavController) {
     composable("exercises") { LibraryScreen(onOpen = { nav.navigate("exercise/$it") }, onNew = { nav.navigate("own") }, onBack = back) }
     composable("exercises/pick") {
         val container = LocalContext.current.container
-        val scope = rememberCoroutineScope()
+        val scope = rememberMainScope()
         LibraryScreen(
             onOpen = {}, onNew = { nav.navigate("own") }, onBack = back,
             onPick = { exercise ->
