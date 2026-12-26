@@ -16,6 +16,7 @@ import com.levelupirl.app.MainActivity
 import com.levelupirl.app.R
 import com.levelupirl.app.container
 import com.levelupirl.app.notify.Notifier
+import com.levelupirl.domain.training.CardioKind
 import com.levelupirl.domain.training.DoseUnit
 import com.levelupirl.domain.training.StepKind
 import kotlinx.coroutines.CoroutineScope
@@ -41,21 +42,28 @@ class WorkoutService : Service() {
         val player = container.player
         val running = player.running.value
         if (running == null) {
-            // Android wants to see a notification even from a service that ends right away.
-            show(WorkoutNotification.empty(this))
-            stop()
-            return START_NOT_STICKY
+            // Android wants to see a notification right away, even if there is nothing left to show.
+            if (show(WorkoutNotification.empty(this))) scope.launch {
+                // Tapped in the notification of a workout from before Android closed the app.
+                player.restore()
+                player.running.value?.let { handle(player, it, intent) } ?: stop()
+            }
+        } else {
+            handle(player, running, intent)
         }
+        return START_NOT_STICKY
+    }
+
+    private fun handle(player: WorkoutPlayer, running: RunningWorkout, intent: Intent?) {
         when (intent?.action) {
             ACTION_PAUSE -> player.togglePause()
             ACTION_NEXT -> player.next(intent.getIntExtra(EXTRA_INDEX, -1), WorkoutNotification.result(running))
         }
-        if (!show(WorkoutNotification.of(this, player.running.value ?: running))) return START_NOT_STICKY
+        if (!show(WorkoutNotification.of(this, player.running.value ?: running))) return
         if (!watching) {
             watching = true
             scope.launch { watch(player) }
         }
-        return START_NOT_STICKY
     }
 
     /** False when Android doesn't allow the service; the workout then only runs while the app is open. */
@@ -139,7 +147,7 @@ internal object WorkoutNotification {
     fun of(context: Context, r: RunningWorkout): Notification {
         val s = r.session
         val step = r.step
-        val b = builder(context).setContentTitle(if (s.isPaused) "Paused: ${StepText.title(r)}" else StepText.title(r)).setContentText(StepText.detail(r))
+        val b = builder(context).setContentTitle(if (s.isPaused) "Paused: ${StepText.title(r)}" else StepText.title(r)).setContentText(route(context, r) ?: StepText.detail(r))
         if (!s.isPaused && step != null) {
             val length = s.length(step)
             b.setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(length != null).setWhen(s.stepAt + (length ?: 0) * 1_000L)
@@ -150,6 +158,13 @@ internal object WorkoutNotification {
             b.addAction(0, label, service(context, WorkoutService.ACTION_NEXT, s.index))
         }
         return b.build()
+    }
+
+    private fun route(context: Context, r: RunningWorkout): String? {
+        val route = r.route ?: return null
+        val units = context.container.settings.current().units
+        val pace = if (r.cardio == CardioKind.RIDE) units.speed(route.meters, route.movingSeconds) else units.pace(route.meters, route.movingSeconds)
+        return listOfNotNull(units.distance(route.meters), pace).joinToString(" · ")
     }
 
     /** What "Done" in the notification saves: the planned set, or what the last one was. */

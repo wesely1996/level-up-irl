@@ -42,6 +42,7 @@ import com.levelupirl.domain.training.CardioFormat
 import com.levelupirl.domain.training.CardioKind
 import com.levelupirl.domain.training.DoneSet
 import com.levelupirl.domain.training.Equipment
+import com.levelupirl.domain.training.Exercise
 import com.levelupirl.domain.training.ExerciseBook
 import com.levelupirl.domain.training.HiitFormat
 import com.levelupirl.domain.training.Intensity
@@ -103,7 +104,7 @@ class TrainingScreensTest : ScreenTest() {
             if (player.running.value?.session?.index == r.session.index) {
                 val item = r.plan.items.getOrNull(step.item)
                 val e = r.exercise
-                player.next(r.session.index, if (step.kind == StepKind.SET && e != null && item != null) DoneSet(e.id, step.item, reps = item.amount, weightKg = if (e.hasWeight) (item.weightKg ?: 20.0) + kg else null) else null)
+                player.next(r.session.index, if (step.kind == StepKind.SET && e != null && item != null) DoneSet(e.id, step.item, reps = item.amount, weightKg = if (e.hasWeight) (item.weightKg ?: startWeight(e)) + kg else null) else null)
             }
         }
         waitFor { player.finished.value != null }
@@ -111,6 +112,13 @@ class TrainingScreensTest : ScreenTest() {
         player.seenFinished()
         meters?.let { workouts.complete(id, it, null) }
         id
+    }
+
+    /** Weights a beginner could really use, because the pictures are shown in the README. */
+    private fun startWeight(e: Exercise): Double = when {
+        Equipment.DUMBBELLS in e.needs -> if (e.dose.low >= 10) 7.5 else 15.0
+        Equipment.KETTLEBELL in e.needs || Equipment.CABLES in e.needs -> 15.0
+        else -> 40.0
     }
 
     @Test fun equipmentRoom() {
@@ -149,7 +157,7 @@ class TrainingScreensTest : ScreenTest() {
         seed()
         var shown = false
         show { NewWorkoutScreen(TrainingType.STRENGTH, onShow = { shown = true }, onOpenEquipment = {}, onBack = {}) }
-        waitForText("min")
+        waitForText("exercises · ")
         snapshot("26-new-workout")
         tap("Gym")
         tap("Push")
@@ -400,8 +408,10 @@ class TrainingScreensTest : ScreenTest() {
         page.value = 1
         waitForText("Sets per muscle")
         tap("30 days")
-        compose.waitUntil(5_000) { compose.onAllNodesWithText("10").fetchSemanticsNodes().isNotEmpty() }
+        waitForText("Not trained") // only for longer times than a week
         compose.waitForIdle()
+        assertEquals(10, runBlocking { workouts.totals(app.clock.today() - 29, app.clock.today()) }.workouts)
+        assertTrue(compose.onAllNodesWithText("10").fetchSemanticsNodes().isNotEmpty())
         snapshot("37-statistics")
         page.value = 2
         waitForText("Your progress")

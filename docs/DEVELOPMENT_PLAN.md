@@ -4,7 +4,7 @@
 > (exercise, learning, creativity) into a cozy pixel-art RPG.
 > Your avatar's stats mirror *you*: they grow when you train and fade when you don't.
 
-**Status:** version 1.4.0; all planned phases are done. §1–4 describe the app as it is today, §5 is its history, and
+**Status:** version 2.0.0; all planned phases are done. §1–4 describe the app as it is today, §5 is its history, and
 §5b lists what's left. Diagrams of every rule and flow: [`FLOWS.md`](FLOWS.md).
 
 ---
@@ -28,7 +28,7 @@ inspiration from their mechanics only. All art, names and content are original.
 
 ## 2. Game design
 
-How the game works in version 1.4.0. The same rules as diagrams, with links to the code: [`FLOWS.md`](FLOWS.md).
+How the game works in version 2.0.0. The same rules as diagrams, with links to the code: [`FLOWS.md`](FLOWS.md).
 
 ### 2.1 Stats
 
@@ -126,13 +126,13 @@ Willpower is **never shown** to the player. It starts at 100 and sets how close 
 - Streaks raise a habit's coins evenly from × 1.0 to × 1.5 at 30 days. Missing a whole day ends the streak.
 - The **activity log** has 29 built-in activities, each training one or more sub-stats (`ActivityCatalog.kt`).
 - Everything logged today can be undone, including its effects on quests, goals, streaks and hidden willpower.
-- **Training room:** builds a workout from the equipment ticked in the equipment room, the measured level, hidden willpower and the
-  time available. A finished workout is logged as one activity that credits the skills it trained.
+- **Training hall:** a complete workout app with 309 exercises, a player with timers, programs, history, statistics, GPS and calorie estimates. A
+  finished workout is logged as one activity that credits the skills it trained. Details: [`WORKOUT_PLAN.md`](WORKOUT_PLAN.md).
 
 ### 2.8 Economy & rewards
 
 - One currency: **coins**. The balance is always the sum of the coin ledger (`coin_transaction`).
-- Sources: activities, workouts, habits, quests, goals, level-ups and 17 badges, which pay once each.
+- Sources: activities, workouts, habits, quests, goals, level-ups and 24 badges, which pay once each.
 - **IRL rewards shop:** the user creates rewards with a coin price ("Chocolate bar: 80", "1 h gaming: 200").
   Claiming one is on the honor system. Rewards can be one-time or repeatable.
 - **Cosmetics shop:** 22 items in 10 slots (hat, face, neck, pet, plant, light, seat, shelf, rug, wall). Some need a level. All are
@@ -228,12 +228,12 @@ test, and the balance can be tuned in one place.
 
 ### 3.3 Data model
 
-Room database `level-up.db`, version 6 (`core/data/.../db/Entities.kt`). Every schema is exported to `core/data/schemas/`, and every migration
+Room database `level-up.db`, version 7 (`core/data/.../db/Entities.kt`). Every schema is exported to `core/data/schemas/`, and every migration
 has a test.
 
 | Table | Holds |
 |---|---|
-| `profile` | One row: name, birth year, sex, looks, total XP, highest rewarded level, hidden willpower, last tick |
+| `profile` | One row: name, birth year, sex, height, looks, total XP, highest rewarded level, hidden willpower, last tick |
 | `sub_stat` | Value and baseline of each sub-stat |
 | `category_activity` | When each category was last trained; drives decay |
 | `habit` | Name, sub-stat, difficulty, streak, best streak, last completed day |
@@ -245,6 +245,7 @@ has a test.
 | `stat_snapshot` | Core stats per day, for the trend charts |
 | `inventory`, `achievement` | Owned cosmetics, unlocked badges |
 | `lesson`, `lesson_progress` | Saved lessons, ticked practice tasks |
+| `body_weight`, `equipment`, `workout`, `workout_set`, `routine`, `own_exercise`, `program`, `route_point`, `session` | Workouts, see [`WORKOUT_PLAN.md` §13](WORKOUT_PLAN.md#13-data) |
 
 Activities, tests, exercises, cosmetics and badges are defined in code, and their ids are stored. **Never rename an id.**
 
@@ -285,6 +286,7 @@ Each phase ended with a releasable APK built by CI on merge to `main`. Unticked 
 | 1.3.0 | 2026-12-22 | 41 lessons, equipment room, training room |
 | 1.3.1 | 2026-12-24 | Restore a backup on the first screen, clearer notes about scores and privacy, Play update fix |
 | 1.4.0 | 2026-12-24 | Minimum age 13, report button for AI lessons (hidden until the form is set up) |
+| 2.0.0 | planned | The workout app: [`WORKOUT_PLAN.md`](WORKOUT_PLAN.md) |
 
 ### Phase 0: Foundations (week 1–2)
 - [x] Development plan (this doc)
@@ -371,11 +373,10 @@ Each phase ended with a releasable APK built by CI on merge to `main`. Unticked 
 
 **Known gaps:**
 
-- Backups don't include settings, the equipment list or a running workout.
+- Backup files don't include settings or a running workout.
+- The body map waits for two pictures, see [`WORKOUT_PLAN.md`](WORKOUT_PLAN.md#16-still-open). Until then, muscles are written as chips.
+- How exact GPS distances are has to be tried on a real phone.
 - The report button for AI lessons stays hidden until its Google Form exists, see [`PLAY_STORE.md`](PLAY_STORE.md).
-
-**Planned next:** the training room becomes a full workout app with categories, a calorie estimate, a workout player and
-programs. The details are in [`WORKOUT_PLAN.md`](WORKOUT_PLAN.md).
 
 **Ideas for later:** at least 60 quiz questions per subject, counting reps with the phone's sensors, translations
 ([`LOCALIZATION.md`](LOCALIZATION.md)), EQ (§10).
@@ -466,9 +467,10 @@ need a phone.
 | 7 | Lessons | **Downloaded on demand**, removed after 7 days unviewed (configurable), with an option to download all and keep them forever. |
 | 8 | EQ stat | **Dropped for now**, possible later feature (§10). |
 | 9 | On-device AI model | **Not shipped**, it conflicts with a light app (2.10). |
-| 10 | Workouts | Built from the **equipment the player picks** in the equipment room. |
+| 10 | Workouts | A complete workout app inside the game, built from the **equipment the player picks**. All of it in one release, 2.0.0. |
 | 11 | Minimum age | **13**, checked by date of birth when a character is created. Only the year is saved. |
 | 12 | Reports about AI lessons | Go to a **private Google Form**, sent from inside the app. |
+| 13 | Calories | An estimate, only with a weight the player enters voluntarily. **No rewards and no goals** for calories or weight. |
 
 ---
 

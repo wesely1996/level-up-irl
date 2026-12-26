@@ -14,9 +14,9 @@ internal const val PLAY = "workout/play"
 private const val PREVIEW = "workout/plan"
 
 /** Opens the summary after a workout. Going back leads to where the workout was started, not to its timers. */
-fun NavController.openSummary(id: Long) = navigate("workout/done/$id") {
-    popUpTo("training")
-    launchSingleTop = true
+fun NavController.openSummary(id: Long) {
+    popBackStack(PLAY, inclusive = true)
+    navigate("workout/done/$id") { launchSingleTop = true }
 }
 
 fun NavController.openPlayer() = navigate(PLAY) { launchSingleTop = true }
@@ -48,7 +48,8 @@ fun NavGraphBuilder.trainingRoutes(nav: NavController) {
     }
     composable(PREVIEW) {
         // Drafts aren't saved: when Android closed the app in the background, there is nothing to show any more.
-        if (LocalContext.current.container.draft.value == null) LaunchedEffect(Unit) { back() }
+        val draft = LocalContext.current.container.draft
+        LaunchedEffect(Unit) { if (draft.value == null) back() }
         PreviewScreen(
             onStarted = { nav.navigate(PLAY) { popUpTo("training") } },
             onAddExercise = { nav.navigate("exercises/pick") },

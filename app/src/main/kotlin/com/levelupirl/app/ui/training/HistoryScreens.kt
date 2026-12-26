@@ -56,6 +56,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.roundToLong
 
 private val MONTH = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)
 
@@ -160,15 +161,16 @@ fun StatisticsScreen(onBack: () -> Unit) {
     var period by rememberSaveable { mutableStateOf(Period.WEEK) }
     val today = container.time.today()
     val history by remember { container.workouts.history }.collectAsStateWithLifecycle(emptyList())
-    val totals by produceState<Pair<WorkoutTotals, WorkoutTotals>?>(null, period, history) {
+    val totals by produceState<Triple<Period, WorkoutTotals, WorkoutTotals>?>(null, period, history) {
         val from = today - period.days + 1
-        value = container.workouts.totals(from, today) to container.workouts.totals(from - period.days, from - 1)
+        value = Triple(period, container.workouts.totals(from, today), container.workouts.totals(from - period.days, from - 1))
     }
 
     ScreenColumn {
         TitleBanner("Statistics", Modifier.fillMaxWidth())
         PixelPanel(Modifier.fillMaxWidth()) { PixelChoiceRow(Period.entries, period, { it.label }, { period = it }) }
-        val (now, before) = totals ?: return@ScreenColumn
+        // Until the numbers of a new choice are there, the old ones keep their own words.
+        val (shown, now, before) = totals ?: return@ScreenColumn
         PixelPanel(Modifier.fillMaxWidth()) {
             Numbers(
                 listOfNotNull(
@@ -177,12 +179,12 @@ fun StatisticsScreen(onBack: () -> Unit) {
                     ("~${Calories.round(now.kcal)}" to "active kcal").takeIf { showCalories && now.kcal > 0 },
                 ),
             )
-            if (now.liftedKg > 0) InkText("Lifted: ${units.weight(now.liftedKg)}", modifier = Modifier.padding(top = 8.dp))
+            if (now.liftedKg > 0) InkText("Lifted: ${units.fromKg(now.liftedKg).roundToLong()} ${units.weight}", modifier = Modifier.padding(top = 8.dp))
             if (now.meters > 0) InkText("Distance: ${units.distance(now.meters)}", modifier = Modifier.padding(top = 4.dp))
             if (before.workouts > 0) {
-                InkText("The ${period.label} before: ${before.workouts} ${if (before.workouts == 1) "workout" else "workouts"}, ${before.seconds / 60} minutes", faded = true, modifier = Modifier.padding(top = 8.dp))
+                InkText("The ${shown.label} before: ${before.workouts} ${if (before.workouts == 1) "workout" else "workouts"}, ${before.seconds / 60} minutes", faded = true, modifier = Modifier.padding(top = 8.dp))
             }
-            if (period == Period.WEEK) InkText("Health advice for adults: at least 150 minutes of moderate activity a week.", faded = true, modifier = Modifier.padding(top = 4.dp))
+            if (shown == Period.WEEK) InkText("Health advice for adults: at least 150 minutes of moderate activity a week.", faded = true, modifier = Modifier.padding(top = 4.dp))
         }
         PixelPanel(Modifier.fillMaxWidth()) {
             SectionTitle("Sets per muscle", Modifier.padding(bottom = 8.dp))
@@ -190,7 +192,7 @@ fun StatisticsScreen(onBack: () -> Unit) {
             if (rows.isEmpty()) InkText("No sets in this time.", faded = true)
             BarRows(rows.map { it.first.label to it.second }, "sets")
             val missing = com.levelupirl.domain.training.Muscle.entries.filter { it !in now.sets }
-            if (rows.isNotEmpty() && missing.isNotEmpty() && period != Period.WEEK) InkText("Not trained: ${missing.joinToString { it.label.lowercase() }}", faded = true, modifier = Modifier.padding(top = 8.dp))
+            if (rows.isNotEmpty() && missing.isNotEmpty() && shown != Period.WEEK) InkText("Not trained: ${missing.joinToString { it.label.lowercase() }}", faded = true, modifier = Modifier.padding(top = 8.dp))
         }
         InkTextOnWood("Progress of a single exercise is on its page under Exercises.")
         PixelButton("Back", onClick = onBack, modifier = Modifier.fillMaxWidth())

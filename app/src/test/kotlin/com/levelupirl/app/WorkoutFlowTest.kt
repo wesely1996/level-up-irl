@@ -2,6 +2,7 @@ package com.levelupirl.app
 
 import android.app.NotificationManager
 import android.content.Intent
+import android.os.Looper
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -18,6 +19,7 @@ import com.levelupirl.domain.goals.GoalSpec
 import com.levelupirl.domain.stats.Sex
 import com.levelupirl.domain.training.DoneSet
 import com.levelupirl.domain.training.PlanItem
+import com.levelupirl.domain.training.Session
 import com.levelupirl.domain.training.StepKind
 import com.levelupirl.domain.training.WorkoutPlan
 import com.levelupirl.domain.training.WorkoutSpec
@@ -128,6 +130,45 @@ class WorkoutFlowTest {
         press("Go on")
         press("Skip")
         assertEquals("Push-ups", title())
+        controller.destroy()
+    }
+
+    @Test fun startingAnotherWorkoutAsksFirst() {
+        runBlocking { player.start(plan) }
+        ActivityScenario.launch(MainActivity::class.java).use {
+            tap("Log", scroll = false)
+            tap("Continue your workout")
+            tap("Menu", scroll = false)
+            tap("Leave it running", scroll = false)
+            waitFor("In progress")
+            repeat(2) { round ->
+                tap("Strength")
+                waitFor("exercises · ")
+                tap("Show my workout", scroll = false)
+                tap("Start", scroll = false)
+                waitFor("is still running")
+                if (round == 0) {
+                    tap("Go back to the other", scroll = false)
+                    waitFor("Squats")
+                    assertEquals(plan.title, player.running.value!!.plan.title)
+                    tap("Menu", scroll = false)
+                    tap("Leave it running", scroll = false)
+                } else {
+                    tap("Start this one", scroll = false)
+                    waitFor("WARM-UP")
+                }
+            }
+            assertTrue(player.running.value!!.plan.title != plan.title)
+        }
+    }
+
+    /** Android closed the app while the notification stayed. */
+    @Test fun theNotificationWakesAClosedApp() {
+        val session = Session(plan, app.clock.nowMillis())
+        runBlocking { app.container.workouts.saveSession(session) }
+        val intent = Intent(app, WorkoutService::class.java).setAction(WorkoutService.ACTION_PAUSE)
+        val controller = Robolectric.buildService(WorkoutService::class.java, intent).create().startCommand(0, 1)
+        compose.waitUntil(5_000) { shadowOf(Looper.getMainLooper()).idle(); player.running.value?.session?.isPaused == true }
         controller.destroy()
     }
 }

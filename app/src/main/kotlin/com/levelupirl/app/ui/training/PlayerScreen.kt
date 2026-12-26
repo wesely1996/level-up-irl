@@ -53,6 +53,7 @@ import com.levelupirl.designsystem.PixelIcon
 import com.levelupirl.designsystem.PixelPanel
 import com.levelupirl.designsystem.TitleBanner
 import com.levelupirl.domain.training.Calories
+import com.levelupirl.domain.training.CardioKind
 import com.levelupirl.domain.training.DoneSet
 import com.levelupirl.domain.training.DoseUnit
 import com.levelupirl.domain.training.Equipment
@@ -423,7 +424,7 @@ private fun GpsPanel(r: RunningWorkout, now: Long, settings: Settings, player: W
         Numbers(
             listOf(
                 settings.units.distance(route?.meters ?: 0.0) to "distance",
-                (route?.let { paceOrSpeed(it, r, settings.units) } ?: "–") to if (r.cardio?.name == "RIDE") "speed" else "pace",
+                (route?.let { paceOrSpeed(it, r, settings.units) } ?: "–") to if (r.cardio == CardioKind.RIDE) "speed" else "pace",
             ),
         )
         if (player.signalLost(now) && !r.session.isPaused) InkText("Waiting for the GPS signal. It works best under the open sky.", faded = true, modifier = Modifier.padding(top = 6.dp))
@@ -432,7 +433,7 @@ private fun GpsPanel(r: RunningWorkout, now: Long, settings: Settings, player: W
 }
 
 private fun paceOrSpeed(route: Route, r: RunningWorkout, units: Units): String? =
-    if (r.cardio?.name == "RIDE") units.speed(route.meters, route.movingSeconds) else units.pace(route.meters, route.movingSeconds)
+    if (r.cardio == CardioKind.RIDE) units.speed(route.meters, route.movingSeconds) else units.pace(route.meters, route.movingSeconds)
 
 // --- Without timers ---
 

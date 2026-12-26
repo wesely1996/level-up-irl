@@ -1,6 +1,6 @@
 # Privacy Policy: Level Up IRL
 
-_Last updated: 2026-12-24_
+_Last updated: 2026-12-26_
 
 Level Up IRL is built to be private by design. **The app never sends the developer anything on its own.** There are no accounts, no ads,
 no analytics and no tracking. Only one optional feature sends anything about you: lessons written by an AI provider that you
@@ -8,15 +8,26 @@ set up yourself. The developer gets something only if you choose to report such 
 
 ## What stays on your phone
 Everything you enter: your character, birth year and sex (used only to compare your
-fitness tests with people like you, and to check the minimum age), habits, activities, workouts, equipment, test results, goals, rewards and
-lessons. It is stored only in the app's private storage on your device.
+fitness tests with people like you, to check the minimum age and to estimate calories), weight and height if you enter them, habits, activities,
+workouts, recorded routes, equipment, test results, goals, rewards and lessons. It is stored only in the app's private storage on your device.
 
 - **Android backup:** if you use Android's own device backup, the game database is
   included in it, under your Google account and Google's terms. App settings and API keys are not included.
-- **Backup files:** when you export a backup, you choose where the file goes. It contains your whole character and history, but no API keys.
+- **Backup files:** when you export a backup, you choose where the file goes. It contains your whole character and history, also weight, height and
+  workouts, but no API keys. Recorded routes are left out unless you switch them on in the settings.
+
+## Weight, height and workouts
+Weight and height are optional. The app uses them only to estimate the calories of your training. You can change or delete them at any time on the
+Body page of the training hall. The questions about your health before the first workout are not saved. The app is not a medical device.
+
+## Location
+The app asks for your location only if you switch on GPS for a run, walk or ride. It is used only while that workout is running, also when the
+screen is off, to measure distance and pace and to draw your route. Android shows a notification during that time. Routes stay on your phone and are
+never sent anywhere. They can show where you live, so you can delete a single route or all of them, and keep the workout. Android's own backup
+(above) includes them.
 
 ## When the app goes online
-Only for these features. Your name, birth year and sex are never sent.
+Only for these features. Your name, birth year, sex, weight, height, workouts and location are never sent.
 
 | Feature | Sends | To |
 |---|---|---|
@@ -32,7 +43,7 @@ Your API key is encrypted on the device with the Android Keystore and is only se
 provider you chose.
 
 ## Notifications
-Reminders are created on the device. No push server is involved.
+Reminders and the workout timer are created on the device. No push server is involved.
 
 ## Children
 The app is for players aged 13 and over. New players enter their date of birth. The app uses it to check the age, saves only the year, and keeps that on the phone.

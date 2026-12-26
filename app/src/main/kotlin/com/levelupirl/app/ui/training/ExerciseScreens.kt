@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -73,7 +74,7 @@ fun LibraryScreen(onOpen: (String) -> Unit, onNew: () -> Unit, onBack: () -> Uni
     var search by rememberSaveable { mutableStateOf("") }
     var kind by rememberSaveable { mutableStateOf(Kind.ALL) }
     var muscle by rememberSaveable { mutableStateOf<Muscle?>(null) }
-    var level by rememberSaveable { mutableStateOf(0) }
+    var level by rememberSaveable { mutableIntStateOf(0) }
     var onlyMine by rememberSaveable { mutableStateOf(false) }
     var filters by rememberSaveable { mutableStateOf(false) }
     val mine = owned.values.flatten().toSet() + Equipment.PARK

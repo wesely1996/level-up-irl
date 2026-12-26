@@ -1,17 +1,18 @@
-# Workout app plan
+# The workout app
 
-**Status: planned, nothing here is built yet.** Written for version 1.4.0, 2026-12-26.
+**Status: built for version 2.0.0** (2026-12-26). This document says what the workout part does and why. How it works step by
+step is in [`FLOWS.md`](FLOWS.md#10-workouts).
 
-The training room becomes a complete workout app inside Level Up IRL: choose a type of training, where, which
+The old training room is a complete workout app inside Level Up IRL: choose a type of training, where, which
 muscles, how hard and how long, then get guided through it with timers, records, statistics and a calorie estimate.
 It stays offline, free of accounts and part of the game.
 
-Contents: [decisions](#1-decisions) · [today](#2-what-exists-today) · [categories](#3-categories) ·
+Contents: [decisions](#1-decisions) · [before](#2-what-was-there-before) · [categories](#3-categories) ·
 [intensity](#4-intensity) · [exercises](#5-exercise-library) · [calories](#6-calories) ·
 [weight and height](#7-weight-and-height) · [screens](#8-screens) · [player](#9-workout-player) ·
 [progress](#10-progress-programs-and-own-workouts) · [game](#11-how-it-fits-the-game) ·
 [safety](#12-safety-and-age) · [data](#13-data) · [privacy and Play](#14-privacy-and-google-play) ·
-[releases](#15-releases) · [owner](#16-needed-from-the-owner) · [risks](#17-risks) · [sources](#18-sources)
+[release](#15-release-200) · [still open](#16-still-open) · [risks](#17-risks) · [sources](#18-sources)
 
 ## 1. Decisions
 
@@ -20,107 +21,100 @@ Decided by the owner:
 | Question | Decision |
 |---|---|
 | Exercise pictures | A **body map** that lights up the trained muscles, plus numbered steps. No picture per exercise for now. |
-| Outdoor cardio | **Timer first**, the player types the distance. GPS is a separate last release. |
+| Outdoor cardio | Timer, and distance by **GPS** when the player wants it. |
 | Weight and height | **Asked** when a character is created, **can be skipped**. Without a weight there are no calories. |
-| Delivery | **In steps**, each release usable by itself. |
+| Delivery | **One release** with everything: 2.0.0. |
 
-Proposed in this plan, open to change:
+Chosen while building:
 
-| Topic | Proposal |
+| Topic | Choice |
 |---|---|
-| Calories | "Active" calories: what the workout burned on top of sitting still. Always shown as an estimate ("about 150"). |
+| Calories | "Active" calories: what the workout burned on top of sitting still. Always shown as an estimate ("~150"). |
 | Calories and the game | Calories never pay XP or coins. No calorie goals, no weight-loss goals, no BMI. |
 | Under 18 | Calories start switched off and can be switched on. No heavy low-rep sets and no one-rep-max estimates (§12). |
-| Units | kg/cm or lb/ft and km or miles, preset from the phone's region, changeable in Settings. |
+| Units | kg/cm/km or lb/ft/mi, preset from the phone's region, changeable in Settings. |
 | Logging | Every set can be logged with weight and reps. A simple mode with one tick per exercise stays. |
-| Food diary | Not planned. It would need a food database, and the app stays light. |
+| Food diary | None. It would need a food database, and the app stays light. |
 
-## 2. What exists today
+## 2. What was there before
 
-119 exercises in 9 movement patterns, 18 kinds of equipment, 7 workout types, lengths from 15 to 60 minutes. The
-generator picks by equipment, measured level and hidden willpower. A workout is a list with one tick per exercise.
+Version 1.4.0 had 119 exercises, 18 kinds of equipment, 7 workout types and a list with one tick per exercise. It had no muscle
+groups, places, intensity, timers, weights, history, records, programs, own workouts or calories.
 
-Missing: muscle groups, gym or home as a choice, intensity, timers, weights, history, records, programs, own workouts
-and calories. Only 5 exercises use weight machines, and there are none for biceps, triceps or calves alone.
-
-What stays: the equipment room, the level per skill, willpower, swapping an exercise, one reward per workout with undo,
-and all saved exercise ids.
+What stayed: the equipment room, the level per skill, hidden willpower, swapping an exercise, one reward per workout with undo,
+and all saved exercise ids. An update moves the equipment list and a running workout to their new places.
 
 ## 3. Categories
 
-The player answers up to five questions on one screen. Each answer narrows the next, impossible choices don't appear,
-and the last choice is remembered. **"Pick for me"** skips all of them.
+The player picks a type in the training hall and answers a few questions on one page. Each answer narrows the next, impossible
+choices don't appear, and the last choice is remembered. **"Pick for me"** and the training hall's own suggestion skip all of them.
 
 ```mermaid
 flowchart LR
     A[Type] --> B[Place] --> C[Target or format] --> D[Intensity] --> E[Length] --> F[Preview: exercises, minutes, calories]
-    P[Pick for me] --> F
+    P[Suggestion, program or own workout] --> F
     F --> G[Start]
 ```
 
 | Type | Place | Target | Extra choice |
 |---|---|---|---|
 | **Strength** | Home · Gym | Full body, upper body, lower body, push, pull, core, or 1 to 3 single muscles | Goal: strength, muscle or endurance |
-| **Calisthenics** | Floor only · Bars and rings | Same as strength | Skills: first push-up, first pull-up, dip, handstand, single-leg squat, L-sit, muscle-up |
-| **Cardio** | Outdoors · Machine · At home · Pool | Run, walk, ride · treadmill, bike, rower, elliptical, stairs · jump rope, step, shadow boxing · swim | Steady, intervals, hills; by time or by distance |
-| **HIIT and circuits** | Home · Gym | Full body, upper body, lower body, core | 20/10, 30/30, 40/20, every minute on the minute, as many rounds as possible |
-| **Flexibility** | Anywhere | Full body, hips and legs, back, shoulders and neck, splits | Stretching, mobility, yoga flow; morning, after training, before bed |
-| **Balance and agility** | Anywhere | Balance, footwork, jumps, reaction | none |
-| **Sport** | Anywhere | About 20 sports, such as football, basketball, tennis, climbing, martial arts, dancing | Logged only: minutes and effort |
+| **Calisthenics** | Home · Gym · Outdoors | Same as strength | Skills: first push-up, first pull-up, dip, handstand, single-leg squat, L-sit, muscle-up |
+| **Cardio** | Outdoors · Home · Gym · Pool | Run, walk, ride · treadmill, bike, rower, elliptical, stairs · jump rope, step, shadow boxing · swim | Steady, intervals, hills; by time or by distance |
+| **HIIT and circuits** | Home · Gym | Full body, upper body, lower body, core | 20/40, 30/30, 40/20, 20/10, every minute on the minute, as many rounds as possible |
+| **Flexibility** | Anywhere | Full body, hips and legs, back, shoulders and neck, splits | Stretching, mobility, yoga flow, morning, before bed, foam rolling |
+| **Balance and agility** | Home · Gym | Mixed, balance, footwork, jumps, reaction | none |
+| **Sport** | Anywhere | 32 sports, such as football, basketball, tennis, climbing, martial arts, dancing, and "something else" | Logged only: minutes and effort |
 
 **Single muscles (15):** chest, shoulders, biceps, triceps, forearms, abs, side abs, upper back, lats, lower back,
 glutes, front thighs, back thighs, inner thighs, calves.
 
 **Place and equipment:** the equipment room gets two lists, *Home* and *Gym*. The gym list starts with everything a
-normal gym has, and the player unticks what is missing. Players who tapped "I go to a gym" before keep their list as
-the gym list. New equipment: elliptical, stair climber, cable machine, punching bag, foam roller.
+normal gym has, and the player unticks what is missing. Players who tapped "I go to a gym" before 2.0 get their list as
+the gym list, everyone else as the home list. New equipment: elliptical, stair climber, cable machine, punching bag, foam roller.
 
 **Length:** 10, 15, 20, 30, 45, 60, 75 or 90 minutes.
 
 ## 4. Intensity
 
-The player picks how hard today should feel. The measured level still decides *which* exercises are suitable, and hidden
-willpower still fine-tunes the amounts inside the chosen range.
+The player picks how hard today should feel. The measured level decides *which* exercises are suitable, and hidden
+willpower fine-tunes the amounts inside the chosen range.
 
 | | Light | Moderate | Hard |
 |---|---|---|---|
-| Weights: sets × reps | 2 × 12–15 | 3 × 8–12 | 4 × 5–8 |
+| Reps with weights, muscle goal | 12–15 | 8–12 | 6–8 |
+| Reps with weights, strength goal | 8–10 | 5–8 | 3–5 |
+| Reps with weights, endurance goal | 15–20 | 15–20 | 20–25 |
 | Reps left in the tank | 4 or more | 2 to 3 | 1 to 2 |
-| Rest between sets | 60 s | 90 s | 150 s |
-| Bodyweight | An easier variant | At the player's level | A harder variant or a slower tempo |
 | Cardio, talk test | Full sentences | Short sentences | Single words |
-| HIIT | Low-impact, 20 s on / 40 s off | 30/30 | 40/20 or 20/10 |
-| Stretching | 1 × 30 s | 2 × 30 s | 3 × 45 s, never into pain |
+| HIIT, suggested | 20 s on, 40 s off | 30/30 | 40/20 |
 
-The strength goal shifts the reps: strength fewer, endurance more. After a hard day for a muscle, "Pick for me"
-leaves that muscle alone for two days.
+Exercises for small muscles never go below 10 reps, and players under 18 never below 8. "How did it feel?" after a workout moves the
+next suggestion: once too hard makes it easier, twice too easy makes it harder. After a hard workout, the suggestion spares the same
+muscles for two days, after a normal one for a day.
 
 ## 5. Exercise library
 
-From 119 to **about 250** exercises. Existing ids never change.
+**309 exercises** in `core/domain/.../training/catalog/`, one file per group. Ids that existed before 2.0 didn't change.
 
-| Group | Today | Target | Mainly new |
-|---|---|---|---|
-| Chest, shoulders, triceps | 18 | 52 | Incline and cable presses, flys, lateral raises, triceps work, handstand steps |
-| Back, biceps, forearms | 15 | 38 | Curls, cable and machine rows, shrugs, pull-up steps, grip work |
-| Front and inner thighs, calves | 15 | 32 | Leg extension, hack squat, lunges, calf raises, single-leg squat steps |
-| Glutes, back thighs, lower back | 12 | 24 | Hip abduction, back extension, cable pull-through, Nordic curl steps |
-| Abs and side abs | 16 | 26 | Cable work, leg raises, L-sit steps |
-| Cardio | 10 | 20 | Elliptical, stairs, hills, tempo, swim sets |
-| HIIT and agility | 13 | 18 | Low-impact versions, punching bag, ladder steps |
-| Balance | 7 | 10 | Harder single-leg work |
-| Stretching, mobility, yoga | 13 | 30 | Stretches for every muscle, yoga poses in flows, foam roller |
-| **Total** | **119** | **250** | |
+| Group | Exercises |
+|---|---|
+| Chest, shoulders, triceps | 53 |
+| Back, biceps, forearms | 45 |
+| Front and inner thighs, calves | 35 |
+| Glutes, back thighs, lower back | 29 |
+| Abs and side abs | 33 |
+| Cardio | 29 |
+| HIIT and agility | 29 |
+| Balance | 10 |
+| Stretching, mobility, yoga, foam rolling | 46 |
 
-Each exercise gets, besides today's name, level, equipment and dose:
+Each exercise has a name, level, equipment, dose, main and helping muscles, numbered steps, common mistakes, and where it makes sense an
+easier variant. The variants form ladders such as wall push-up → incline → push-up → decline. Tests check that every exercise is
+complete and that every possible choice gives a workout.
 
-- types it belongs to, main muscles and helping muscles
-- 3 to 5 numbered steps, 1 to 3 common mistakes and a breathing hint
-- an easier and a harder variant, which form ladders such as wall push-up → incline → push-up → decline
-- what is recorded: weight and reps, reps, time, or time and distance
-
-**Body map:** a pixel-art figure from the front and the back. Main muscles glow gold, helping muscles pale gold, and the
-names are always written next to it. The same figure shows the target choice and the week's trained muscles.
+**Body map:** until the two pictures exist, the muscles are written as chips, main muscles in gold and helping muscles paler. The pictures
+will replace the chips without other changes.
 
 ## 6. Calories
 
@@ -132,6 +126,7 @@ names are always written next to it. The same figure shows the target choice and
 - Resting energy uses the Harris–Benedict equation the Compendium prints, from weight, height, age and sex. Without a
   height it is 1 kcal per kg and hour.
 - Height changes the result little: about 2 % in the average-sized examples below, 9 % in the heavier one.
+- Padel and pickleball have no value in the Compendium, so the sports list has "something else" for them.
 
 | Training | Light | Moderate | Hard |
 |---|---|---|---|
@@ -170,7 +165,7 @@ Without a distance: running 7.5 (12020), walking 3.5 (17160), cycling 7.0 (01014
 | HIIT, hard, 15 min | 201 | 150 | 307 |
 | Brisk walk, 30 min | 154 | 115 | 242 |
 
-**Where it appears:** preview, player (counts up), summary, history, weekly statistics, and for physical activities
+**Where it appears:** preview, player (counts up), summary, history, statistics, and for physical activities
 added in the Log tab. The time that counts is the real training time without pauses.
 
 **Limits, said in the app:** the values are averages for adults aged 19 to 59 and don't know fitness or technique.
@@ -178,27 +173,27 @@ Numbers are rounded to 5 kcal.
 
 ## 7. Weight and height
 
-- **New players:** one page after date of birth and sex: "For the calorie counter. You can skip this." Two fields with a
-  unit switch, and buttons *Continue* and *Skip*.
+- **New players:** a part of the character page after date of birth and sex, marked optional, with a unit switch. Empty fields are fine.
 - **Existing players:** one card in the training hall, *Add* or *Not now*. *Not now* never asks again.
-- **Later:** a *Body* page in Settings and in the training hall to change, add or **delete** both values.
+- **Later:** a *Body* page in the training hall to change, add or **delete** both values.
 - **History:** each new weight is saved with its day, and a small chart shows it. No target weight, no reminders, no
   judging text or colors.
-- **Old workouts** keep their number, because the weight used is saved with each workout.
+- **Old workouts** keep their number, because the weight used is saved with each workout. Deleting weight and height removes it
+  there too, only the calories stay.
 - Accepted: 25 to 300 kg and 100 to 250 cm. Anything else asks to check the number.
 
 ## 8. Screens
 
-The five tabs stay. The Log and Coach tabs open the training hall.
+The five tabs stayed. The Log and Coach tabs open the training hall.
 
 | Screen | Contents |
 |---|---|
-| **Training hall** | Continue a running workout, today's suggestion, tiles for the types, programs, own workouts, history, library, equipment, body |
-| **New workout** | The choices from §3 on one page, with a live line such as "6 exercises · 32 min · about 150 kcal" |
-| **Preview** | The list with sets, reps and rest. Swap, remove, add, reorder, save as own workout, start |
+| **Training hall** | Continue a running workout, the program's next workout, a suggestion, tiles for the types, sports, this week, programs, own workouts, exercises, history, statistics, equipment, body |
+| **New workout** | The choices from §3 on one page, with a live line such as "6 exercises · 32 min · ~150 kcal" |
+| **Preview** | The list with sets, reps and rest. Change, swap, remove, add, reorder, shuffle, save as own workout, start |
 | **Player** | See §9 |
 | **Summary** | Time, sets, total weight lifted, distance, calories, new records, body map, XP and coins, "How hard was it?" |
-| **Exercise library** | Search and filters: type, muscle, equipment, level |
+| **Exercise library** | Search and filters: kind, muscle, own equipment, level |
 | **Exercise page** | Body map, steps, mistakes, easier and harder variant, own records and history |
 | **History** | Calendar and list; open, repeat or delete a workout |
 | **Statistics** | See §10 |
@@ -212,34 +207,38 @@ One big card at a time, made for a phone lying on the floor.
   be skipped.
 - **Sets:** the last weight and reps are filled in; plus and minus buttons change them, one tap finishes a set. Warm-up
   sets don't count toward records.
-- **Rest timer** starts by itself: skip, add 15 s, beep and vibration at the end, next exercise shown.
-- **Timed exercises and intervals:** 3-2-1 start, big countdown, round counter, a sound for every change.
+- **Rest timer** starts by itself: skip, add 15 s, ticks in the last three seconds, sound and vibration at the end, next exercise shown.
+- **Timed exercises and intervals:** ten seconds to get ready, big countdown, round counter, a sound for every change.
 - **Spoken cues** (optional) with the phone's own voice: "Run", "Walk", "10 seconds left".
-- **Cardio:** stopwatch or countdown, distance entered at the end, pace and speed calculated.
-- **Extras:** supersets, plate calculator for barbells, note per exercise, swap or skip at any time.
+- **Cardio:** stopwatch with a goal in minutes or distance. The distance comes from GPS or is typed in at the end.
+- **GPS** for runs, walks and rides: distance, pace or speed, splits per kilometer or mile, and a pause by itself at traffic
+  lights. The route is drawn as a line without a map, because maps need the internet.
+- **Extras:** supersets, plate calculator for barbells, note per exercise, going back, swap or skip at any time.
 - **Pause** by hand, and by itself after 20 minutes without a tap, so a forgotten workout doesn't earn hours.
-- **Keeps running** when the phone is locked or another app is open, with the timer in a notification. The app being
+- **Keeps running** when the phone is locked or another app is open, with the timer and buttons in a notification. The app being
   closed or the phone restarting doesn't lose the workout.
-- **Simple mode:** the list with one tick per exercise, as today.
+- **Simple mode:** the list with one tick per exercise, without timers.
 
-*Technical:* times are calculated from saved start times, never counted in the background. A foreground service of type
-`health` keeps sounds on time while locked. By the Android docs it needs `FOREGROUND_SERVICE_HEALTH` and one listed
-sensor permission; `HIGH_SAMPLING_RATE_SENSORS` only has to be declared, so no permission question appears. If Google
-Play objects to that, the fallback is keeping the screen on during a workout.
+*Technical:* times are calculated from saved start times, never counted in the background
+([`Session.kt`](../core/domain/src/main/kotlin/com/levelupirl/domain/training/Session.kt)). A foreground service of type
+`health`, with GPS also `location`, keeps sounds on time while locked. The type needs `FOREGROUND_SERVICE_HEALTH` and one listed
+sensor permission; `HIGH_SAMPLING_RATE_SENSORS` only has to be declared, so no permission question appears, and the app never reads a
+sensor through it. If Google Play objects to that, the fallback is keeping the screen on during a workout.
 
 ## 10. Progress, programs and own workouts
 
-**Next weight or reps.** When every set reaches the top of the range, the app suggests a bit more next time: 2.5 kg for
-the upper body, 5 kg for the lower body, or the smallest step the player has. After two failed workouts it suggests 10 %
-less. Bodyweight exercises first add reps, then move to the harder variant.
+**Next weight or reps.** First one more rep, and when every set reaches the top of the range, a bit more weight: 2.5 kg for
+the upper body, 5 kg for the lower body, or the smallest step the player set. After two failed workouts or a break of four weeks it
+suggests 10 % less. Bodyweight exercises add reps up to the top of their range. Machines that help, such as the assisted
+dip, have no weight progress, because more weight makes them easier.
 
 **Records:** heaviest weight, most reps, longest hold, fastest pace, longest distance, and an estimated one-rep max for
 adults (`weight × (1 + reps ÷ 30)`, only from sets of up to 10 reps).
 
-**Statistics** by week, month and year: workouts, minutes, active calories, weight lifted, distance, sets per muscle on
-the body map, and a progress chart per exercise.
+**Statistics** for 7 days, 30 days and a year: workouts, minutes, active calories, weight lifted, distance and sets per muscle. The
+history has a calendar, and each exercise has its own progress chart.
 
-**Own workouts:** build from scratch, save a generated one, or repeat an old one. **Own exercises:** name, type,
+**Own workouts:** build one from scratch, save any workout from the preview, or repeat an old one from the history. **Own exercises:** name, type,
 muscles, equipment and what to record; they work everywhere, also in the generator.
 
 **Programs:**
@@ -256,7 +255,8 @@ muscles, equipment and what to record; they work everywhere, also in the generat
 | More flexible | 4 weeks | 5 short ones | Home |
 
 The player picks the weekdays. A missed day moves the plan and costs nothing. Every fourth week is lighter in the 8-week
-programs. One program runs at a time, and its next workout is the training hall's suggestion.
+programs. The exercises stay the same for four weeks, so progress shows. One program runs at a time, and its next workout is at the top of
+the training hall.
 
 ## 11. How it fits the game
 
@@ -265,10 +265,8 @@ programs. One program runs at a time, and its next workout is the training hall'
   either: they are typed in by hand.
 - **Skills** are credited by movement pattern as today. New exercises for single muscles count for their pattern (curls
   for pull, calf raises for legs).
-- **Goals:** a new kind, "3 workouts this week". Existing goals keep counting workouts.
+- **Goals:** a new kind, "3 workouts" a week. Workouts of at least five minutes count, also ones logged by hand.
 - **Badges, paid once:** first workout, 10, 50 and 100 workouts, all types tried, first program finished, first record.
-- **Coach and widgets:** the coach's workout tip opens the new screen with the choices filled in. A widget for the next
-  workout is an idea for later.
 
 ## 12. Safety and age
 
@@ -277,100 +275,74 @@ programs. One program runs at a time, and its next workout is the training hall'
   only that the page was seen.
 - "Stop when something hurts sharply" stays on every workout. Heavy barbell exercises mention safety bars or a spotter.
 - **Under 18:** calories start switched off, sets have at least 8 reps, and there are no one-rep-max estimates. Only the
-  birth year is saved, so in doubt the app assumes the younger age. *This is my cautious choice; it gets checked against
-  published youth training advice before release 1.*
+  birth year is saved, so in doubt the app assumes the younger age. The rep limit fits published advice for young people, which
+  recommends 8 to 15 reps ([CSEP](https://sfu.ca/~ryand/kin343/CSEPKids.pdf), [NSCA](https://pubmed.ncbi.nlm.nih.gov/19620931/)). Leaving
+  out the one-rep max is my own cautious choice.
 - The app is not a medical device, and says so in Settings and in the store description.
 
 ## 13. Data
 
-New exercises stay in Kotlin (`core/domain/.../training/`), split into one file per group, so the compiler and tests
-check them. The text is small compared to the 25 MB app limit (now 4.2 MB).
+Exercises, programs and sports are Kotlin code, so the compiler and tests check them. Everything else is in database version 7, which has a tested
+migration from version 6. The backup format is 7 too, and older backups still load.
 
-| Release | Database | New |
-|---|---|---|
-| 1 | v7 | `profile.heightCm`; `body_weight` (day, kg); `workout` (day, start, end, type, place, target, intensity, minutes, calories, weight used, linked reward); `workout_exercise`; `equipment` (home and gym lists) |
-| 2 | v8 | `workout_set` (exercise, set, reps, weight, seconds, distance, warm-up or not); running workout with its timers |
-| 3 | v9 | `routine` and `routine_exercise`; `own_exercise`; `program_progress` |
-| 4 | v10 | `route_point` |
+| Table | Holds |
+|---|---|
+| `profile.heightCm`, `body_weight` | Height, and the weight per day |
+| `equipment` | The home and gym lists |
+| `workout`, `workout_set` | Finished workouts with everything they need to be shown again, and their sets |
+| `routine`, `own_exercise`, `program` | Own workouts, own exercises, started programs |
+| `route_point` | GPS positions |
+| `session` | The running workout, not part of backup files |
 
-- Every version gets a tested migration, and the backup format rises with it. Older backups still load.
-- The equipment list moves from the settings into the database, so backups include it from now on.
+- The equipment list moved from the settings into the database, so backups include it.
 - Weights are saved in kg and distances in meters. Units only change what is shown.
-- A workout that is running during the update is kept.
-- Undoing a workout's reward deletes the workout, and deleting a workout takes back its reward if it is from today.
+- Undoing a workout's reward deletes the workout, and deleting a workout from today takes back its reward.
 
 ## 14. Privacy and Google Play
 
-- Weight, height and workouts are never sent to the AI provider, in a report or anywhere else by the app.
-- They **are** part of the backup file and of Android's own backup to the player's Google account, like all game data.
-  The onboarding text says so, and `PRIVACY.md` gets a section.
-- **Data safety form:** data that is only processed on the phone and not sent off it doesn't need to be disclosed.
-- **Health apps declaration** in the Play Console, and this sentence in the store description: "not a medical device and
-  does not diagnose, treat, cure, or prevent any medical condition", plus the advice to ask a professional.
-- **From release 2:** the foreground service must be declared with a description and a short video.
-- **From release 4:** location permission "while using the app". A run starts with the app open, so background location
-  shouldn't be needed. The policy text for it gets checked then.
+- Weight, height, workouts and routes are never sent to the AI provider, in a report or anywhere else by the app.
+- They **are** part of the backup file and of Android's own backup to the player's Google account, like all game data. Routes are
+  left out of backup files unless the player switches them on, because they show where the player lives. Android's own backup
+  includes them. The app and [`PRIVACY.md`](PRIVACY.md) say so.
+- Routes can be deleted one by one or all at once. The distance stays.
+- Location is only asked for when the player switches GPS on, only "while using the app", and only used while that workout runs.
+- What Google Play wants to know about all this is in [`PLAY_STORE.md`](PLAY_STORE.md).
 
-## 15. Releases
+## 15. Release 2.0.0
 
-Each release: tests, lint, screenshots, updated `FLOWS.md`, `PRIVACY.md` and `PLAY_STORE.md`, and a check that an update
-from the previous version keeps all data.
+- [x] Weight and height: character page, card for existing players, body page, units
+- [x] Types, places, targets, intensity, goal and length; new workout screen and preview
+- [x] Exercise library with 309 exercises, muscles, steps and variants; library and exercise pages
+- [x] Calories in workouts and for physical activities in the Log tab; sports with effort
+- [x] Home and gym equipment lists
+- [x] Player with sets, rest timer, intervals, warm-up and cool-down, pause, simple mode, notification, spoken cues
+- [x] Weight suggestions, records, summary, plate calculator, supersets
+- [x] Own workouts, own exercises, eight programs, history with calendar, statistics, workout goals and badges
+- [x] GPS distance, pace, splits, pause at traffic lights, route line, deleting routes
+- [x] Safety page and under-18 rules
+- [ ] Body map pictures (§16)
 
-### Release 1: categories, exercises, calories (1.5.0)
-- [ ] Weight and height: onboarding, card for existing players, body page, units
-- [ ] Types, places, targets, intensity, goal and length; new workout screen and preview
-- [ ] Exercise library with 250 exercises, muscles, steps and variants; library and exercise pages
-- [ ] Body map (written muscle names until the pictures arrive)
-- [ ] Calories in workouts and for physical activities in the Log tab; sports with effort
-- [ ] Home and gym equipment lists
-- [ ] Workout history as a simple list
-- [ ] Safety page and under-18 rules
-
-*Tests:* every possible choice gives a workout with enough different exercises, also without equipment; the workout
-never lasts longer than chosen; every exercise has muscles, steps and a type; every calorie value matches its code;
-calorie examples from §6; migration from v6; restore of a format 6 backup.
-
-### Release 2: workout player (1.6.0)
-- [ ] Player with sets, rest timer, intervals, warm-up and cool-down, pause, simple mode
-- [ ] Runs while locked, notification, spoken cues
-- [ ] Weight suggestions, records, summary, plate calculator, supersets
-
-*Tests:* timers with a fake clock, app closed and phone restarted in the middle, forgotten workout, suggestions, records.
-
-### Release 3: programs and statistics (1.7.0)
-- [ ] Own workouts and own exercises
-- [ ] Eight programs
-- [ ] Calendar, statistics, body map of the week, weight chart
-- [ ] Workout goals and badges
-
-*Tests:* missed days, pause and restart of a program, deleted own exercise in an old workout, undo with goals and badges.
-
-### Release 4: GPS (1.8.0)
-- [ ] Distance, pace, kilometer splits and auto-pause for runs, walks and rides
-- [ ] The route as a simple line without a map, because maps need the internet
-- [ ] Delete routes; choose whether backups include them
-
-*Tests:* recorded sample routes with gaps and bad signal. Accuracy needs real runs with a phone.
+*Tests:* every possible choice gives a workout with different exercises, also without equipment, and doesn't last much longer than
+chosen; every exercise is complete; timers with a clock the tests move, including a closed app and forgotten workouts; recorded sample
+routes with gaps and bad signal; migration from version 6; restore of older backups; every screen as a picture; the whole way through the app.
 
 **Ideas for later:** exercise pictures, Health Connect, heart rate sensors, watch app, counting reps with the phone's
 sensors, a widget for the next workout.
 
-## 16. Needed from the owner
+## 16. Still open
 
-1. **Go-ahead** for this plan, or changes to the proposals in §1.
-2. **Two body map pictures** (front and back) from the prompts in [`ART_PROMPTS.md`](ART_PROMPTS.md#16-body-map-for-workouts).
-   Release 1 can start without them.
-3. **Trying each release on a real phone:** timers while locked, sounds, reading the player from the floor. GPS can't be
-   checked any other way.
-4. **For Google Play in 2027:** the health declaration and a short video of the workout timer.
+1. **Two body map pictures** (front and back) from the prompts in [`ART_PROMPTS.md`](ART_PROMPTS.md#16-body-map-for-workouts).
+2. **A try on a real phone:** timers and sounds while locked, reading the player from the floor, and a run with GPS. Tests on a computer
+   can't check how exact the distance is.
+3. **For Google Play in 2027:** the declarations and the short videos listed in [`PLAY_STORE.md`](PLAY_STORE.md).
 
 ## 17. Risks
 
 | Risk | What helps |
 |---|---|
-| 250 exercise texts contain mistakes | One fixed structure, checks in tests, each group reviewed on its own. A trainer's look would still be worth it. |
-| Too many choices on one screen | "Pick for me", remembered choices, narrowing answers |
-| Calories read as exact | "About", rounding, no goals, an explanation one tap away |
+| Exercise texts contain mistakes | One fixed structure and checks in tests. A trainer's look would still be worth it. |
+| Too many choices on one screen | A ready suggestion, remembered choices, narrowing answers |
+| Calories read as exact | "~", rounding, no goals, an explanation on the body page |
 | Harm for young players or people with eating problems | Skippable, can be switched off, no rewards or goals for calories or weight |
 | The phone stops the timer to save battery | Times are calculated from the clock, so at worst a sound is late |
 | The project becomes hard to change | All rules stay in `:core:domain` with tests, the screens only show them |
@@ -387,6 +359,4 @@ sensors, a widget for the next workout.
 - Google Play: [health apps](https://support.google.com/googleplay/android-developer/answer/12261419),
   [foreground services](https://support.google.com/googleplay/android-developer/answer/13392821),
   [data safety](https://support.google.com/googleplay/android-developer/answer/10787469)
-
-Not checked yet: which Compendium values are marked as estimates, how its weight training values count rests, and
-published training advice for under 18s. This happens before release 1.
+- Training under 18: [CSEP position paper](https://sfu.ca/~ryand/kin343/CSEPKids.pdf), [NSCA position statement 2009](https://pubmed.ncbi.nlm.nih.gov/19620931/)

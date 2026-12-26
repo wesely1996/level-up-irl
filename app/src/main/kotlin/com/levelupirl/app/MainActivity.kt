@@ -98,7 +98,10 @@ class MainActivity : ComponentActivity() {
                                         onOpenAssessment = { nav.navigate("assessment") },
                                         onOpenLesson = { nav.navigate("lesson/$it") },
                                         onOpenAiSettings = { nav.navigate("ai") },
-                                        onOpenTraining = { nav.navigate("training") },
+                                        onOpenTraining = {
+                                            nav.navigate("training")
+                                            if (player.running.value != null) nav.openPlayer()
+                                        },
                                     )
                                 }
                                 composable("settings") { SettingsScreen(onBack = { nav.popBackStack() }) }

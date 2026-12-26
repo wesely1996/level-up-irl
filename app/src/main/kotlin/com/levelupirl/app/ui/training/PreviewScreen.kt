@@ -17,6 +17,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -61,11 +62,13 @@ fun PreviewScreen(onStarted: () -> Unit, onAddExercise: () -> Unit, onOpenExerci
     var safety by rememberSaveable { mutableStateOf(false) }
     var useGps by rememberSaveable { mutableStateOf(container.gps.isAllowed()) }
     var gpsProblem by rememberSaveable { mutableStateOf<String?>(null) }
+    var replacing by rememberSaveable { mutableStateOf(false) }
     val canUseGps = plan.exercises(book).any { it.cardio?.kind?.hasRoute == true }
 
     fun set(new: WorkoutPlan) { container.draft.value = new }
-    fun start() {
+    fun start(replace: Boolean = false) {
         if (!container.settings.flag(FLAG_SAFETY)) { safety = true; return }
+        if (!replace && container.player.running.value != null) { replacing = true; return }
         scope.launch {
             container.player.start(plan, withGps = canUseGps && useGps && container.gps.isAllowed())
             onStarted()
@@ -77,7 +80,7 @@ fun PreviewScreen(onStarted: () -> Unit, onAddExercise: () -> Unit, onOpenExerci
         gpsProblem = if (useGps) null else "Measuring needs the precise location. You can allow it in Android's settings for this app, or enter the distance after the workout."
     }
 
-    PageWithButtons(buttons = { PixelButton("Start", enabled = plan.items.isNotEmpty(), onClick = ::start, modifier = Modifier.fillMaxWidth()) }) {
+    PageWithButtons(buttons = { PixelButton("Start", enabled = plan.items.isNotEmpty(), onClick = { start() }, modifier = Modifier.fillMaxWidth()) }) {
         TitleBanner(plan.title, Modifier.fillMaxWidth())
         PixelPanel(Modifier.fillMaxWidth()) {
             InkText(headline(plan), modifier = Modifier.padding(bottom = 6.dp))
@@ -94,7 +97,7 @@ fun PreviewScreen(onStarted: () -> Unit, onAddExercise: () -> Unit, onOpenExerci
                 ),
             )
         }
-        PlanPanel(plan, book, settings.units) { opened = it }
+        PlanPanel(plan, book, settings.units, ::set) { opened = it }
         if (canUseGps) {
             PixelPanel(Modifier.fillMaxWidth()) {
                 SwitchRow("Measure with GPS", useGps, { on ->
@@ -135,6 +138,13 @@ fun PreviewScreen(onStarted: () -> Unit, onAddExercise: () -> Unit, onOpenExerci
             }
         }
     }
+    if (replacing) {
+        PixelDialog(onDismiss = { replacing = false }, title = "Start a new workout?") {
+            InkText("\"${container.player.running.collectAsStateWithLifecycle().value?.plan?.title}\" is still running. What you did in it isn't saved when you start this one.")
+            PixelButton("Start this one", onClick = { replacing = false; start(replace = true) }, modifier = Modifier.fillMaxWidth())
+            PixelButton("Go back to the other", onClick = { replacing = false; onStarted() }, modifier = Modifier.fillMaxWidth())
+        }
+    }
     if (safety) {
         PixelDialog(onDismiss = { safety = false }, title = "Before your first workout") {
             SafetyQuestions(onDone = { container.settings.setFlag(FLAG_SAFETY); safety = false; start() })
@@ -148,7 +158,7 @@ internal const val FLAG_SAFETY = "safety_seen"
 internal fun headline(plan: WorkoutPlan): String = listOf(plan.spec.type.label, plan.spec.place.label, plan.spec.intensity.label).joinToString(" · ")
 
 @Composable
-private fun PlanPanel(plan: WorkoutPlan, book: ExerciseBook, units: Units, onOpen: (Int) -> Unit) {
+private fun PlanPanel(plan: WorkoutPlan, book: ExerciseBook, units: Units, onChange: (WorkoutPlan) -> Unit, onOpen: (Int) -> Unit) {
     PixelPanel(Modifier.fillMaxWidth()) {
         if (plan.isHiit) SectionTitle(plan.spec.hiit.how, Modifier.padding(bottom = 4.dp))
         Frame("Warm-up", plan.warmUp, book)
@@ -162,7 +172,12 @@ private fun PlanPanel(plan: WorkoutPlan, book: ExerciseBook, units: Units, onOpe
                 number = (i + 1).takeIf { plan.isHiit },
             ) { onOpen(i) }
         }
-        if (plan.isHiit && plan.spec.hiit != HiitFormat.MOST_ROUNDS && plan.rounds > 1) InkText("${plan.rounds} rounds of all this.", faded = true)
+        if (plan.isHiit) Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            // Here the plan's rounds are minutes.
+            val timed = plan.spec.hiit == HiitFormat.MOST_ROUNDS
+            InkText(if (timed) "For this long:" else "All of this, over again:", modifier = Modifier.weight(1f))
+            Stepper("${plan.rounds}", if (timed) "minutes" else if (plan.rounds == 1) "round" else "rounds", if (timed) "minutes" else "rounds", { onChange(plan.copy(rounds = (plan.rounds + it).coerceIn(1, 60))) })
+        }
         Frame("Cool-down", plan.coolDown, book)
     }
 }
@@ -265,9 +280,10 @@ internal fun ColumnScope.ItemEditor(
     if (ExerciseTag.HEAVY in exercise.tags) InkText("Use a rack with safety bars, or have someone spot you.", faded = true)
     fun set(new: PlanItem) = onChange(plan.replace(index, new))
     val cardio = exercise.cardio != null
-    if (!plan.isHiit) {
+    // In timed intervals the clock decides how much, and on a run by distance the distance.
+    if (if (plan.isHiit) plan.spec.hiit.work == 0 else !cardio || plan.spec.meters == null) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (!cardio) Stepper("${item.sets}", if (item.sets == 1) "set" else "sets", "sets", { set(item.copy(sets = (item.sets + it).coerceIn(1, 10))) })
+            if (!cardio && !plan.isHiit) Stepper("${item.sets}", if (item.sets == 1) "set" else "sets", "sets", { set(item.copy(sets = (item.sets + it).coerceIn(1, 10))) })
             val step = if (exercise.dose.unit == DoseUnit.SECONDS || cardio) 5 else 1
             val unit = when (exercise.dose.unit) {
                 DoseUnit.REPS -> "reps"
@@ -279,7 +295,7 @@ internal fun ColumnScope.ItemEditor(
                 set(item.copy(amount = amount, upTo = item.upTo?.let { maxOf(it, amount) }))
             })
         }
-        if (!cardio) {
+        if (!cardio && !plan.isHiit) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Stepper("${item.rest}", "s rest", "rest", { set(item.copy(rest = (item.rest + it * 15).coerceIn(0, 300))) })
                 if (exercise.hasWeight) WeightStepper(item.weightKg, exercise, settings, { set(item.copy(weightKg = it)) })
