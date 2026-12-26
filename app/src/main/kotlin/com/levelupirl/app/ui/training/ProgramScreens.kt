@@ -38,6 +38,7 @@ import com.levelupirl.domain.training.ProgramProgress
 import com.levelupirl.domain.training.TrainingType
 import com.levelupirl.domain.training.WorkoutPlan
 import com.levelupirl.domain.training.WorkoutSpec
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.format.TextStyle
@@ -47,8 +48,9 @@ import java.util.Locale
 @Composable
 fun ProgramsScreen(onOpen: (String) -> Unit, onBack: () -> Unit) {
     val workouts = LocalContext.current.container.workouts
-    val active by remember { workouts.program }.collectAsStateWithLifecycle(null)
+    val programs by remember { workouts.program.map { listOfNotNull(it) } }.collectAsStateWithLifecycle(null)
     val finished by remember { workouts.finishedPrograms }.collectAsStateWithLifecycle(emptySet())
+    val active = (programs ?: return).firstOrNull()
     ScreenColumn {
         TitleBanner("Programs", Modifier.fillMaxWidth())
         InkTextOnWood("A plan for several weeks. The next workout always waits in the training hall, and a missed day costs nothing.")
@@ -86,12 +88,14 @@ fun ProgramScreen(id: String, onStarted: () -> Unit, onBack: () -> Unit) {
     val container = LocalContext.current.container
     val workouts = container.workouts
     val scope = rememberMainScope()
-    val active by remember { workouts.program }.collectAsStateWithLifecycle(null)
-    val equipment by remember { workouts.equipment }.collectAsStateWithLifecycle(null)
+    val programs by remember { workouts.program.map { listOfNotNull(it) } }.collectAsStateWithLifecycle(null)
+    val places by remember { workouts.equipment }.collectAsStateWithLifecycle(null)
+    val active = (programs ?: return).firstOrNull()
+    val equipment = places ?: return
     val mine = active?.takeIf { it.program.id == id }
     var days by rememberSaveable(mine?.row) { mutableStateOf((mine?.progress?.weekdays ?: ProgramProgress.suggestedDays(program.days.first())).toList()) }
     var asking by rememberSaveable { mutableStateOf(false) }
-    val missing = program.needs - (equipment?.get(program.place) ?: program.needs)
+    val missing = program.needs - (equipment[program.place] ?: program.needs)
 
     fun start() { scope.launch { workouts.startProgram(id, days.toSet()); onStarted() } }
 
@@ -148,9 +152,10 @@ fun RoutinesScreen(onShow: () -> Unit, onBack: () -> Unit) {
     val workouts = container.workouts
     val scope = rememberMainScope()
     val book = rememberBook()
-    val routines by remember { workouts.routines }.collectAsStateWithLifecycle(emptyList())
+    val saved by remember { workouts.routines }.collectAsStateWithLifecycle(null)
     var deleting by remember { mutableStateOf<Routine?>(null) }
     var building by rememberSaveable { mutableStateOf(false) }
+    val routines = saved ?: return
 
     fun open(plan: WorkoutPlan) { container.draft.value = plan; onShow() }
 

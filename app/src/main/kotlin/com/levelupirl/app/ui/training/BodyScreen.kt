@@ -81,13 +81,14 @@ fun BodyScreen(onBack: () -> Unit) {
     val settings = rememberSettings()
     val units = settings.units
     val body by rememberBody()
-    val weights by remember { workouts.weights }.collectAsStateWithLifecycle(emptyList())
+    val loadedWeights by remember { workouts.weights }.collectAsStateWithLifecycle(null)
     var weight by rememberSaveable { mutableStateOf("") }
     var height by rememberSaveable { mutableStateOf("") }
     var inches by rememberSaveable { mutableStateOf("") }
     var deleting by rememberSaveable { mutableStateOf(false) }
     val input = BodyInput(weight, height, inches)
     val b = body ?: return
+    val weights = loadedWeights ?: return
 
     ScreenColumn {
         TitleBanner("Body", Modifier.fillMaxWidth())

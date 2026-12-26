@@ -126,9 +126,10 @@ fun ExerciseScreen(id: String, onOpen: (String) -> Unit, onEdit: (String) -> Uni
     val book = rememberBook()
     val settings = rememberSettings()
     val exercise = book.find(id) ?: return
-    val history by remember(id) { container.workouts.setsOf(id) }.collectAsStateWithLifecycle(emptyList())
+    val loaded by remember(id) { container.workouts.setsOf(id) }.collectAsStateWithLifecycle(null)
     var deleting by rememberSaveable { mutableStateOf(false) }
     val scope = rememberMainScope()
+    val history = loaded ?: return
 
     ScreenColumn {
         TitleBanner(exercise.name, Modifier.fillMaxWidth())

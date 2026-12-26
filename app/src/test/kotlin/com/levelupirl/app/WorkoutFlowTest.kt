@@ -3,6 +3,9 @@ package com.levelupirl.app
 import android.app.NotificationManager
 import android.content.Intent
 import android.os.Looper
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -57,7 +60,12 @@ class WorkoutFlowTest {
         listOf("asked_notifications", "safety_seen", "asked_body").forEach(app.container.settings::setFlag)
     }
 
-    private fun waitFor(text: String) = compose.waitUntil(10_000) { compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty() }
+    private fun waitFor(text: String) = try {
+        compose.waitUntil(10_000) { compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty() }
+    } catch (e: ComposeTimeoutException) {
+        val shown = compose.onAllNodes(hasText("", substring = true)).fetchSemanticsNodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }
+        throw AssertionError("\"$text\" isn't on the screen, only: ${shown.joinToString(" | ")}", e)
+    }
 
     private fun tap(text: String, scroll: Boolean = true) {
         waitFor(text)

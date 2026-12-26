@@ -55,9 +55,11 @@ private fun ActivityType.category(): StatCategory = gainPerUnit.maxBy { it.value
 fun ActivityLogScreen(onOpenTraining: () -> Unit = {}) {
     val container = LocalContext.current.container
     val repo = container.repository
-    val todays by remember { repo.todaysAwards() }.collectAsStateWithLifecycle(emptyList())
+    val loaded by remember { repo.todaysAwards() }.collectAsStateWithLifecycle(null)
     var category by rememberSaveable { mutableStateOf(StatCategory.PHYSICAL) }
     var logging by remember { mutableStateOf<ActivityType?>(null) }
+    // Without this, the list would push the buttons down right after they appear.
+    val todays = loaded ?: return
 
     ScreenColumn {
         TitleBanner("Activity Log", Modifier.fillMaxWidth())

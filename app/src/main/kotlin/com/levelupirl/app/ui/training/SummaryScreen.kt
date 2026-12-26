@@ -45,6 +45,7 @@ import com.levelupirl.domain.training.ExerciseBook
 import com.levelupirl.domain.training.Muscle
 import com.levelupirl.domain.training.Record
 import com.levelupirl.domain.training.Route
+import com.levelupirl.domain.training.RoutePoint
 import com.levelupirl.domain.training.TrainingType
 import com.levelupirl.domain.training.Units
 import com.levelupirl.domain.training.Worked
@@ -61,11 +62,18 @@ fun SummaryScreen(id: Long, justDone: Boolean, onRepeat: () -> Unit, onClose: ()
     val book = rememberBook()
     val showCalories = rememberShowCalories()
     val loaded by remember(id) { workouts.workout(id) }.collectAsStateWithLifecycle(null)
-    val sets by remember(id) { workouts.sets(id) }.collectAsStateWithLifecycle(emptyList())
-    val award by produceState<AwardEntity?>(null, id) { value = workouts.reward(id) }
-    val records by produceState(emptyList<Record>(), loaded) { value = workouts.records(id) }
+    val loadedSets by remember(id) { workouts.sets(id) }.collectAsStateWithLifecycle(null)
+    val loadedPoints by remember(id) { workouts.routeFlow(id) }.collectAsStateWithLifecycle(null)
+    // In a list, because having no reward isn't the same as not knowing it yet.
+    val awards by produceState<List<AwardEntity>?>(null, id) { value = listOfNotNull(workouts.reward(id)) }
+    val loadedRecords by produceState<List<Record>?>(null, loaded) { value = workouts.records(id) }
     var deleting by rememberSaveable { mutableStateOf(false) }
+    // Everything or nothing, so no button moves while the player reaches for it.
     val w = loaded ?: return
+    val sets = loadedSets ?: return
+    val points = loadedPoints ?: return
+    val award = (awards ?: return).firstOrNull()
+    val records = loadedRecords ?: return
     val plan = remember(w.plan) { workouts.plan(w) }
     val kind = plan?.exercises(book)?.firstNotNullOfOrNull { it.cardio?.kind }
 
@@ -114,7 +122,7 @@ fun SummaryScreen(id: Long, justDone: Boolean, onRepeat: () -> Unit, onClose: ()
                 InkText("\"Pick for me\" and the suggestions use this.", faded = true, modifier = Modifier.padding(top = 6.dp))
             }
         }
-        RoutePanel(id, w, kind, units)
+        RoutePanel(points, w, kind, units)
         Trained(w, sets, book)
         SetList(sets, book, units)
         if (plan != null) {
@@ -155,10 +163,9 @@ private fun Distance(w: WorkoutEntity, units: Units, onSave: (Double) -> Unit) {
 private const val MAX_DISTANCE = 500.0
 
 @Composable
-private fun RoutePanel(id: Long, w: WorkoutEntity, kind: CardioKind?, units: Units) {
+private fun RoutePanel(points: List<RoutePoint>, w: WorkoutEntity, kind: CardioKind?, units: Units) {
     val workouts = LocalContext.current.container.workouts
     val scope = rememberMainScope()
-    val points by remember(id) { workouts.routeFlow(id) }.collectAsStateWithLifecycle(emptyList())
     if (points.isEmpty() || kind == null) return
     val route = remember(points) { Route.of(points, kind, workouts.splitMeters()) }
     var deleting by rememberSaveable { mutableStateOf(false) }
@@ -171,7 +178,7 @@ private fun RoutePanel(id: Long, w: WorkoutEntity, kind: CardioKind?, units: Uni
             SectionTitle("Time per ${units.far}", Modifier.padding(top = 10.dp))
             splits.forEachIndexed { i, s -> InkText("${i + 1} ${units.far}: ${Units.clock(s)}", modifier = Modifier.padding(top = 2.dp)) }
         }
-        PixelButton(if (deleting) "Yes, delete the route" else "Delete the route", onClick = { if (deleting) scope.launch { workouts.deleteRoute(id) } else deleting = true }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+        PixelButton(if (deleting) "Yes, delete the route" else "Delete the route", onClick = { if (deleting) scope.launch { workouts.deleteRoute(w.id) } else deleting = true }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
     }
 }
 
