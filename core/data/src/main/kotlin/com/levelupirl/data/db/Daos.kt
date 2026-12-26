@@ -1,6 +1,7 @@
 package com.levelupirl.data.db
 
 import androidx.room.Dao
+import androidx.room.Embedded
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
@@ -360,4 +361,209 @@ interface LessonDao {
 
     @Query("SELECT COALESCE(SUM(LENGTH(markdown)), 0) FROM lesson")
     fun observeBytes(): Flow<Long>
+}
+
+/** A finished set with the day of its workout. */
+data class DatedSet(@Embedded val set: WorkoutSetEntity, val day: Long, val startedAt: Long)
+
+@Dao
+interface WorkoutDao {
+    // --- Workouts ---
+
+    @Query("SELECT * FROM workout ORDER BY startedAt DESC, id DESC")
+    fun observeAll(): Flow<List<WorkoutEntity>>
+
+    @Query("SELECT * FROM workout")
+    suspend fun all(): List<WorkoutEntity>
+
+    @Query("SELECT * FROM workout WHERE id = :id")
+    suspend fun get(id: Long): WorkoutEntity?
+
+    @Query("SELECT * FROM workout WHERE id = :id")
+    fun observe(id: Long): Flow<WorkoutEntity?>
+
+    @Query("SELECT * FROM workout WHERE day >= :from AND type != 'LOGGED' ORDER BY startedAt DESC")
+    suspend fun since(from: Long): List<WorkoutEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(workout: WorkoutEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(workouts: List<WorkoutEntity>)
+
+    @Update
+    suspend fun update(workout: WorkoutEntity)
+
+    @Query("DELETE FROM workout WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    // --- Sets ---
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertSets(sets: List<WorkoutSetEntity>)
+
+    @Query("SELECT * FROM workout_set WHERE workoutId = :workoutId ORDER BY position")
+    suspend fun sets(workoutId: Long): List<WorkoutSetEntity>
+
+    @Query("SELECT * FROM workout_set WHERE workoutId = :workoutId ORDER BY position")
+    fun observeSets(workoutId: Long): Flow<List<WorkoutSetEntity>>
+
+    @Query("SELECT * FROM workout_set")
+    suspend fun allSets(): List<WorkoutSetEntity>
+
+    @Query("SELECT s.*, w.day AS day, w.startedAt AS startedAt FROM workout_set s JOIN workout w ON w.id = s.workoutId WHERE w.day >= :from ORDER BY w.startedAt DESC, s.position")
+    suspend fun datedSetsSince(from: Long): List<DatedSet>
+
+    @Query("SELECT s.*, w.day AS day, w.startedAt AS startedAt FROM workout_set s JOIN workout w ON w.id = s.workoutId WHERE s.exerciseId = :exerciseId ORDER BY w.startedAt DESC, s.position")
+    fun observeSetsOf(exerciseId: String): Flow<List<DatedSet>>
+
+    @Query("SELECT s.* FROM workout_set s JOIN workout w ON w.id = s.workoutId WHERE s.exerciseId IN (:exerciseIds) AND w.startedAt < :before")
+    suspend fun setsBefore(exerciseIds: List<String>, before: Long): List<WorkoutSetEntity>
+
+    @Query("DELETE FROM workout_set WHERE workoutId = :workoutId")
+    suspend fun deleteSets(workoutId: Long)
+
+    // --- Counts for badges ---
+
+    @Query("SELECT COUNT(*) FROM workout WHERE seconds >= :seconds")
+    suspend fun countLongerThan(seconds: Int): Int
+
+    @Query("SELECT DISTINCT type FROM workout WHERE type != 'LOGGED'")
+    suspend fun types(): List<String>
+
+    @Query("SELECT COUNT(*) FROM workout WHERE records > 0")
+    suspend fun withRecords(): Int
+
+    @Query("SELECT COUNT(*) FROM program WHERE status = 'FINISHED'")
+    suspend fun programsFinished(): Int
+
+    // --- Weight ---
+
+    @Query("SELECT * FROM body_weight ORDER BY day DESC")
+    fun observeWeights(): Flow<List<BodyWeightEntity>>
+
+    @Query("SELECT * FROM body_weight")
+    suspend fun allWeights(): List<BodyWeightEntity>
+
+    @Query("SELECT * FROM body_weight ORDER BY day DESC LIMIT 1")
+    suspend fun latestWeight(): BodyWeightEntity?
+
+    @Upsert
+    suspend fun upsertWeights(rows: List<BodyWeightEntity>)
+
+    @Query("DELETE FROM body_weight WHERE day = :day")
+    suspend fun deleteWeight(day: Long)
+
+    @Query("DELETE FROM body_weight")
+    suspend fun clearWeights()
+
+    // --- Equipment ---
+
+    @Query("SELECT * FROM equipment")
+    fun observeEquipment(): Flow<List<EquipmentEntity>>
+
+    @Query("SELECT * FROM equipment")
+    suspend fun equipment(): List<EquipmentEntity>
+
+    @Upsert
+    suspend fun upsertEquipment(rows: List<EquipmentEntity>)
+
+    @Query("DELETE FROM equipment WHERE place = :place")
+    suspend fun clearEquipment(place: String)
+
+    // --- Own workouts and exercises, programs ---
+
+    @Query("SELECT * FROM routine ORDER BY name COLLATE NOCASE")
+    fun observeRoutines(): Flow<List<RoutineEntity>>
+
+    @Query("SELECT * FROM routine")
+    suspend fun allRoutines(): List<RoutineEntity>
+
+    @Query("SELECT * FROM routine WHERE id = :id")
+    suspend fun routine(id: Long): RoutineEntity?
+
+    @Upsert
+    suspend fun upsertRoutine(routine: RoutineEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertRoutines(rows: List<RoutineEntity>)
+
+    @Query("DELETE FROM routine WHERE id = :id")
+    suspend fun deleteRoutine(id: Long)
+
+    @Query("SELECT * FROM own_exercise")
+    fun observeOwnExercises(): Flow<List<OwnExerciseEntity>>
+
+    @Query("SELECT * FROM own_exercise")
+    suspend fun allOwnExercises(): List<OwnExerciseEntity>
+
+    @Upsert
+    suspend fun upsertOwnExercises(rows: List<OwnExerciseEntity>)
+
+    @Query("SELECT * FROM program WHERE status = 'ACTIVE' ORDER BY id DESC LIMIT 1")
+    fun observeActiveProgram(): Flow<ProgramEntity?>
+
+    @Query("SELECT * FROM program WHERE status = 'ACTIVE' ORDER BY id DESC LIMIT 1")
+    suspend fun activeProgram(): ProgramEntity?
+
+    @Query("SELECT * FROM program")
+    fun observePrograms(): Flow<List<ProgramEntity>>
+
+    @Query("SELECT * FROM program")
+    suspend fun allPrograms(): List<ProgramEntity>
+
+    @Query("SELECT * FROM program WHERE id = :id")
+    suspend fun program(id: Long): ProgramEntity?
+
+    @Upsert
+    suspend fun upsertProgram(program: ProgramEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertPrograms(rows: List<ProgramEntity>)
+
+    // --- Routes ---
+
+    @Upsert
+    suspend fun upsertPoints(points: List<RoutePointEntity>)
+
+    @Query("SELECT * FROM route_point WHERE workoutId = :workoutId ORDER BY time")
+    fun observeRoute(workoutId: Long): Flow<List<RoutePointEntity>>
+
+    @Query("SELECT * FROM route_point WHERE workoutId = :workoutId ORDER BY time")
+    suspend fun route(workoutId: Long): List<RoutePointEntity>
+
+    @Query("SELECT * FROM route_point WHERE workoutId != 0")
+    suspend fun allPoints(): List<RoutePointEntity>
+
+    @Query("UPDATE route_point SET workoutId = :workoutId WHERE workoutId = 0")
+    suspend fun keepRoute(workoutId: Long)
+
+    @Query("DELETE FROM route_point WHERE workoutId = :workoutId")
+    suspend fun deleteRoute(workoutId: Long)
+
+    @Query("DELETE FROM route_point WHERE workoutId != 0")
+    suspend fun deleteAllRoutes()
+
+    @Query("SELECT COUNT(DISTINCT workoutId) FROM route_point WHERE workoutId != 0")
+    fun observeRouteCount(): Flow<Int>
+
+    // --- Running workout ---
+
+    @Query("SELECT * FROM session WHERE id = 1")
+    suspend fun session(): SessionEntity?
+
+    @Upsert
+    suspend fun upsertSession(session: SessionEntity)
+
+    @Query("DELETE FROM session")
+    suspend fun clearSession()
+
+    // --- Restoring a backup ---
+
+    @Query("DELETE FROM workout") suspend fun clearWorkouts()
+    @Query("DELETE FROM workout_set") suspend fun clearSets()
+    @Query("DELETE FROM routine") suspend fun clearRoutines()
+    @Query("DELETE FROM own_exercise") suspend fun clearOwnExercises()
+    @Query("DELETE FROM program") suspend fun clearPrograms()
+    @Query("DELETE FROM route_point") suspend fun clearRoutes()
 }

@@ -27,6 +27,9 @@ enum class GoalMetric {
 
     /** XP earned. */
     XP,
+
+    /** Number of workouts of at least [AwardFact.MIN_WORKOUT_MINUTES]. */
+    WORKOUTS,
 }
 
 /** Epoch-day range of a goal period. Weeks start on Monday. */
@@ -80,7 +83,13 @@ data class AwardFact(
     val xp: Long,
     /** Categories trained by this award. */
     val categories: Set<StatCategory>,
-)
+    /** Done with the workout player or logged as minutes of training. */
+    val isWorkout: Boolean = false,
+) {
+    companion object {
+        const val MIN_WORKOUT_MINUTES = 5
+    }
+}
 
 object GoalProgress {
     /** Progress of [spec] counting only [awards] whose day is in [days]. */
@@ -91,6 +100,7 @@ object GoalProgress {
             GoalMetric.ACTIVE_DAYS -> inRange.filter { !it.isHabit && spec.category in it.categories }.map { it.day }.toSet().size
             GoalMetric.HABIT_CHECKS -> inRange.count { it.isHabit }
             GoalMetric.XP -> inRange.sumOf { it.xp }.toInt()
+            GoalMetric.WORKOUTS -> inRange.count { it.isWorkout && it.amount >= AwardFact.MIN_WORKOUT_MINUTES }
         }
     }
 }
@@ -119,6 +129,7 @@ object Quests {
             GoalMetric.ACTIVE_DAYS -> 2
             GoalMetric.HABIT_CHECKS -> 5
             GoalMetric.XP -> 100
+            GoalMetric.WORKOUTS -> 2
         }
         val reference = if (period == GoalPeriod.WEEK) weekly else weekly * 4
         return (spec.target / reference.toDouble()).coerceAtMost(1.0)
@@ -147,7 +158,7 @@ object Quests {
         if (remaining <= 0) return null
         val daysLeft = (range.end - today + 1).toInt()
         val share = when (spec.metric) {
-            GoalMetric.ACTIVE_DAYS -> 1
+            GoalMetric.ACTIVE_DAYS, GoalMetric.WORKOUTS -> 1
             else -> ceil(remaining / daysLeft.toDouble()).toInt().coerceAtLeast(1)
         }
         val todayProgress = GoalProgress.progress(spec, awards, today..today)
@@ -162,6 +173,7 @@ object Quests {
         GoalMetric.ACTIVE_DAYS -> "Do one ${spec.category!!.name.lowercase().replace('_', ' ')} activity"
         GoalMetric.HABIT_CHECKS -> "Check off $share habit${if (share > 1) "s" else ""}"
         GoalMetric.XP -> "Earn $share XP"
+        GoalMetric.WORKOUTS -> "Do a workout"
     }
 }
 
@@ -223,7 +235,8 @@ object GoalSuggestions {
             "Train your body on $days days",
             GoalMetric.ACTIVE_DAYS, days, category = StatCategory.PHYSICAL, stat = Stat.STR,
         )
-        return activityGoals + consistency
+        val count = if (period == GoalPeriod.WEEK) (3 * scale).roundToInt().coerceIn(2, 5) else (12 * scale).roundToInt().coerceIn(8, 20)
+        return activityGoals + workouts(count) + consistency
     }
 
     /** Three workouts a week at the player's own level, never less than a full-size goal. */
@@ -231,6 +244,8 @@ object GoalSuggestions {
         val workout = TaskPrescriber.repetitions(max.reps, willpower, max.weeksAgo)
         return (WORKOUTS_PER_WEEK * workout.sets * workout.repsPerSet).coerceAtLeast(2 * ActivityCatalog.find(PUSH_UPS)!!.defaultAmount)
     }
+
+    fun workouts(count: Int) = GoalSpec("$count workout${if (count > 1) "s" else ""}", GoalMetric.WORKOUTS, count, category = StatCategory.PHYSICAL, stat = Stat.STR)
 
     private fun roundNice(x: Double): Int = when {
         x >= 100 -> (x / 10).roundToInt() * 10

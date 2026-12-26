@@ -1,62 +1,72 @@
 package com.levelupirl.data.repo
 
 import androidx.room.withTransaction
+import com.levelupirl.data.db.AchievementEntity
 import com.levelupirl.data.db.AwardEntity
+import com.levelupirl.data.db.BodyWeightEntity
 import com.levelupirl.data.db.CategoryActivityEntity
 import com.levelupirl.data.db.CoinTransactionEntity
+import com.levelupirl.data.db.GoalEntity
 import com.levelupirl.data.db.HabitEntity
+import com.levelupirl.data.db.InventoryEntity
 import com.levelupirl.data.db.LevelUpDatabase
+import com.levelupirl.data.db.PatienceEventEntity
 import com.levelupirl.data.db.ProfileEntity
+import com.levelupirl.data.db.ProgramEntity
 import com.levelupirl.data.db.RedemptionEntity
 import com.levelupirl.data.db.RewardEntity
+import com.levelupirl.data.db.StatSnapshotEntity
 import com.levelupirl.data.db.SubStatEntity
-import com.levelupirl.data.db.PatienceEventEntity
 import com.levelupirl.data.db.TestResultEntity
-import com.levelupirl.domain.assessment.Cooldown
-import com.levelupirl.domain.assessment.TestBattery
-import com.levelupirl.domain.stats.AgeBand
-import com.levelupirl.domain.willpower.Willpower
-import java.time.LocalDate
-import com.levelupirl.domain.activity.ActivityCatalog
-import com.levelupirl.domain.avatar.AvatarConfig
-import com.levelupirl.domain.avatar.HairStyle
-import com.levelupirl.domain.economy.Difficulty
-import com.levelupirl.domain.economy.Economy
-import com.levelupirl.domain.habits.StreakRules
-import com.levelupirl.domain.progression.TrainingRules
-import com.levelupirl.domain.progression.XpCurve
-import com.levelupirl.domain.stats.DecayEngine
-import com.levelupirl.domain.stats.Sex
-import com.levelupirl.domain.stats.StatCategory
-import com.levelupirl.domain.stats.StatScale
-import com.levelupirl.domain.stats.SubStat
-import com.levelupirl.domain.stats.subStatOrNull
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
-import com.levelupirl.data.db.AchievementEntity
-import com.levelupirl.data.db.InventoryEntity
+import com.levelupirl.data.db.WorkoutEntity
 import com.levelupirl.domain.achievements.Achievements
 import com.levelupirl.domain.achievements.Journey
+import com.levelupirl.domain.activity.ActivityCatalog
+import com.levelupirl.domain.activity.ActivityType
+import com.levelupirl.domain.activity.ActivityUnit
+import com.levelupirl.domain.assessment.Cooldown
+import com.levelupirl.domain.assessment.TestBattery
+import com.levelupirl.domain.avatar.AvatarConfig
+import com.levelupirl.domain.avatar.HairStyle
 import com.levelupirl.domain.cosmetics.CosmeticCatalog
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
-import com.levelupirl.data.db.GoalEntity
-import com.levelupirl.data.db.StatSnapshotEntity
+import com.levelupirl.domain.economy.Difficulty
+import com.levelupirl.domain.economy.Economy
+import com.levelupirl.domain.goals.AwardFact
 import com.levelupirl.domain.goals.GoalPeriod
 import com.levelupirl.domain.goals.GoalSpec
 import com.levelupirl.domain.goals.GoalSuggestions
 import com.levelupirl.domain.goals.Periods
+import com.levelupirl.domain.habits.StreakRules
+import com.levelupirl.domain.progression.TrainingRules
+import com.levelupirl.domain.progression.XpCurve
+import com.levelupirl.domain.stats.AgeBand
+import com.levelupirl.domain.stats.DecayEngine
+import com.levelupirl.domain.stats.Sex
 import com.levelupirl.domain.stats.Stat
 import com.levelupirl.domain.stats.StatAggregator
-import com.levelupirl.domain.training.Equipment
-import com.levelupirl.domain.training.WorkoutFocus
-import com.levelupirl.domain.training.WorkoutGenerator
-import com.levelupirl.domain.training.WorkoutLog
+import com.levelupirl.domain.stats.StatCategory
+import com.levelupirl.domain.stats.StatScale
+import com.levelupirl.domain.stats.SubStat
+import com.levelupirl.domain.stats.subStatOrNull
+import com.levelupirl.domain.training.Body
+import com.levelupirl.domain.training.BodyLimits
+import com.levelupirl.domain.training.Calories
+import com.levelupirl.domain.training.Intensity
+import com.levelupirl.domain.training.ProgramProgress
+import com.levelupirl.domain.training.Sport
+import com.levelupirl.domain.training.TrainingType
+import com.levelupirl.domain.training.WorkoutResult
+import com.levelupirl.domain.willpower.Willpower
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import java.time.LocalDate
 import kotlin.math.roundToLong
 
 /**
@@ -79,6 +89,7 @@ class GameRepository(
     private val goalDao = db.goalDao()
     private val goalEngine = GoalEngine(db)
     private val cosmeticDao = db.cosmeticDao()
+    private val workoutDao = db.workoutDao()
 
     // ---- Observation -------------------------------------------------------
 
@@ -129,8 +140,11 @@ class GameRepository(
 
     // ---- Onboarding --------------------------------------------------------
 
-    suspend fun createProfile(name: String, birthYear: Int, sex: Sex, avatar: AvatarConfig) = db.withTransaction {
+    /** [heightCm] and [weightKg] are only for the calorie counter and can stay unknown. */
+    suspend fun createProfile(name: String, birthYear: Int, sex: Sex, avatar: AvatarConfig, heightCm: Double? = null, weightKg: Double? = null) = db.withTransaction {
         val today = time.today()
+        require(heightCm == null || heightCm in BodyLimits.CM)
+        require(weightKg == null || weightKg in BodyLimits.KG)
         profileDao.upsert(
             ProfileEntity(
                 name = name.trim(),
@@ -143,8 +157,10 @@ class GameRepository(
                 pantsColor = avatar.pantsColor,
                 createdDay = today,
                 lastTickDay = today,
+                heightCm = heightCm,
             ),
         )
+        weightKg?.let { workoutDao.upsertWeights(listOf(BodyWeightEntity(today, it))) }
         statDao.upsertSubStats(SubStat.entries.map { SubStatEntity(it.name, StatScale.AVERAGE, StatScale.AVERAGE) })
         statDao.upsertCategoryActivity(StatCategory.entries.map { CategoryActivityEntity(it.name, today) })
         snapshotStats(today)
@@ -165,14 +181,17 @@ class GameRepository(
 
     // ---- Activities --------------------------------------------------------
 
-    /** Logs a real-life activity. Returns the award, or null if the activity id is unknown. */
-    suspend fun logActivity(activityId: String, amount: Int): AwardEntity? = db.withTransaction {
+    /**
+     * Logs a real-life activity. Returns the award, or null if the activity id is unknown.
+     * Minutes of physical training also become a workout, for history and calories.
+     */
+    suspend fun logActivity(activityId: String, amount: Int, sport: Sport? = null, intensity: Intensity = Intensity.MODERATE): AwardEntity? = db.withTransaction {
         require(amount > 0) { "amount must be positive" }
         val activity = ActivityCatalog.find(activityId) ?: return@withTransaction null
         val raw = activity.gainPerUnit.mapValues { it.value * amount }
         grant(
             source = AwardEntity.SOURCE_ACTIVITY,
-            refId = null,
+            refId = if (isTraining(activity)) addLoggedWorkout(activity, amount, sport, intensity) else null,
             label = activity.id,
             amount = amount,
             xp = (activity.xpPerUnit * amount).roundToLong(),
@@ -182,29 +201,58 @@ class GameRepository(
         )
     }
 
-    /** Logs a finished workout as one activity, crediting the skills its exercises trained. */
-    suspend fun logWorkout(log: WorkoutLog): AwardEntity = db.withTransaction {
-        val activity = checkNotNull(ActivityCatalog.find(log.activityId)) { "Unknown activity ${log.activityId}" }
-        grant(
+    private fun isTraining(activity: ActivityType) = activity.unit == ActivityUnit.MINUTES && Calories.forActivity(activity.id, Sport.OTHER) != null
+
+    private suspend fun addLoggedWorkout(activity: ActivityType, minutes: Int, sport: Sport?, intensity: Intensity): Long {
+        val now = time.nowMillis()
+        val kg = workoutDao.latestWeight()?.kg
+        val body = profileDao.get()?.let { p -> kg?.let { Body(it, p.heightCm, LocalDate.ofEpochDay(time.today()).year - p.birthYear, p.sex == Sex.MALE.name) } }
+        val met = Calories.forActivity(activity.id, sport ?: Sport.OTHER, intensity)
+        return workoutDao.insert(
+            WorkoutEntity(
+                day = time.today(), startedAt = now - minutes * 60_000L, endedAt = now, title = if (activity.id == "sports" && sport != null) sport.label else activity.name,
+                type = WorkoutEntity.TYPE_LOGGED, activityId = activity.id, intensity = intensity.name, seconds = minutes * 60,
+                kcal = if (met != null && body != null) Calories.active(met, body, minutes * 60) else null, bodyKg = kg,
+            ),
+        )
+    }
+
+    /** Pays for a saved workout as one activity, crediting the skills its exercises trained. */
+    internal suspend fun rewardWorkout(result: WorkoutResult, workoutId: Long): AwardEntity {
+        val activity = checkNotNull(ActivityCatalog.find(result.activityId)) { "Unknown activity ${result.activityId}" }
+        return grant(
             source = AwardEntity.SOURCE_ACTIVITY,
-            refId = null,
+            refId = workoutId,
             label = activity.id,
-            amount = log.minutes,
-            xp = (activity.xpPerUnit * log.minutes).roundToLong(),
-            coins = (activity.coinsPerUnit * log.minutes).roundToLong(),
-            rawGains = log.gains,
+            amount = result.minutes,
+            xp = (activity.xpPerUnit * result.minutes).roundToLong(),
+            coins = (activity.coinsPerUnit * result.minutes).roundToLong(),
+            rawGains = result.gains,
             reason = "Workout: ${activity.name}",
         )
     }
 
-    /** Builds workouts for the player's level, from measured skills only. */
-    suspend fun workoutGenerator(equipment: Set<Equipment>): WorkoutGenerator {
-        val results = latestTestResults.first()
-        val maxes = MEASURED_EXERCISES.mapNotNull { (test, exercise) -> results[test]?.let { exercise to it.raw.toInt() } }.toMap()
-        return WorkoutGenerator(equipment, measuredSubStats(), willpower(), maxes)
+    /** Deletes a workout's rows. With [program], its step has to be done again. */
+    internal suspend fun removeWorkout(id: Long, program: Boolean) {
+        val workout = workoutDao.get(id) ?: return
+        workoutDao.deleteSets(id)
+        workoutDao.deleteRoute(id)
+        workoutDao.delete(id)
+        val step = workout.programStep ?: return
+        val row = workout.programRow?.takeIf { program }?.let { workoutDao.program(it) } ?: return
+        val progress = WorkoutRepository.decode(ProgramProgress.serializer(), row.progress)?.takeIf { it.done == step + 1 } ?: return
+        val status = if (row.status == ProgramEntity.STATUS_FINISHED && workoutDao.activeProgram() == null) ProgramEntity.STATUS_ACTIVE else row.status
+        workoutDao.upsertProgram(row.copy(progress = WorkoutRepository.json.encodeToString(ProgramProgress.serializer(), progress.copy(done = step, lastDay = null)), status = status))
     }
 
-    suspend fun recommendedFocus(): WorkoutFocus = WorkoutFocus.recommended(measuredSubStats())
+    /** Skills and exercises that were tested, for building workouts. */
+    data class Measured(val scores: Map<SubStat, Double>, val maxes: Map<String, Int>, val willpower: Double)
+
+    suspend fun measured(): Measured {
+        val results = latestTestResults.first()
+        val maxes = MEASURED_EXERCISES.mapNotNull { (test, exercise) -> results[test]?.let { exercise to it.raw.toInt() } }.toMap()
+        return Measured(measuredSubStats(), maxes, willpower())
+    }
 
     /** Current values of the skills that were tested; the others are only assumed to be average. */
     private suspend fun measuredSubStats(): Map<SubStat, Double> {
@@ -285,6 +333,7 @@ class GameRepository(
                 )
             }
         }
+        if (award.source == AwardEntity.SOURCE_ACTIVITY && award.refId != null) removeWorkout(award.refId, program = true)
         awardDao.delete(award.id)
         restoreLastActive(Gains.decode(award.rawGains).keys.map { it.parent.category }.toSet(), profile.createdDay)
         goalEngine.reconcile(time.today(), time.nowMillis())
@@ -519,6 +568,11 @@ class GameRepository(
             coinsEarned = cosmeticDao.coinsEarned(),
             cosmeticsOwned = cosmeticDao.inventory().size,
             highestStat = Stat.entries.maxOf { StatAggregator.aggregate(it, subs) },
+            workouts = workoutDao.countLongerThan(AwardFact.MIN_WORKOUT_MINUTES * 60 - 30),
+            workoutTypes = workoutDao.types().size,
+            totalWorkoutTypes = TrainingType.entries.size,
+            programsFinished = workoutDao.programsFinished(),
+            recordWorkouts = workoutDao.withRecords(),
         )
         val have = cosmeticDao.achievements().map { it.id }.toSet()
         val new = Achievements.earnedBy(journey) - have

@@ -26,6 +26,8 @@ data class ProfileEntity(
     val createdDay: Long,
     /** Last epoch day processed by the daily tick (decay, streaks). */
     val lastTickDay: Long,
+    /** For the calorie counter; null when the player didn't say. Weights are in [BodyWeightEntity]. */
+    val heightCm: Double? = null,
 ) {
     companion object {
         const val ID = 1
@@ -75,7 +77,7 @@ data class HabitEntity(
 data class AwardEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val source: String,
-    /** Habit id for habit awards; null for activity logs. */
+    /** Habit id for habit awards; [WorkoutEntity] id for physical training; null for other activity logs. */
     val refId: Long?,
     /** Activity id for activity logs; habit name for habit awards (display only). */
     val label: String,
@@ -261,3 +263,143 @@ data class LessonProgressEntity(
     /** When all tasks were done, or null. */
     val finishedAt: Long? = null,
 )
+
+/** The player's weight on a day, for calories. The newest one counts. */
+@Serializable
+@Entity(tableName = "body_weight")
+data class BodyWeightEntity(
+    @PrimaryKey val day: Long,
+    val kg: Double,
+)
+
+/** What the player can train with at a place, by domain names. */
+@Serializable
+@Entity(tableName = "equipment", primaryKeys = ["place", "name"])
+data class EquipmentEntity(
+    val place: String,
+    val name: String,
+)
+
+/** A finished workout, or training that was only logged by hand. */
+@Serializable
+@Entity(tableName = "workout", indices = [Index("day")])
+data class WorkoutEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val day: Long,
+    val startedAt: Long,
+    val endedAt: Long,
+    val title: String,
+    /** Domain TrainingType, or [TYPE_LOGGED]. */
+    val type: String,
+    val activityId: String,
+    val place: String? = null,
+    val intensity: String? = null,
+    /** The plan as JSON, to repeat it; null when it was only logged. */
+    val plan: String? = null,
+    /** Training time without pauses. */
+    val seconds: Int,
+    /** Active calories, or null without a weight. */
+    val kcal: Double? = null,
+    /** The weight the calories were worked out with, so they don't change later. */
+    val bodyKg: Double? = null,
+    val meters: Double? = null,
+    val liftedKg: Double = 0.0,
+    /** Main muscles, comma-separated domain names. */
+    val muscles: String = "",
+    /** 1 easy, 2 right, 3 hard; null when not answered. */
+    val feeling: Int? = null,
+    /** Number of personal bests beaten. */
+    val records: Int = 0,
+    /** [ProgramEntity] id and which of its workouts, counted from 0. */
+    val programRow: Long? = null,
+    val programStep: Int? = null,
+    /** Seconds per kilometer or mile from GPS, comma-separated. */
+    val splits: String = "",
+) {
+    companion object {
+        const val TYPE_LOGGED = "LOGGED"
+    }
+}
+
+@Serializable
+@Entity(tableName = "workout_set", indices = [Index("workoutId"), Index("exerciseId")])
+data class WorkoutSetEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val workoutId: Long,
+    val position: Int,
+    val exerciseId: String,
+    /** Index of the exercise in the plan. */
+    val item: Int,
+    val reps: Int? = null,
+    val seconds: Int? = null,
+    val weightKg: Double? = null,
+    val meters: Double? = null,
+    val warmUp: Boolean = false,
+)
+
+/** A workout the player built or saved. */
+@Serializable
+@Entity(tableName = "routine")
+data class RoutineEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    /** Domain WorkoutPlan as JSON. */
+    val plan: String,
+    val createdAt: Long,
+)
+
+/** An exercise the player made. Deleted ones stay, because old workouts still name them. */
+@Serializable
+@Entity(tableName = "own_exercise")
+data class OwnExerciseEntity(
+    @PrimaryKey val id: String,
+    /** Domain OwnExercise as JSON. */
+    val data: String,
+    val deleted: Boolean = false,
+)
+
+/** A training program the player started. At most one is ACTIVE. */
+@Serializable
+@Entity(tableName = "program")
+data class ProgramEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val programId: String,
+    /** Domain ProgramProgress as JSON. */
+    val progress: String,
+    /** ACTIVE, FINISHED or STOPPED. */
+    val status: String = STATUS_ACTIVE,
+) {
+    companion object {
+        const val STATUS_ACTIVE = "ACTIVE"
+        const val STATUS_FINISHED = "FINISHED"
+        const val STATUS_STOPPED = "STOPPED"
+    }
+}
+
+/** A GPS position. Belongs to the running workout while [workoutId] is [RUNNING]. */
+@Serializable
+@Entity(tableName = "route_point", primaryKeys = ["workoutId", "time"])
+data class RoutePointEntity(
+    val workoutId: Long,
+    val time: Long,
+    val lat: Double,
+    val lon: Double,
+    val accuracy: Float,
+    /** First position after a pause. */
+    val start: Boolean = false,
+) {
+    companion object {
+        const val RUNNING = 0L
+    }
+}
+
+/** The workout that is running right now, as JSON. Not part of backups. */
+@Entity(tableName = "session")
+data class SessionEntity(
+    @PrimaryKey val id: Int = ID,
+    val data: String,
+) {
+    companion object {
+        const val ID = 1
+    }
+}

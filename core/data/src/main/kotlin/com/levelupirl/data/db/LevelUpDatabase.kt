@@ -25,10 +25,19 @@ import androidx.room.RoomDatabase
         AchievementEntity::class,
         LessonEntity::class,
         LessonProgressEntity::class,
+        BodyWeightEntity::class,
+        EquipmentEntity::class,
+        WorkoutEntity::class,
+        WorkoutSetEntity::class,
+        RoutineEntity::class,
+        OwnExerciseEntity::class,
+        ProgramEntity::class,
+        RoutePointEntity::class,
+        SessionEntity::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6), AutoMigration(from = 6, to = 7)],
 )
 abstract class LevelUpDatabase : RoomDatabase() {
     abstract fun profileDao(): ProfileDao
@@ -42,6 +51,7 @@ abstract class LevelUpDatabase : RoomDatabase() {
     abstract fun goalDao(): GoalDao
     abstract fun cosmeticDao(): CosmeticDao
     abstract fun lessonDao(): LessonDao
+    abstract fun workoutDao(): WorkoutDao
 
     companion object {
         fun create(context: Context): LevelUpDatabase =

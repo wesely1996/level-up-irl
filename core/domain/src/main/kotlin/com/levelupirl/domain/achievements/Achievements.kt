@@ -13,6 +13,14 @@ data class Journey(
     val coinsEarned: Long = 0,
     val cosmeticsOwned: Int = 0,
     val highestStat: Double = 100.0,
+    /** Workouts of at least five minutes. */
+    val workouts: Int = 0,
+    /** Different kinds of workouts done, out of [totalWorkoutTypes]. */
+    val workoutTypes: Int = 0,
+    val totalWorkoutTypes: Int = 0,
+    val programsFinished: Int = 0,
+    /** Workouts in which a personal best was beaten. */
+    val recordWorkouts: Int = 0,
 )
 
 data class Achievement(
@@ -42,6 +50,13 @@ object Achievements {
         Achievement("hoarder", "Dragon's hoard", "Earn 5,000 coins in total", 250) { it.coinsEarned >= 5000 },
         Achievement("decorator", "Decorator", "Own 5 cosmetics", 100) { it.cosmeticsOwned >= 5 },
         Achievement("above_average", "Above average", "Get any stat to 115", 100) { it.highestStat >= 115 },
+        Achievement("workout_1", "Warmed up", "Finish your first workout", 25) { it.workouts >= 1 },
+        Achievement("workout_10", "Regular", "Finish 10 workouts", 75) { it.workouts >= 10 },
+        Achievement("workout_50", "Hard worker", "Finish 50 workouts", 200) { it.workouts >= 50 },
+        Achievement("workout_100", "Iron will", "Finish 100 workouts", 400) { it.workouts >= 100 },
+        Achievement("all_rounder", "All-rounder", "Try every kind of workout", 150) { it.totalWorkoutTypes > 0 && it.workoutTypes >= it.totalWorkoutTypes },
+        Achievement("record", "Personal best", "Beat one of your own records", 50) { it.recordWorkouts >= 1 },
+        Achievement("program", "Seen it through", "Finish a training program", 300) { it.programsFinished >= 1 },
         Achievement("exceptional", "Exceptional", "Get any stat to 130", 400) { it.highestStat >= 130 },
     )
 

@@ -101,7 +101,7 @@ class GoalsRepositoryTest {
 
     @Test fun suggestionsComeFromCurrentStats() = runTest {
         val suggestions = repo.goalSuggestions(GoalPeriod.WEEK)
-        assertEquals(4, suggestions.size)
+        assertEquals(5, suggestions.size)
     }
 
     @Test fun statHistoryIsRecorded() = runTest {
