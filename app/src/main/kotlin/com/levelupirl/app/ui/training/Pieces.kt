@@ -47,6 +47,7 @@ import com.levelupirl.app.container
 import com.levelupirl.app.ui.InkText
 import com.levelupirl.data.repo.BodyInfo
 import com.levelupirl.data.settings.Settings
+import com.levelupirl.designsystem.BodyMap
 import com.levelupirl.designsystem.LevelUpColors
 import com.levelupirl.designsystem.MinTouchTarget
 import com.levelupirl.designsystem.PixelButton
@@ -150,6 +151,17 @@ internal fun MuscleChips(worked: Worked, modifier: Modifier = Modifier, helping:
         worked.main.sortedBy { it.ordinal }.forEach { MuscleChip(it, LevelUpColors.Gold) }
         if (helping) worked.helping.sortedBy { it.ordinal }.forEach { MuscleChip(it, LevelUpColors.GoldLight) }
     }
+}
+
+/** Muscles to choose on the body or by name, at most [max]. */
+@Composable
+internal fun MuscleChoice(chosen: Set<Muscle>, max: Int = Muscle.entries.size, onChange: (Set<Muscle>) -> Unit) {
+    // Not a local function: references to it count as equal, so Compose would keep the one with the old choice.
+    val toggle: (Muscle) -> Unit = { muscle ->
+        if (muscle in chosen) onChange(chosen - muscle) else if (chosen.size < max) onChange(chosen + muscle)
+    }
+    BodyMap(chosen, Modifier.padding(bottom = 8.dp), pixel = 1.4.dp, onTap = toggle)
+    MultiChoice(Muscle.entries, chosen, { it.label }, toggle, enabled = { chosen.size < max })
 }
 
 @Composable

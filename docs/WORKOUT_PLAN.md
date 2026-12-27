@@ -113,8 +113,11 @@ Each exercise has a name, level, equipment, dose, main and helping muscles, numb
 easier variant. The variants form ladders such as wall push-up → incline → push-up → decline. Tests check that every exercise is
 complete and that every possible choice gives a workout.
 
-**Body map:** until the two pictures exist, the muscles are written as chips, main muscles in gold and helping muscles paler. The pictures
-will replace the chips without other changes.
+**Body map** ([`BodyMap.kt`](../core/designsystem/src/main/kotlin/com/levelupirl/designsystem/BodyMap.kt)): a grey figure from the front and the back
+with the main muscles in gold and helping muscles in pale gold, the same colors as the muscle names next to it. It is on the exercise page, in the summary
+and in the statistics (gold: at least half as many sets as the most trained muscle). For a new workout and for own exercises, muscles are chosen
+by tapping the body or the names. A tap counts for the closest muscle within 10 dp. Two pictures with a color per muscle became the figure
+and a map of its pixels, see [`tools/art/README.md`](../tools/art/README.md).
 
 ## 6. Calories
 
@@ -235,7 +238,7 @@ dip, have no weight progress, because more weight makes them easier.
 **Records:** heaviest weight, most reps, longest hold, fastest pace, longest distance, and an estimated one-rep max for
 adults (`weight × (1 + reps ÷ 30)`, only from sets of up to 10 reps).
 
-**Statistics** for 7 days, 30 days and a year: workouts, minutes, active calories, weight lifted, distance and sets per muscle. The
+**Statistics** for 7 days, 30 days and a year: workouts, minutes, active calories, weight lifted, distance and sets per muscle, also on the body map. The
 history has a calendar, and each exercise has its own progress chart.
 
 **Own workouts:** build one from scratch, save any workout from the preview, or repeat an old one from the history. **Own exercises:** name, type,
@@ -320,7 +323,7 @@ migration from version 6. The backup format is 7 too, and older backups still lo
 - [x] Own workouts, own exercises, eight programs, history with calendar, statistics, workout goals and badges
 - [x] GPS distance, pace, splits, pause at traffic lights, route line, deleting routes
 - [x] Safety page and under-18 rules
-- [ ] Body map pictures (§16)
+- [x] Body map (2.1.0)
 
 *Tests:* every possible choice gives a workout with different exercises, also without equipment, and doesn't last much longer than
 chosen; every exercise is complete; timers with a clock the tests move, including a closed app and forgotten workouts; recorded sample
@@ -331,10 +334,9 @@ sensors, a widget for the next workout.
 
 ## 16. Still open
 
-1. **Two body map pictures** (front and back) from the prompts in [`ART_PROMPTS.md`](ART_PROMPTS.md#16-body-map-for-workouts).
-2. **A try on a real phone:** timers and sounds while locked, reading the player from the floor, and a run with GPS. Tests on a computer
+1. **A try on a real phone:** timers and sounds while locked, reading the player from the floor, and a run with GPS. Tests on a computer
    can't check how exact the distance is.
-3. **For Google Play in 2027:** the declarations and the short videos listed in [`PLAY_STORE.md`](PLAY_STORE.md).
+2. **For Google Play in 2027:** the declarations and the short videos listed in [`PLAY_STORE.md`](PLAY_STORE.md).
 
 ## 17. Risks
 

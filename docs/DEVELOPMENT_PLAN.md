@@ -4,7 +4,7 @@
 > (exercise, learning, creativity) into a cozy pixel-art RPG.
 > Your avatar's stats mirror *you*: they grow when you train and fade when you don't.
 
-**Status:** version 2.0.0; all planned phases are done. §1–4 describe the app as it is today, §5 is its history, and
+**Status:** version 2.1.0; all planned phases are done. §1–4 describe the app as it is today, §5 is its history, and
 §5b lists what's left. Diagrams of every rule and flow: [`FLOWS.md`](FLOWS.md).
 
 ---
@@ -28,7 +28,7 @@ inspiration from their mechanics only. All art, names and content are original.
 
 ## 2. Game design
 
-How the game works in version 2.0.0. The same rules as diagrams, with links to the code: [`FLOWS.md`](FLOWS.md).
+How the game works in version 2.1.0. The same rules as diagrams, with links to the code: [`FLOWS.md`](FLOWS.md).
 
 ### 2.1 Stats
 
@@ -292,6 +292,7 @@ Each phase ended with a releasable APK built by CI on merge to `main`. Unticked 
 | 1.3.1 | 2026-12-24 | Restore a backup on the first screen, clearer notes about scores and privacy, Play update fix |
 | 1.4.0 | 2026-12-24 | Minimum age 13, report button for AI lessons (hidden until the form is set up) |
 | 2.0.0 | 2026-12-27 | The workout app: [`WORKOUT_PLAN.md`](WORKOUT_PLAN.md). Home equipment and ideas for what to do with it |
+| 2.1.0 | planned | Body map: see the trained muscles, and tap the body to choose muscles |
 
 ### Phase 0: Foundations (week 1–2)
 - [x] Development plan (this doc)
@@ -379,7 +380,6 @@ Each phase ended with a releasable APK built by CI on merge to `main`. Unticked 
 **Known gaps:**
 
 - Backup files don't include settings or a running workout.
-- The body map waits for two pictures, see [`WORKOUT_PLAN.md`](WORKOUT_PLAN.md#16-still-open). Until then, muscles are written as chips.
 - How exact GPS distances are has to be tried on a real phone.
 - The report button for AI lessons stays hidden until its Google Form exists, see [`PLAY_STORE.md`](PLAY_STORE.md).
 

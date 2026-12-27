@@ -6,8 +6,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -15,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import com.levelupirl.app.TestLevelUpApp
 import com.levelupirl.app.ui.training.BodyScreen
 import com.levelupirl.app.ui.training.ExerciseScreen
@@ -35,6 +39,7 @@ import com.levelupirl.app.ui.training.SummaryScreen
 import com.levelupirl.app.ui.training.TrainingHall
 import com.levelupirl.app.ui.training.TrainingLinks
 import com.levelupirl.data.db.WorkoutEntity
+import com.levelupirl.designsystem.BodyMapArt
 import com.levelupirl.designsystem.PixelPanel
 import com.levelupirl.domain.avatar.AvatarConfig
 import com.levelupirl.domain.stats.Sex
@@ -47,6 +52,7 @@ import com.levelupirl.domain.training.ExerciseBook
 import com.levelupirl.domain.training.HiitFormat
 import com.levelupirl.domain.training.Intensity
 import com.levelupirl.domain.training.Place
+import com.levelupirl.domain.training.Muscle
 import com.levelupirl.domain.training.PlanItem
 import com.levelupirl.domain.training.Program
 import com.levelupirl.domain.training.RoutePoint
@@ -172,6 +178,32 @@ class TrainingScreensTest : ScreenTest() {
         assertTrue(shown)
         assertNotNull(app.container.draft.value)
         assertNotNull(app.container.settings.workoutSpec)
+    }
+
+    @Test fun choosingMusclesOnTheBody() {
+        seed()
+        show { NewWorkoutScreen(TrainingType.STRENGTH, onShow = {}, onOpenEquipment = {}, onBack = {}) }
+        waitForText("exercises · ")
+        tap(Target.MUSCLES.label)
+        val chosen = { Muscle.entries.filter { m -> compose.onNodeWithText(m.label).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Selected) == true }.toSet() }
+        val before = chosen()
+        fun tapBody(side: String, x: Int, y: Int) {
+            compose.onNodeWithContentDescription("Body map, $side", substring = true).performScrollTo().performTouchInput {
+                click(percentOffset((x + .5f) / BodyMapArt.WIDTH, (y + .5f) / BodyMapArt.HEIGHT))
+            }
+            compose.waitForIdle()
+        }
+        tapBody("back", 44, 112)
+        tapBody("front", 26, 70)
+        waitFor { chosen() == before + Muscle.GLUTES + Muscle.BICEPS }
+        snapshot("26-new-workout-body")
+        assertEquals(WorkoutSpec.MAX_MUSCLES, chosen().size)
+        tapBody("front", 38, 140) // one too many
+        assertEquals(before + Muscle.GLUTES + Muscle.BICEPS, chosen())
+        tapBody("front", 26, 70)
+        waitFor { chosen() == before + Muscle.GLUTES }
+        tapBody("front", 54, 15) // the head isn't a muscle
+        assertEquals(before + Muscle.GLUTES, chosen())
     }
 
     @Test fun previewAndStart() {

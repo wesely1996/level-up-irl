@@ -150,12 +150,8 @@ private fun ColumnScope.Muscles(spec: WorkoutSpec, choices: WorkoutChoices, chan
     SectionTitle("Which muscles?")
     PixelChoiceRow(choices.targets(spec.type), spec.target, { it.label }, { change(spec.copy(target = it)) }, Modifier.padding(top = 6.dp))
     if (spec.target == Target.MUSCLES) {
-        InkText("Pick up to ${WorkoutSpec.MAX_MUSCLES}", faded = true, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
-        MultiChoice(
-            Muscle.entries, spec.muscles, { it.label },
-            onToggle = { m -> (if (m in spec.muscles) spec.muscles - m else spec.muscles + m).takeIf { it.isNotEmpty() }?.let { change(spec.copy(muscles = it)) } },
-            enabled = { spec.muscles.size < WorkoutSpec.MAX_MUSCLES },
-        )
+        InkText("Tap up to ${WorkoutSpec.MAX_MUSCLES} on the body or by name.", faded = true, modifier = Modifier.padding(top = 8.dp, bottom = 6.dp))
+        MuscleChoice(spec.muscles, WorkoutSpec.MAX_MUSCLES) { if (it.isNotEmpty()) change(spec.copy(muscles = it)) }
     }
     if (spec.target == Target.SKILL) {
         InkText("Which skill?", faded = true, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
