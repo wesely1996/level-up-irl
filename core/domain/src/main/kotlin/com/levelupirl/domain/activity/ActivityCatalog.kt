@@ -45,6 +45,7 @@ object ActivityCatalog {
         minutes("rowing", "Rowing", CARDIO to 0.04, UPPER_BODY to 0.01, MUSCULAR_ENDURANCE to 0.01, default = 20),
         minutes("yoga", "Yoga / stretching", BALANCE to 0.05, CORE to 0.01),
         minutes("sports", "Sports / dance", AGILITY to 0.04, CARDIO to 0.02, REACTION to 0.01, default = 60),
+        minutes("gardening", "Gardening", MUSCULAR_ENDURANCE to 0.015, CARDIO to 0.01, BALANCE to 0.005),
         // Mental
         minutes("reading", "Reading", LANGUAGE to 0.03),
         minutes("study_science", "Study: science", SCIENCE to 0.03),
@@ -57,6 +58,8 @@ object ActivityCatalog {
         minutes("memory_training", "Memory training", WORKING_MEMORY to 0.04, default = 15),
         // Creative & social
         minutes("drawing", "Drawing / painting", CREATIVITY to 0.03, EXPRESSION to 0.02),
+        minutes("crafts", "Crafts / making things", CREATIVITY to 0.03, PROBLEM_SOLVING to 0.01, default = 45),
+        minutes("cooking", "Cooking / baking", CREATIVITY to 0.02, PROBLEM_SOLVING to 0.005, default = 45),
         minutes("music", "Music practice", CREATIVITY to 0.02, EXPRESSION to 0.03),
         minutes("writing", "Creative writing", CREATIVITY to 0.03, EXPRESSION to 0.02, LANGUAGE to 0.005),
         minutes("socializing", "Quality time with people", SOCIAL_CONFIDENCE to 0.04, default = 60),

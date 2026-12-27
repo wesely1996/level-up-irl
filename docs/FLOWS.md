@@ -17,6 +17,7 @@ a box is a state and an arrow is what moves the player or the item to the next o
 [8. Tests](#8-tests) ·
 [9. Hidden willpower](#9-hidden-willpower) ·
 [10. Workouts](#10-workouts) ·
+[10a. Things at home and ideas](#10a-things-at-home-and-ideas) ·
 [11. Reward shop](#11-reward-shop) ·
 [12. Cosmetics](#12-cosmetics)
 
@@ -397,6 +398,32 @@ Standing for 15 seconds pauses a steady run. After two minutes without a signal,
 **Programs** ([`Programs.kt`](../core/domain/src/main/kotlin/com/levelupirl/domain/training/Programs.kt)): one runs at a time. A missed day moves the next workout to the next chosen weekday and
 costs nothing. The exercises change every four weeks.
 
+### 10a. Things at home and ideas
+
+[`HomeThings.kt`](../core/domain/src/main/kotlin/com/levelupirl/domain/home/HomeThings.kt),
+[`Idea.kt`](../core/domain/src/main/kotlin/com/levelupirl/domain/home/Idea.kt),
+[`IdeaCatalog.kt`](../core/domain/src/main/kotlin/com/levelupirl/domain/home/IdeaCatalog.kt),
+[`HomeThingsScreens.kt`](../app/src/main/kotlin/com/levelupirl/app/ui/HomeThingsScreens.kt)
+
+```mermaid
+flowchart TD
+    A["Player ticks things at home<br/>or adds their own"] --> B{"Which section?"}
+    B -->|"Workouts"| W["Equipment list for<br/>workouts at home"]
+    B -->|"all others"| T["Things at home"]
+    ALWAYS["Always there: a pen,<br/>a notebook, the phone"] --> P
+    T --> P{"Everything there<br/>an idea needs?"}
+    P -->|"yes"| I["Possible: five mixed ideas<br/>a day, or all of a section"]
+    P -->|"one thing missing"| M["With one more thing"]
+    P -->|"more missing"| N["Not shown"]
+    I --> D["I did it"]
+    D --> L["Logged as an activity,<br/>like in the Log tab"]
+    W --> AI["Lessons written by AI<br/>for this skill"]
+    T --> AI
+```
+
+- Five ideas come from different sections, and those that use the player's things come first. They stay the same all day, until the player taps "Other ideas".
+- The app knows only the name and section of the player's own things. They get one general idea each, except in the workout section, where they are used only for lessons.
+
 ### 11. Reward shop
 
 Real-life treats with a price the player sets. Screen:
@@ -524,7 +551,7 @@ sequenceDiagram
     else ready
         P->>C: Pick a skill, add a note
         C->>K: Decrypt the API key
-        C->>A: Skill, score, note, easy or challenging practice,<br/>and equipment for STR and DEX
+        C->>A: Skill, score, note, easy or challenging practice,<br/>and equipment or things at home for this skill
         alt the answer arrives
             A-->>C: Lesson text
             C->>L: Save it for good
@@ -628,6 +655,13 @@ flowchart LR
     TRAINING --> BODY["Body"]
     HISTORY --> SUMMARY
 
+    LOG --> THINGS["Home equipment"]
+    THINGS --> EQUIPMENT
+    THINGS --> SECTION["One section"]
+    THINGS --> IDEAS["Ideas"]
+    SECTION --> IDEAS
+    IDEAS --> IDEA["One idea"]
+
     COACH --> LESSON["Lesson"]
     COACH --> AI["AI settings"]
 ```
@@ -677,7 +711,7 @@ daily tick catches up with the days since the backup, and levels reached before 
 | Character, stats, habits, goals, coins, rewards, cosmetics, badges, test results | Yes | Yes |
 | Lessons written by AI, kept lessons, ticked practice tasks | Yes | Yes |
 | Other downloaded lessons | No, they can be downloaded again | Yes |
-| Weight, height, workouts, programs, own workouts and exercises, equipment | Yes | Yes |
+| Weight, height, workouts, programs, own workouts and exercises, equipment, things at home | Yes | Yes |
 | GPS routes | Only if switched on in the settings | Yes |
 | Running workout | No | Yes |
 | Settings | No | No |
@@ -743,6 +777,7 @@ flowchart LR
     subgraph DATA[":core:data"]
         REPO["GameRepository<br/>and GoalEngine"]
         WREPO
+        HREPO
         BAK["BackupManager"]
         LES["LessonLibrary"]
         SET["SettingsStore"]
@@ -756,6 +791,7 @@ flowchart LR
     WREPO["WorkoutRepository"] --> REPO
     REPO --> DB[("Room<br/>database")]
     WREPO --> DB
+    HREPO["HomeRepository"] --> DB
     BAK --> DB
     LES --> DB
     LES -->|"download"| GH["Lessons<br/>on GitHub"]
@@ -765,7 +801,7 @@ flowchart LR
 `:core:domain` holds the game rules as plain Kotlin and `:core:designsystem` the pixel art, colors and font. Both know
 nothing about the parts above, which use them.
 
-Screens never write to the database themselves. They call one function of `GameRepository` or `WorkoutRepository`, the database changes, and every
+Screens never write to the database themselves. They call one function of `GameRepository`, `WorkoutRepository` or `HomeRepository`, the database changes, and every
 screen that shows the changed data updates by itself.
 
 ### 22. From a change to a release

@@ -567,3 +567,21 @@ interface WorkoutDao {
     @Query("DELETE FROM program") suspend fun clearPrograms()
     @Query("DELETE FROM route_point") suspend fun clearRoutes()
 }
+
+@Dao
+interface HomeDao {
+    @Query("SELECT * FROM home_thing ORDER BY rowid")
+    fun observe(): Flow<List<HomeThingEntity>>
+
+    @Query("SELECT * FROM home_thing ORDER BY rowid")
+    suspend fun all(): List<HomeThingEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(things: List<HomeThingEntity>)
+
+    @Query("DELETE FROM home_thing WHERE id = :id")
+    suspend fun delete(id: String)
+
+    @Query("DELETE FROM home_thing")
+    suspend fun clear()
+}

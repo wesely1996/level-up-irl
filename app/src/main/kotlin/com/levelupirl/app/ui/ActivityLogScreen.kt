@@ -52,7 +52,7 @@ import kotlin.math.roundToLong
 private fun ActivityType.category(): StatCategory = gainPerUnit.maxBy { it.value }.key.parent.category
 
 @Composable
-fun ActivityLogScreen(onOpenTraining: () -> Unit = {}) {
+fun ActivityLogScreen(onOpenTraining: () -> Unit = {}, onOpenThings: () -> Unit = {}) {
     val container = LocalContext.current.container
     val repo = container.repository
     val loaded by remember { repo.todaysAwards() }.collectAsStateWithLifecycle(null)
@@ -72,6 +72,7 @@ fun ActivityLogScreen(onOpenTraining: () -> Unit = {}) {
 
         val running by container.player.running.collectAsStateWithLifecycle()
         PixelButton(if (running != null) "Continue your workout" else "Training hall: workouts & programs", onClick = onOpenTraining, modifier = Modifier.fillMaxWidth())
+        PixelButton("Home equipment & ideas", onClick = onOpenThings, modifier = Modifier.fillMaxWidth())
 
         PixelPanel(Modifier.fillMaxWidth()) {
             SectionTitle("Log an activity")

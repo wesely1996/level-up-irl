@@ -36,6 +36,7 @@ import com.levelupirl.designsystem.PixelChoiceRow
 import com.levelupirl.designsystem.PixelIcon
 import com.levelupirl.designsystem.PixelPanel
 import com.levelupirl.designsystem.TitleBanner
+import com.levelupirl.domain.home.HomeSection
 import com.levelupirl.domain.training.Equipment
 import com.levelupirl.domain.training.EquipmentShelf
 import com.levelupirl.domain.training.Place
@@ -50,6 +51,7 @@ fun EquipmentScreen(onBack: () -> Unit) {
     LaunchedEffect(Unit) { workouts.prepare() }
     val places by remember { workouts.equipment }.collectAsStateWithLifecycle(null)
     var place by rememberSaveable { mutableStateOf(Place.HOME) }
+    val home = rememberHomeThings() ?: return
     val owned = places?.getValue(place) ?: return
     val gym = place == Place.GYM
     // From what is saved, not from what is shown: two quick taps must both count.
@@ -79,6 +81,7 @@ fun EquipmentScreen(onBack: () -> Unit) {
                 }
             }
         }
+        if (!gym) OwnThingsPanel(HomeSection.WORKOUTS, home, "Workouts only know the things above. Lessons you ask the owl for use these, too.")
         PixelButton("Done", onClick = onBack, modifier = Modifier.fillMaxWidth())
     }
 }

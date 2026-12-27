@@ -24,6 +24,7 @@ import com.levelupirl.app.ui.GoalPickerScreen
 import com.levelupirl.app.ui.AiSettingsScreen
 import com.levelupirl.app.ui.LessonScreen
 import com.levelupirl.app.ui.training.PLAY
+import com.levelupirl.app.ui.homeRoutes
 import com.levelupirl.app.ui.training.openPlayer
 import com.levelupirl.app.ui.training.openSummary
 import com.levelupirl.app.ui.training.trainingRoutes
@@ -98,6 +99,7 @@ class MainActivity : ComponentActivity() {
                                         onOpenAssessment = { nav.navigate("assessment") },
                                         onOpenLesson = { nav.navigate("lesson/$it") },
                                         onOpenAiSettings = { nav.navigate("ai") },
+                                        onOpenThings = { nav.navigate("things") },
                                         onOpenTraining = {
                                             nav.navigate("training")
                                             if (player.running.value != null) nav.openPlayer()
@@ -109,6 +111,7 @@ class MainActivity : ComponentActivity() {
                                     LessonScreen(entry.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() })
                                 }
                                 trainingRoutes(nav)
+                                homeRoutes(nav)
                                 composable("ai") { AiSettingsScreen(onBack = { nav.popBackStack() }) }
                                 composable("avatar") { AvatarEditScreen(onDone = { nav.popBackStack() }) }
                                 composable("assessment") {

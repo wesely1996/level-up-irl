@@ -27,6 +27,7 @@ import androidx.room.RoomDatabase
         LessonProgressEntity::class,
         BodyWeightEntity::class,
         EquipmentEntity::class,
+        HomeThingEntity::class,
         WorkoutEntity::class,
         WorkoutSetEntity::class,
         RoutineEntity::class,
@@ -52,6 +53,7 @@ abstract class LevelUpDatabase : RoomDatabase() {
     abstract fun cosmeticDao(): CosmeticDao
     abstract fun lessonDao(): LessonDao
     abstract fun workoutDao(): WorkoutDao
+    abstract fun homeDao(): HomeDao
 
     companion object {
         fun create(context: Context): LevelUpDatabase =

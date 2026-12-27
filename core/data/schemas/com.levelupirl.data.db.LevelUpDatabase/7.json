@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 7,
-    "identityHash": "f00bdd8301f6d63971ea015cf5e3d63d",
+    "identityHash": "cc2565085895f818fb75f66b12e75849",
     "entities": [
       {
         "tableName": "profile",
@@ -963,6 +963,34 @@
         }
       },
       {
+        "tableName": "home_thing",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `section` TEXT, `name` TEXT, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "section",
+            "columnName": "section",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
         "tableName": "workout",
         "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `day` INTEGER NOT NULL, `startedAt` INTEGER NOT NULL, `endedAt` INTEGER NOT NULL, `title` TEXT NOT NULL, `type` TEXT NOT NULL, `activityId` TEXT NOT NULL, `place` TEXT, `intensity` TEXT, `plan` TEXT, `seconds` INTEGER NOT NULL, `kcal` REAL, `bodyKg` REAL, `meters` REAL, `liftedKg` REAL NOT NULL, `muscles` TEXT NOT NULL, `feeling` INTEGER, `records` INTEGER NOT NULL, `programRow` INTEGER, `programStep` INTEGER, `splits` TEXT NOT NULL)",
         "fields": [
@@ -1368,7 +1396,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'f00bdd8301f6d63971ea015cf5e3d63d')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'cc2565085895f818fb75f66b12e75849')"
     ]
   }
 }

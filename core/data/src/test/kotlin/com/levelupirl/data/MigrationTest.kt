@@ -86,7 +86,7 @@ class MigrationTest {
             c.moveToFirst()
             assertEquals(1, c.getInt(0))
         }
-        listOf("workout", "workout_set", "body_weight", "equipment", "routine", "own_exercise", "program", "route_point", "session").forEach { table ->
+        listOf("workout", "workout_set", "body_weight", "equipment", "routine", "own_exercise", "program", "route_point", "session", "home_thing").forEach { table ->
             db.query("SELECT COUNT(*) FROM $table").use { c ->
                 c.moveToFirst()
                 assertEquals(table, 0, c.getInt(0))

@@ -104,6 +104,29 @@ class WorkoutFlowTest {
         }
     }
 
+    @Test fun fromTheLogToAnIdeaAndBack() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            tap("Log", scroll = false)
+            tap("Home equipment & ideas")
+            waitFor("HOME EQUIPMENT")
+            tap("Workouts\n–")
+            waitFor("EQUIPMENT ROOM")
+            tap("Done")
+            tap("Music\n–")
+            tap("Harmonica")
+            tap("Show 3 ideas", scroll = false)
+            tap("Learn a tune by ear")
+            tap("I did it", scroll = false)
+            tap("Log it")
+            waitFor("With one more thing")
+            tap("Back")
+            tap("Back")
+            waitFor("Music\n1")
+            tap("Back")
+            waitFor("Music practice · 25 min")
+        }
+    }
+
     @Test fun theNotificationOpensTheRunningWorkout() {
         runBlocking { player.start(plan) }
         val intent = Intent(app, MainActivity::class.java).putExtra(MainActivity.EXTRA_WORKOUT, true)

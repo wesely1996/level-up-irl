@@ -75,5 +75,7 @@ class LessonTest {
         val room = setOf(Equipment.DUMBBELLS, Equipment.PULL_UP_BAR)
         assertTrue(LessonPrompts.lessonRequest(SubStat.UPPER_BODY, 100.0, 0.9, null, room).contains("dumbbells, pull-up bar. Only"))
         assertFalse(LessonPrompts.lessonRequest(SubStat.MATH, 100.0, 0.9, null, room).contains("dumbbells"))
+        assertTrue(LessonPrompts.lessonRequest(SubStat.UPPER_BODY, 100.0, 0.9, null, room, listOf("Sandbag")).contains("pull-up bar, Sandbag. Only"))
+        assertTrue(LessonPrompts.lessonRequest(SubStat.CREATIVITY, 100.0, 0.9, null, room, listOf("charcoal")).contains("a pen, a notebook, a phone, charcoal. Use"))
     }
 }

@@ -280,6 +280,17 @@ data class EquipmentEntity(
     val name: String,
 )
 
+/** Something else the player has at home, for ideas and lessons. */
+@Serializable
+@Entity(tableName = "home_thing")
+data class HomeThingEntity(
+    /** Domain HomeThing, or a made-up id for the player's own things. */
+    @PrimaryKey val id: String,
+    /** Only for own things: domain HomeSection, and what the player calls it. */
+    val section: String? = null,
+    val name: String? = null,
+)
+
 /** A finished workout, or training that was only logged by hand. */
 @Serializable
 @Entity(tableName = "workout", indices = [Index("day")])

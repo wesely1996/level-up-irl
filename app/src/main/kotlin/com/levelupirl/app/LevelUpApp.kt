@@ -24,6 +24,7 @@ import com.levelupirl.data.coach.LessonLibrary
 import com.levelupirl.data.coach.LessonReporter
 import com.levelupirl.data.db.LevelUpDatabase
 import com.levelupirl.data.repo.GameRepository
+import com.levelupirl.data.repo.HomeRepository
 import com.levelupirl.data.repo.TimeProvider
 import com.levelupirl.data.repo.WorkoutRepository
 import com.levelupirl.domain.progression.XpCurve
@@ -41,6 +42,7 @@ class AppContainer(private val context: Context, val time: TimeProvider = TimePr
     val repository = GameRepository(database, time)
     val settings = SettingsStore(context)
     val workouts = WorkoutRepository(database, repository, settings, time)
+    val home = HomeRepository(database)
     val apiKeys = KeystoreApiKeyStore(context)
     val lessons = LessonLibrary(database, BuildConfig.LESSONS_URL, context.filesDir)
 

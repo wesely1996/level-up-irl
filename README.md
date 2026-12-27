@@ -8,6 +8,9 @@ coins, then spend them on real-life treats you define or on cosmetics for your c
 A complete workout app is part of it: over 300 exercises for home, gym and outdoors, workouts built for your equipment, level and time, a player with
 timers, weight suggestions, programs, statistics, GPS for runs and an optional calorie estimate.
 
+Tell the app what you have at home, from dumbbells to watercolors, a guitar or an old magazine. Workouts, more than 80 ideas for things to do and
+the lessons written for you use what's there. A pen and a notebook are always enough.
+
 - 🗺️ **How it works, in diagrams:** [`docs/FLOWS.md`](docs/FLOWS.md)
 - 📜 **Game design, architecture and roadmap:** [`docs/DEVELOPMENT_PLAN.md`](docs/DEVELOPMENT_PLAN.md)
 - 🏋️ **The workout app inside the app:** [`docs/WORKOUT_PLAN.md`](docs/WORKOUT_PLAN.md)
@@ -18,6 +21,8 @@ timers, weight suggestions, programs, statistics, GPS for runs and an optional c
 ![v1.2 art](docs/screenshots/v1.2-art.png)
 
 ![v2.0 training hall, new workout, player, summary and statistics](docs/screenshots/v2.0-workouts.png)
+
+![v2.0 home equipment, its groups, and ideas](docs/screenshots/v2.0-home.png)
 
 <details><summary>Earlier screenshots</summary>
 
@@ -34,9 +39,9 @@ timers, weight suggestions, programs, statistics, GPS for runs and an optional c
 
 | Module | Contents |
 |---|---|
-| `:app` | Navigation and screens (onboarding, character sheet, quests and habits, activity log, training hall, workout player, shop, coach and lessons, tests, settings), home-screen widgets, notifications, background workers |
-| `:core:domain` | Pure-Kotlin game rules: stats, tests and norms, decay, XP, economy, streaks, goals and quests, hidden willpower, exercises, workouts, calories, programs, coach, cosmetics, badges |
-| `:core:data` | Room database, `GameRepository` (all game actions, transactional), `WorkoutRepository`, lesson library, AI providers, settings, JSON backup |
+| `:app` | Navigation and screens (onboarding, character sheet, quests and habits, activity log, training hall, workout player, home equipment and ideas, shop, coach and lessons, tests, settings), home-screen widgets, notifications, background workers |
+| `:core:domain` | Pure-Kotlin game rules: stats, tests and norms, decay, XP, economy, streaks, goals and quests, hidden willpower, exercises, workouts, calories, programs, things at home and ideas, coach, cosmetics, badges |
+| `:core:data` | Room database, `GameRepository` (all game actions, transactional), `WorkoutRepository`, `HomeRepository`, lesson library, AI providers, settings, JSON backup |
 | `:core:designsystem` | Pixel-art Compose components, palette, font, character and room drawing, all art assets |
 | `content/lessons` | The lesson library. The app downloads it from `main`, so merged changes reach every installed version |
 | `tools` | Scripts for the art ([`tools/art`](tools/art/README.md)) and the lesson manifest (`tools/lessons`) |

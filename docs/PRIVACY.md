@@ -1,6 +1,6 @@
 # Privacy Policy: Level Up IRL
 
-_Last updated: 2026-12-26_
+_Last updated: 2026-12-27_
 
 Level Up IRL is built to be private by design. **The app never sends the developer anything on its own.** There are no accounts, no ads,
 no analytics and no tracking. Only one optional feature sends anything about you: lessons written by an AI provider that you
@@ -9,7 +9,7 @@ set up yourself. The developer gets something only if you choose to report such 
 ## What stays on your phone
 Everything you enter: your character, birth year and sex (used only to compare your
 fitness tests with people like you, to check the minimum age and to estimate calories), weight and height if you enter them, habits, activities,
-workouts, recorded routes, equipment, test results, goals, rewards and lessons. It is stored only in the app's private storage on your device.
+workouts, recorded routes, equipment and things you have at home, test results, goals, rewards and lessons. It is stored only in the app's private storage on your device.
 
 - **Android backup:** if you use Android's own device backup, the game database is
   included in it, under your Google account and Google's terms. App settings and API keys are not included.
@@ -34,7 +34,7 @@ Only for these features. Your name, birth year, sex, weight, height, workouts an
 | Check for updates (GitHub build) | A standard web request, no personal data | GitHub (api.github.com) |
 | Opening the Coach tab (lesson list, at most once a day) or a library lesson | A standard web request, no personal data | GitHub (raw.githubusercontent.com) |
 | Updates (Play build) | Handled by Google Play | Google |
-| "Ask the coach for a lesson" (only if you add your own API key) | The skill you chose, your score for it, your optional note, whether the practice should be easy or challenging (the app decides this from how you handle tests and quests) and, for strength and dexterity lessons, the equipment you picked in the equipment room | The AI provider you picked (Anthropic, OpenAI or Google), under their terms |
+| "Ask the coach for a lesson" (only if you add your own API key) | The skill you chose, your score for it, your optional note, whether the practice should be easy or challenging (the app decides this from how you handle tests and quests) and what you have for this skill: your training equipment for strength and dexterity, or your things at home (for example art supplies for creativity), including the ones you typed in yourself | The AI provider you picked (Anthropic, OpenAI or Google), under their terms |
 | "Report this lesson" (only for AI lessons, and only when you tap "Send report") | The text of the lesson, the reason you picked, your optional note and the app version. The lesson can mention what you asked for and your level | The developer, through a private Google Form, under Google's terms |
 
 Reports are used only to look into the problem you reported. "Test connection" in the AI settings sends only a short greeting with your key, nothing about you.

@@ -47,7 +47,7 @@ document that as an interface for apps, so repeat step 7 before every Play relea
 5. **Privacy policy URL:** `https://github.com/wesely1996/level-up-irl/blob/main/docs/PRIVACY.md`
 6. **Data safety form** ([definitions][safety]):
    - With AI lessons in the Play build, "No data collected" would be wrong. Google counts everything the app sends off the phone, also to other
-     companies' servers. Declare fitness info (score, equipment) and other user-generated content (the note) as collected, **optional**, for app
+     companies' servers. Declare fitness info (score, equipment) and other user-generated content (the note, things at home the player typed in) as collected, **optional**, for app
      functionality, encrypted in transit. Reports about AI lessons (the lesson text and a note) are user-generated content too.
    - It doesn't have to be declared as "shared", because the player starts it and expects it.
    - Without AI lessons in the Play build: no data collected, no data shared.
@@ -87,6 +87,7 @@ document that as an interface for apps, so repeat step 7 before every Play relea
 > • Coach and lessons: a wise owl suggests what to work on, with lessons on demand. Add your own AI key for lessons written just for you.
 > • A whole workout app inside: strength, calisthenics, cardio, HIIT, flexibility and balance, at home, at the gym or outdoors, for the
 >   muscles, intensity and time you choose. With timers, spoken cues, weight suggestions, records, programs, statistics and GPS for runs.
+> • Use what you have: tick your things at home, from watercolors to a guitar, and get ideas for what to do with them. A pen and a notebook are enough.
 > • Calorie estimates, if you want them. They never earn coins, and there are no weight goals.
 > • Widgets: log activities and check off habits from your home screen.
 > • Private: no account, no ads, no tracking. Your progress stays on your phone.

@@ -124,10 +124,14 @@ Willpower is **never shown** to the player. It starts at 100 and sets how close 
 - A **habit** has a name, one sub-stat it trains and a difficulty. It is checked off once a day: 10 XP, +0.3 raw points and
   5, 10 or 20 coins.
 - Streaks raise a habit's coins evenly from × 1.0 to × 1.5 at 30 days. Missing a whole day ends the streak.
-- The **activity log** has 29 built-in activities, each training one or more sub-stats (`ActivityCatalog.kt`).
+- The **activity log** has 32 built-in activities, each training one or more sub-stats (`ActivityCatalog.kt`).
 - Everything logged today can be undone, including its effects on quests, goals, streaks and hidden willpower.
 - **Training hall:** a complete workout app with 309 exercises, a player with timers, programs, history, statistics, GPS and calorie estimates. A
   finished workout is logged as one activity that credits the skills it trained. Details: [`WORKOUT_PLAN.md`](WORKOUT_PLAN.md).
+- **Home equipment:** the player ticks what they have at home, in eight sections (workouts, arts & crafts, music, games & puzzles, kitchen, garden &
+  nature, tools & tech, books & learning) that are split into groups, and can add their own things. A pen, a notebook and the phone are taken for
+  granted. The app then offers ideas that need nothing else (`IdeaCatalog.kt`), each with steps, a time and, where needed, a safety note. A finished
+  idea is logged as a normal activity. Every thing in the lists is used by at least one idea; a test checks this.
 
 ### 2.8 Economy & rewards
 
@@ -155,7 +159,7 @@ Willpower is **never shown** to the player. It starts at 100 and sets how close 
 
 - API keys are encrypted with an AES-256-GCM key from the **Android Keystore**. They are never logged or backed up.
 - Tier 2 is the only feature that sends anything about the player: the skill, its score, an optional note, whether practice should be easy or
-  challenging, and the equipment list for physical skills. It goes only to the provider the player chose.
+  challenging, and what the player has for that skill (training equipment, or things at home). It goes only to the provider the player chose.
 - AI lessons are saved on the phone and stay until the player deletes them with the trash can in the corner. The warning triangle next to it sends a
   report about a bad lesson to the developer's private Google Form (`LessonReporter.kt`). It is hidden until the form is set up, see [`PLAY_STORE.md`](PLAY_STORE.md).
 
@@ -246,6 +250,7 @@ has a test.
 | `inventory`, `achievement` | Owned cosmetics, unlocked badges |
 | `lesson`, `lesson_progress` | Saved lessons, ticked practice tasks |
 | `body_weight`, `equipment`, `workout`, `workout_set`, `routine`, `own_exercise`, `program`, `route_point`, `session` | Workouts, see [`WORKOUT_PLAN.md` §13](WORKOUT_PLAN.md#13-data) |
+| `home_thing` | What else the player has at home, from the lists or in their own words |
 
 Activities, tests, exercises, cosmetics and badges are defined in code, and their ids are stored. **Never rename an id.**
 
@@ -286,7 +291,7 @@ Each phase ended with a releasable APK built by CI on merge to `main`. Unticked 
 | 1.3.0 | 2026-12-22 | 41 lessons, equipment room, training room |
 | 1.3.1 | 2026-12-24 | Restore a backup on the first screen, clearer notes about scores and privacy, Play update fix |
 | 1.4.0 | 2026-12-24 | Minimum age 13, report button for AI lessons (hidden until the form is set up) |
-| 2.0.0 | planned | The workout app: [`WORKOUT_PLAN.md`](WORKOUT_PLAN.md) |
+| 2.0.0 | planned | The workout app: [`WORKOUT_PLAN.md`](WORKOUT_PLAN.md). Home equipment and ideas for what to do with it |
 
 ### Phase 0: Foundations (week 1–2)
 - [x] Development plan (this doc)
@@ -304,7 +309,7 @@ Each phase ended with a releasable APK built by CI on merge to `main`. Unticked 
 - [x] Onboarding: name, birth year, sex (for norms), character creator (4 hair styles, hair/skin/outfit/trouser palettes)
 - [x] Character sheet: avatar, level + XP bar, coins, stats with expandable sub-stats, decay warning card
 - [x] Habits: create (stat/sub-stat + difficulty), check off / undo for today, streaks with coin multiplier, archive
-- [x] Activity log: 29 built-in activities (27 at first) across all 20 sub-stats, amount entry with reward preview, undo for today
+- [x] Activity log: 32 built-in activities (27 at first) across all 20 sub-stats, amount entry with reward preview, undo for today
 - [x] Training gains with daily diminishing returns per sub-stat
 - [x] XP/level engine, level-up coin bonus (paid once per level), auditable coin ledger
 - [x] Daily tick (WorkManager + on app open): decay with catch-up after days offline, streak breaking; idempotent
@@ -471,6 +476,7 @@ need a phone.
 | 11 | Minimum age | **13**, checked by date of birth when a character is created. Only the year is saved. |
 | 12 | Reports about AI lessons | Go to a **private Google Form**, sent from inside the app. |
 | 13 | Calories | An estimate, only with a weight the player enters voluntarily. **No rewards and no goals** for calories or weight. |
+| 14 | Things at home | One place for everything, **split into sections and groups**. A pen and a notebook always count as available. |
 
 ---
 

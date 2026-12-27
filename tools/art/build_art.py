@@ -532,6 +532,49 @@ for n, w, h, f in (('eq_barbell', 38, 28, eq_barbell), ('eq_bench', 35, 26, eq_b
                    ('eq_stair_climber', 34, 30, eq_stair_climber), ('eq_punching_bag', 23, 34, eq_punching_bag)):
     icon(n, w, h, f)
 
+# ---- Home equipment, and the activities that came with it
+def scissors_yarn(c):
+    c.ball(11, 17, 9.5, 9.5, (196, 92, 84))
+    for k in (-6, -2, 2, 6):
+        for t in np.linspace(-1, 1, 40):
+            x, y = 11 + k + t * 5, 17 + t * 8 - k * .4
+            if math.hypot(x - 11, y - 17) < 8.8: c.px([(int(x), int(y))], (146, 58, 56))
+    c.line([(18, 23), (24, 25), (29, 23)], (170, 74, 68), 2)
+    for flip in (False, True):
+        def m(x): return 42 - x if flip else x
+        c.line([(m(26), 1), (m(19), 15)], (214, 214, 222) if flip else STEEL, 2)
+        ring(c, m(26) + .5, 19, 2.3, 4.6, BLUE)
+    c.px([(21, 11), (20, 11)], DARK)
+
+
+def cooking_pot(c):
+    for x, y in ((11, 1), (16, 0), (21, 1)): c.line([(x, y + 5), (x + 1, y + 3), (x, y + 1)], (236, 226, 206))
+    c.tube(5, 27, 11, 25, (176, 72, 60), taper=1); c.ball(16, 25, 10, 2.2, (150, 58, 50))
+    c.slab([(4, 9), (28, 9), (28, 11), (4, 11)], (206, 104, 84), .62)
+    c.slab([(7, 7), (25, 7), (27, 8), (5, 8)], (206, 104, 84), .8)
+    c.slab([(0, 13), (4, 13), (4, 16), (0, 16)], RUBBER, .5); c.slab([(28, 13), (32, 13), (32, 16), (28, 16)], RUBBER, .5)
+    c.line([(23, 8), (30, 0)], (198, 142, 84), 2)
+
+
+def seedling(c):
+    c.tube(5, 21, 16, 28, (190, 104, 66), taper=3); c.slab([(3, 13), (23, 13), (23, 16), (3, 16)], (206, 122, 78), .62, lambda x, y: .15 if y < 14 else 0)
+    c.slab([(5, 12), (21, 12), (21, 13), (5, 13)], (92, 60, 44), .4)
+    c.line([(13, 12), (13, 5)], (84, 124, 62), 2)
+    c.slab([(13, 7), (17, 2), (24, 1), (22, 6), (17, 8)], LEAF, .6, lambda x, y: .16 if y < 4 else -.05)
+    c.slab([(13, 9), (9, 4), (2, 3), (4, 8), (9, 10)], LEAF, .5, lambda x, y: .16 if y < 6 else -.05)
+
+
+def hammer_wrench(c):
+    c.line([(5, 4), (25, 25)], STEEL, 3); ring(c, 26, 25.5, 1.8, 4.2, STEEL)
+    c.ball(4.5, 4.5, 4.4, 4.4, STEEL); c.a[0:4, 0:4] = 0; c.a[1:5, 2:5] = 0
+    c.line([(6, 27), (20, 10)], WOODC, 3)
+    c.slab([(14, 7), (19, 2), (29, 10), (25, 15)], RUBBER, .55, lambda x, y: .22 if y < x * .8 - 8 else 0)
+    c.slab([(14, 7), (19, 2), (17, 1), (11, 4)], RUBBER, .7)
+
+
+for n, w, h, f in (('crafts', 32, 28, scissors_yarn), ('cooking', 33, 28, cooking_pot), ('gardening', 26, 29, seedling), ('tools', 31, 30, hammer_wrench)):
+    icon(n, w, h, f)
+
 # ---- Icons that were cropped too tightly before
 save(cut('6', (690, 684, 738, 749), 27, 50), 'icons/puzzles')
 save(cut('4', (70, 1244, 134, 1304), 27, 60), 'icons/tab_hero')

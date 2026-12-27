@@ -21,6 +21,7 @@ import com.levelupirl.data.db.LessonEntity
 import com.levelupirl.data.db.LessonProgressEntity
 import com.levelupirl.data.db.BodyWeightEntity
 import com.levelupirl.data.db.EquipmentEntity
+import com.levelupirl.data.db.HomeThingEntity
 import com.levelupirl.data.db.OwnExerciseEntity
 import com.levelupirl.data.db.ProgramEntity
 import com.levelupirl.data.db.RoutePointEntity
@@ -56,6 +57,7 @@ data class BackupFile(
     val bodyWeights: List<BodyWeightEntity> = emptyList(),
     /** Since format 7; null in older backups, where equipment was a setting. */
     val equipment: List<EquipmentEntity>? = null,
+    val homeThings: List<HomeThingEntity> = emptyList(),
     val workouts: List<WorkoutEntity> = emptyList(),
     val workoutSets: List<WorkoutSetEntity> = emptyList(),
     val routines: List<RoutineEntity> = emptyList(),
@@ -99,6 +101,7 @@ class BackupManager(private val db: LevelUpDatabase, private val onRestored: (Pr
             lessonProgress = db.lessonDao().allProgress(),
             bodyWeights = db.workoutDao().allWeights(),
             equipment = db.workoutDao().equipment(),
+            homeThings = db.homeDao().all(),
             workouts = db.workoutDao().all(),
             workoutSets = db.workoutDao().allSets(),
             routines = db.workoutDao().allRoutines(),
@@ -146,6 +149,8 @@ class BackupManager(private val db: LevelUpDatabase, private val onRestored: (Pr
             db.lessonDao().clearProgress()
             db.lessonDao().upsertProgress(file.lessonProgress)
             restoreWorkouts(file)
+            db.homeDao().clear()
+            db.homeDao().insertAll(file.homeThings)
             onRestored(file.profile.single())
         }
     }
