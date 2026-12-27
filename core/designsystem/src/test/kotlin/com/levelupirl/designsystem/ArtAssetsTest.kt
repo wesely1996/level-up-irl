@@ -8,6 +8,7 @@ import com.levelupirl.domain.cosmetics.CosmeticCatalog
 import com.levelupirl.domain.cosmetics.CosmeticSlot
 import com.levelupirl.domain.stats.Stat
 import com.levelupirl.domain.training.Equipment
+import com.levelupirl.domain.training.Muscle
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -82,6 +83,35 @@ class ArtAssetsTest {
             val img = image("icons/${e.icon}.png")
             assertTrue(e.name, img.width in 20..40 && img.height in 14..36)
         }
+    }
+
+    private fun regions(side: String) = image("body/${side}_muscles.png").let { img -> IntArray(img.width * img.height) { img.getRGB(it % img.width, it / img.width) shr 16 and 0xFF } }
+
+    @Test fun theBodyMapShowsEveryMuscle() {
+        assertEquals(Muscle.entries.toSet(), BodyMapArt.muscles.toSet())
+        val shown = listOf("front", "back").flatMap { side ->
+            val figure = image("body/$side.png"); val numbers = regions(side)
+            assertEquals(BodyMapArt.WIDTH, figure.width); assertEquals(BodyMapArt.HEIGHT, figure.height)
+            assertEquals(figure.width * figure.height, numbers.size)
+            numbers.forEachIndexed { i, n ->
+                assertTrue("$side $i", n in 0..BodyMapArt.muscles.size)
+                if (n != 0) assertTrue("$side $i is empty", figure.getRGB(i % figure.width, i / figure.width) ushr 24 != 0)
+            }
+            // Big enough to see and to tap.
+            numbers.filter { it != 0 }.groupingBy { it }.eachCount().onEach { (n, size) -> assertTrue("$side ${BodyMapArt.muscles[n - 1]} $size", size > 100) }.keys
+        }
+        assertEquals((1..BodyMapArt.muscles.size).toSet(), shown.toSet())
+    }
+
+    @Test fun tapsFindTheMuscleOrTheClosestOne() {
+        val front = regions("front"); val back = regions("back")
+        fun at(side: IntArray, x: Int, y: Int, reach: Int = 7) = BodyMapArt.muscleAt(side, x, y, reach)
+        assertEquals(Muscle.CHEST, at(front, 43, 55)); assertEquals(Muscle.CHEST, at(front, 65, 55))
+        assertEquals(Muscle.ABS, at(front, 46, 90)); assertEquals(Muscle.BICEPS, at(front, 26, 70)); assertEquals(Muscle.FRONT_THIGHS, at(front, 38, 140))
+        assertEquals(Muscle.GLUTES, at(back, 44, 112)); assertEquals(Muscle.LATS, at(back, 41, 75)); assertEquals(Muscle.LOWER_BACK, at(back, 50, 88))
+        assertEquals(Muscle.BACK_THIGHS, at(back, 42, 140)); assertEquals(Muscle.UPPER_BACK, at(back, 47, 50)); assertEquals(Muscle.TRICEPS, at(back, 28, 65))
+        assertEquals("next to the thigh", Muscle.FRONT_THIGHS, at(front, 26, 140))
+        assertEquals("head", null, at(front, 54, 15)); assertEquals("corner", null, at(front, 0, 222)); assertEquals("outside", null, at(front, -20, 300))
     }
 
     @Test fun textColorsAreReadableOnParchment() {

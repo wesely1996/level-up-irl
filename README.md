@@ -20,6 +20,8 @@ the lessons written for you use what's there. A pen and a notebook are always en
 
 ![v1.2 art](docs/screenshots/v1.2-art.png)
 
+![v2.1 body map: choosing muscles, an exercise, statistics and an own exercise](docs/screenshots/v2.1-body-map.png)
+
 ![v2.0 training hall, new workout, player, summary and statistics](docs/screenshots/v2.0-workouts.png)
 
 ![v2.0 home equipment, its groups, and ideas](docs/screenshots/v2.0-home.png)

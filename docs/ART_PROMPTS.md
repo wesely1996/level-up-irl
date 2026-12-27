@@ -157,6 +157,8 @@ a candle; **Level 25** a two-storey library tower with a spiral staircase.
 
 ## 16. Body map for workouts
 
+**Done in version 2.1.0** (`tools/art/body_map.py`). A second figure needs the same pose, size and colors.
+
 Two pictures with the same figure, same size and same pose. Each muscle has its own flat color, so the app can light
 it up alone. No style block needed, because the colors here are only a code.
 
@@ -164,7 +166,7 @@ it up alone. No style block needed, because the colors here are only a code.
 
 > Pixel-art anatomy chart of a neutral, faceless training mannequin, front view, standing straight, arms slightly away
 > from the body, palms forward, feet hip-width apart, full body centered on a plain white background. Light-grey body,
-> plain dark-grey shorts. Sex-neutral, athletic but average build. Each muscle group is one flat, clearly separated color with a
+> very short plain dark-grey shorts that leave the thighs visible. Sex-neutral, athletic but average build. Each muscle group is one flat, clearly separated color with a
 > thin dark outline: chest red, shoulders blue, biceps green, forearms yellow, abs orange, side abs purple, front
 > thighs cyan, inner thighs pink, calves brown. Left and right are mirrored. Chunky pixels, no gradients, no shading,
 > no text, no labels.

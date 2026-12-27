@@ -30,6 +30,7 @@ import com.levelupirl.data.db.AwardEntity
 import com.levelupirl.data.db.WorkoutEntity
 import com.levelupirl.data.repo.WorkoutRepository
 import com.levelupirl.data.repo.muscleSet
+import com.levelupirl.designsystem.BodyMap
 import com.levelupirl.designsystem.CoinAmount
 import com.levelupirl.designsystem.LevelUpColors
 import com.levelupirl.designsystem.PixelButton
@@ -190,6 +191,7 @@ private fun Trained(w: WorkoutEntity, sets: List<DoneSet>, book: ExerciseBook) {
     PixelPanel(Modifier.fillMaxWidth()) {
         SectionTitle("You trained", Modifier.padding(bottom = 6.dp))
         MuscleChips(Worked(main, helping))
+        BodyMap(main, Modifier.padding(top = 10.dp), helping)
         if (w.type == TrainingType.STRENGTH.name || w.type == TrainingType.CALISTHENICS.name || w.type == TrainingType.HIIT.name) {
             val part = when {
                 Muscle.UPPER.count { it in main } == 0 -> "Your legs grow"

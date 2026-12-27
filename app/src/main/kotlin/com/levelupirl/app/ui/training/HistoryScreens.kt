@@ -42,6 +42,7 @@ import com.levelupirl.app.ui.ScreenColumn
 import com.levelupirl.app.ui.SectionTitle
 import com.levelupirl.data.db.WorkoutEntity
 import com.levelupirl.data.repo.WorkoutTotals
+import com.levelupirl.designsystem.BodyMap
 import com.levelupirl.designsystem.Icons
 import com.levelupirl.designsystem.LevelUpColors
 import com.levelupirl.designsystem.PixelButton
@@ -190,6 +191,11 @@ fun StatisticsScreen(onBack: () -> Unit) {
             SectionTitle("Sets per muscle", Modifier.padding(bottom = 8.dp))
             val rows = now.sets.toList().sortedByDescending { it.second }
             if (rows.isEmpty()) InkText("No sets in this time.", faded = true)
+            if (rows.isNotEmpty()) {
+                val most = now.sets.filterValues { it * 2 >= rows.first().second }.keys
+                BodyMap(most, helping = now.sets.keys - most)
+                InkText("Gold: trained most. Pale gold: trained less.", faded = true, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
+            }
             BarRows(rows.map { it.first.label to it.second }, "sets")
             val missing = com.levelupirl.domain.training.Muscle.entries.filter { it !in now.sets }
             if (rows.isNotEmpty() && missing.isNotEmpty() && shown != Period.WEEK) InkText("Not trained: ${missing.joinToString { it.label.lowercase() }}", faded = true, modifier = Modifier.padding(top = 8.dp))

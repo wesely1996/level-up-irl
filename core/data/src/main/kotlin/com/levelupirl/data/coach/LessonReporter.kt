@@ -46,14 +46,14 @@ class LessonReporter private constructor(private val url: String, private val fi
 
         /**
          * Reads a "pre-filled link" of the form in which every answer is the name of its field: REASON, NOTE, LESSON
-         * and VERSION. Null when there is no such link, which turns reporting off. Setup: docs/PLAY_STORE.md.
+         * and VERSION, in capitals or not. Null when there is no such link, which turns reporting off. Setup: docs/PLAY_STORE.md.
          */
         fun of(prefilledLink: String): LessonReporter? {
             val page = prefilledLink.substringBefore('?')
             if (!page.endsWith("/viewform")) return null
             val fields = prefilledLink.substringAfter('?', "").split('&')
                 .filter { it.startsWith("entry.") }
-                .associate { URLDecoder.decode(it.substringAfter('='), "UTF-8").trim() to it.substringBefore('=') }
+                .associate { URLDecoder.decode(it.substringAfter('='), "UTF-8").trim().uppercase() to it.substringBefore('=') }
             if (!fields.keys.containsAll(listOf(REASON, NOTE, LESSON, VERSION))) return null
             return LessonReporter(page.removeSuffix("viewform") + "formResponse", fields)
         }

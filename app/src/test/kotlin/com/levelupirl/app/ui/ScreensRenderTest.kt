@@ -27,6 +27,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.core.app.ActivityOptionsCompat
+import com.levelupirl.app.BuildConfig
 import com.levelupirl.app.TestLevelUpApp
 import com.levelupirl.data.db.StatSnapshotEntity
 import com.levelupirl.data.db.InventoryEntity
@@ -45,6 +46,7 @@ import com.levelupirl.app.ui.assessment.AssessmentScreen
 import com.levelupirl.app.ui.assessment.TestScreen
 import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import com.levelupirl.designsystem.LevelUpTheme
 import com.levelupirl.designsystem.PixelPanel
@@ -410,6 +412,8 @@ class ScreensRenderTest : ScreenTest() {
             server.stop(0)
         }
     }
+
+    @Test fun theLinkToTheReportFormIsComplete() = assertNotNull(LessonReporter.of(BuildConfig.REPORT_FORM))
 
     @Test fun aiLessonsCanBeReportedAndDeletedInTheCorner() {
         seed()

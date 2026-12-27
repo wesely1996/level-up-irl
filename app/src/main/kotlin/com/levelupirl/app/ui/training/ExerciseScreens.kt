@@ -29,6 +29,7 @@ import com.levelupirl.app.ui.ScreenColumn
 import com.levelupirl.app.ui.SectionTitle
 import com.levelupirl.data.db.DatedSet
 import com.levelupirl.data.settings.Settings
+import com.levelupirl.designsystem.BodyMap
 import com.levelupirl.designsystem.PixelButton
 import com.levelupirl.designsystem.PixelChoiceRow
 import com.levelupirl.designsystem.PixelDialog
@@ -143,6 +144,7 @@ fun ExerciseScreen(id: String, onOpen: (String) -> Unit, onEdit: (String) -> Uni
                 faded = true, modifier = Modifier.padding(top = 8.dp),
             )
             InkText(exercise.how, modifier = Modifier.padding(top = 6.dp))
+            if (exercise.worked.main.isNotEmpty()) BodyMap(exercise.worked.main, Modifier.padding(top = 12.dp), exercise.worked.helping)
         }
         if (exercise.steps.isNotEmpty()) {
             PixelPanel(Modifier.fillMaxWidth()) {
@@ -283,7 +285,7 @@ fun OwnExerciseScreen(id: String?, onDone: () -> Unit) {
             SectionTitle("What kind is it?", Modifier.padding(top = 10.dp, bottom = 6.dp))
             PixelChoiceRow(OwnExercise.PATTERNS, pattern, { it.label }, { pattern = it })
             SectionTitle("Which muscles work?", Modifier.padding(top = 10.dp, bottom = 6.dp))
-            MultiChoice(Muscle.entries, muscles.toSet(), { it.label }, { muscles = if (it in muscles) muscles - it else muscles + it })
+            MuscleChoice(muscles.toSet()) { muscles = it.toList() }
         }
         PixelPanel(Modifier.fillMaxWidth()) {
             SectionTitle("What do you count?")

@@ -1,6 +1,6 @@
 # How the app works: state machines and flows
 
-The rules of Level Up IRL as diagrams, drawn from the code of version 2.0.0. Each section names the
+The rules of Level Up IRL as diagrams, drawn from the code of version 2.1.0. Each section names the
 files it describes. **When you change a rule, change its diagram in the same pull request.**
 
 The diagrams are [Mermaid](https://mermaid.js.org/) text, which GitHub draws by itself. In state diagrams,
