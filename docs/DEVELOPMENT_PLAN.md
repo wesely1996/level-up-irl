@@ -161,7 +161,7 @@ Willpower is **never shown** to the player. It starts at 100 and sets how close 
 - Tier 2 is the only feature that sends anything about the player: the skill, its score, an optional note, whether practice should be easy or
   challenging, and what the player has for that skill (training equipment, or things at home). It goes only to the provider the player chose.
 - AI lessons are saved on the phone and stay until the player deletes them with the trash can in the corner. The warning triangle next to it sends a
-  report about a bad lesson to the developer's private Google Form (`LessonReporter.kt`). It is hidden until the form is set up, see [`PLAY_STORE.md`](PLAY_STORE.md).
+  report about a bad lesson to the developer's private Google Form (`LessonReporter.kt`). How the form is set up: [`PLAY_STORE.md`](PLAY_STORE.md).
 
 ### 2.10a Lesson library: downloaded on demand
 
@@ -292,7 +292,7 @@ Each phase ended with a releasable APK built by CI on merge to `main`. Unticked 
 | 1.3.1 | 2026-12-24 | Restore a backup on the first screen, clearer notes about scores and privacy, Play update fix |
 | 1.4.0 | 2026-12-24 | Minimum age 13, report button for AI lessons (hidden until the form is set up) |
 | 2.0.0 | 2026-12-27 | The workout app: [`WORKOUT_PLAN.md`](WORKOUT_PLAN.md). Home equipment and ideas for what to do with it |
-| 2.1.0 | planned | Body map: see the trained muscles, and tap the body to choose muscles |
+| 2.1.0 | planned | Body map: see the trained muscles, and tap the body to choose muscles. Report button for AI lessons, now that its form exists |
 
 ### Phase 0: Foundations (week 1–2)
 - [x] Development plan (this doc)
@@ -381,7 +381,6 @@ Each phase ended with a releasable APK built by CI on merge to `main`. Unticked 
 
 - Backup files don't include settings or a running workout.
 - How exact GPS distances are has to be tried on a real phone.
-- The report button for AI lessons stays hidden until its Google Form exists, see [`PLAY_STORE.md`](PLAY_STORE.md).
 
 **Ideas for later:** at least 60 quiz questions per subject, counting reps with the phone's sensors, translations
 ([`LOCALIZATION.md`](LOCALIZATION.md)), EQ (§10).

@@ -5,8 +5,8 @@ The `play` flavor uses Google Play's in-app update API instead of the GitHub upd
 
 ## Still to do in the app
 
-1. **Set up the report form.** Google requires an in-app way to report offensive content in apps that generate content with AI ([policy][ai]). The
-   warning triangle in the corner of AI lessons is ready, but stays hidden until the form exists. See the next section.
+1. **Try the report button** before every Play release (step 7 of the next section). Google requires an in-app way to report offensive content in apps
+   that generate content with AI ([policy][ai]). It is the warning triangle in the corner of AI lessons, since version 2.1.0.
 
 The update button is finished ([Google's guide][updates]), but it can only be tried for real with two versions on a Play testing track.
 
@@ -15,7 +15,7 @@ The update button is finished ([Google's guide][updates]), but it can only be tr
 Reports go to a private Google Form, because the app has no server. Only the form's owner can read them.
 
 1. On [forms.google.com](https://forms.google.com), click **Blank form** and name it, for example "Level Up IRL reports".
-2. Add four questions. Leave **Required** off and add no rules to the answers:
+2. Add four questions. Leave **Required** off at least for the note, which can be empty, and add no rules to the answers:
 
    | Question | Type |
    |---|---|
@@ -23,9 +23,10 @@ Reports go to a private Google Form, because the app has no server. Only the for
    | Note | Paragraph |
    | Lesson | Paragraph |
    | Version | Short answer |
-3. In **Settings → Responses**, keep **Collect email addresses** and **Limit to 1 response** off. Players must be able to answer without signing in.
+3. In **Settings → Responses**, set **Collect email addresses** to **Do not collect** and keep **Limit to 1 response** off. The app sends no email address, so Google would refuse
+   every report otherwise.
 4. Click **Publish**. Under **Manage → General access**, choose anyone with the link.
-5. Click **⋮ → Pre-fill form**. Type the answers `REASON`, `NOTE`, `LESSON` and `VERSION` into the matching questions, in capitals. Click
+5. Click **⋮ → Pre-fill form**. Type the answers `REASON`, `NOTE`, `LESSON` and `VERSION` into the matching questions. Click
    **Get link** and copy the link.
 6. Put the link into `REPORT_FORM` in `app/build.gradle.kts` and release a new version. The app reads the form's address and fields from it.
 7. Send a test report from the app and check that it arrives. In the form, **Responses → ⋮ → Get email notifications for new responses** sends an email for

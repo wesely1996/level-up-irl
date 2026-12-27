@@ -48,6 +48,7 @@ class LessonReporterTest {
     @Test fun onlyACompleteLinkTurnsReportingOn() {
         val form = "https://docs.google.com/forms/d/e/abc/viewform"
         assertNotNull(LessonReporter.of(form + query))
+        assertNotNull(LessonReporter.of(form + query.replace("REASON", "reason").replace("NOTE", "Note")))
         listOf("", form, form + query.replace("NOTE", "Note?"), "https://forms.gle/abc").forEach { assertNull(it, LessonReporter.of(it)) }
     }
 }
