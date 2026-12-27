@@ -20,6 +20,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.levelupirl.app.BuildConfig
 import com.levelupirl.app.container
+import com.levelupirl.app.ui.training.rememberBody
+import com.levelupirl.app.ui.training.rememberSettings
+import com.levelupirl.domain.training.Units
 import com.levelupirl.app.update.UpdatePanel
 import com.levelupirl.designsystem.LevelUpColors
 import com.levelupirl.designsystem.PixelButton
@@ -50,6 +53,8 @@ fun SettingsScreen(onBack: () -> Unit) {
 
         NotificationsSection()
 
+        WorkoutsSection()
+
         LessonsSection()
 
         BackupSection()
@@ -74,7 +79,7 @@ private fun BackupSection() {
         uri ?: return@rememberLauncherForActivityResult
         scope.launch {
             message = try {
-                val json = container.backup.export(System.currentTimeMillis())
+                val json = container.backup.export(System.currentTimeMillis(), withRoutes = container.settings.current().routesInBackup)
                 withContext(Dispatchers.IO) {
                     context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(json) }
                         ?: error("could not open file")
@@ -169,6 +174,59 @@ private fun ToggleRow(label: String, on: Boolean, onChange: (Boolean) -> Unit) {
     ) {
         Text(label, style = MaterialTheme.typography.bodyMedium, color = LevelUpColors.Ink, modifier = Modifier.weight(1f))
         PixelChoiceRow(listOf(true, false), on, { if (it) "On" else "Off" }, onChange)
+    }
+}
+
+@Composable
+private fun WorkoutsSection() {
+    val container = LocalContext.current.container
+    val store = container.settings
+    val settings = rememberSettings()
+    val units = settings.units
+    val body by rememberBody()
+    val routes by remember { container.workouts.routeCount }.collectAsStateWithLifecycle(0)
+    var deleting by remember { mutableStateOf(false) }
+    @Composable
+    fun label(text: String) = Text(text, style = MaterialTheme.typography.labelMedium, color = LevelUpColors.InkFaded, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+    fun kg(values: List<Double>) = values.map(units::toKg)
+    // Saved as a rounded number, so compare with a little room.
+    fun near(options: List<Double>, value: Double?) = options.firstOrNull { value != null && kotlin.math.abs(it - value) < 0.01 }
+
+    NoticePanel {
+        SectionTitle("Workouts", icon = "strength")
+        label("Units")
+        PixelChoiceRow(Units.entries, units, { it.label }, { u -> store.update { it.withUnits(u) } })
+        ToggleRow("Spoken cues", settings.spokenCues) { on -> store.update { it.copy(spokenCues = on) } }
+        ToggleRow("Timers and sounds", !settings.simpleWorkouts) { on -> store.update { it.copy(simpleWorkouts = !on) } }
+        body?.takeIf { it.kg != null }?.let { b ->
+            ToggleRow("Calories", settings.showCalories ?: b.adult) { on -> store.update { it.copy(showCalories = on) } }
+        }
+        label("Smallest weight step")
+        val steps = kg(if (units == Units.METRIC) listOf(1.0, 2.5, 5.0) else listOf(2.5, 5.0, 10.0))
+        PixelChoiceRow(steps, near(steps, settings.weightStepKg ?: settings.stepKg ?: 2.5), { units.weight(it!!) }, { kg -> store.update { it.copy(weightStepKg = kg) } })
+        label("Weight of the barbell without plates")
+        val bars = kg(if (units == Units.METRIC) listOf(10.0, 15.0, 20.0) else listOf(25.0, 35.0, 45.0))
+        PixelChoiceRow(bars, near(bars, settings.barKg), { units.weight(it!!) }, { kg -> store.update { it.copy(barKg = kg!!) } })
+        ToggleRow("GPS routes in backup files", settings.routesInBackup) { on -> store.update { it.copy(routesInBackup = on) } }
+        Text(
+            "Routes show where you live and train. They stay on this phone and in Android's own backup of it, and are only in your backup files when this is on.",
+            style = MaterialTheme.typography.labelMedium, color = LevelUpColors.InkFaded,
+        )
+        if (routes > 0) {
+            PixelButton(
+                when {
+                    deleting -> "Yes, delete all routes"
+                    routes == 1 -> "Delete the saved route"
+                    else -> "Delete all $routes routes"
+                },
+                onClick = { if (deleting) container.appScope.launch { container.workouts.deleteAllRoutes() }; deleting = !deleting },
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+            )
+        }
+        Text(
+            "Calories are estimates from the 2024 Adult Compendium of Physical Activities (pacompendium.com). Level Up IRL is a game, not a medical device.",
+            style = MaterialTheme.typography.labelMedium, color = LevelUpColors.InkFaded, modifier = Modifier.padding(top = 8.dp),
+        )
     }
 }
 

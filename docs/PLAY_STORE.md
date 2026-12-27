@@ -47,11 +47,22 @@ document that as an interface for apps, so repeat step 7 before every Play relea
 5. **Privacy policy URL:** `https://github.com/wesely1996/level-up-irl/blob/main/docs/PRIVACY.md`
 6. **Data safety form** ([definitions][safety]):
    - With AI lessons in the Play build, "No data collected" would be wrong. Google counts everything the app sends off the phone, also to other
-     companies' servers. Declare fitness info (score, equipment) and other user-generated content (the note) as collected, **optional**, for app
+     companies' servers. Declare fitness info (score, equipment) and other user-generated content (the note, things at home the player typed in) as collected, **optional**, for app
      functionality, encrypted in transit. Reports about AI lessons (the lesson text and a note) are user-generated content too.
    - It doesn't have to be declared as "shared", because the player starts it and expects it.
    - Without AI lessons in the Play build: no data collected, no data shared.
-7. **Health apps declaration:** required for every app; declare the fitness features ([details][health]).
+   - Weight, height, workouts, calories and GPS routes never leave the phone, so they don't have to be declared as collected.
+7. **Health apps declaration:** required for every app; declare the fitness features ([details][health]). The store description has to say that
+   the app isn't a medical device; the text below does.
+   **Foreground service declaration** ([details][fgs]), each type with a description and a link to a short video:
+   - `health`: "Workout timer: counts sets, rests and intervals and plays sounds while the phone is locked. Starts when the player taps Start and
+     ends with the workout."
+   - `location`: "Measures distance, pace and route of a run, walk or ride the player starts with GPS switched on. Ends with the workout."
+
+   The app declares `HIGH_SAMPLING_RATE_SENSORS`, because Android wants one listed sensor permission for the `health` type. It reads no sensor
+   through it. If the review objects, see [`WORKOUT_PLAN.md` §9](WORKOUT_PLAN.md#9-workout-player).
+   **Location:** only while the app is used, never background location (`ACCESS_BACKGROUND_LOCATION` isn't in the app). Tracking goes on with the
+   screen off, so the review may still ask about it. The video for `location` should show that the player starts it.
 8. **Content rating questionnaire:** no violence, no user-generated content shared with others,
    no ads. Expected rating: Everyone / PEGI 3.
 9. **Target audience:** 13 and over. The app enforces this for new characters.
@@ -74,9 +85,15 @@ document that as an interface for apps, so repeat step 7 before every Play relea
 > • Real rewards: price your own treats (a chocolate bar, an hour of gaming) and earn them with coins.
 > • A book nook to call home: dress your character, adopt a pet and furnish your room. Levels unlock the best pieces.
 > • Coach and lessons: a wise owl suggests what to work on, with lessons on demand. Add your own AI key for lessons written just for you.
-> • Training room: tick the equipment you have and get workouts that fit it, your level and your time.
+> • A whole workout app inside: strength, calisthenics, cardio, HIIT, flexibility and balance, at home, at the gym or outdoors, for the
+>   muscles, intensity and time you choose. With timers, spoken cues, weight suggestions, records, programs, statistics and GPS for runs.
+> • Use what you have: tick your things at home, from watercolors to a guitar, and get ideas for what to do with them. A pen and a notebook are enough.
+> • Calorie estimates, if you want them. They never earn coins, and there are no weight goals.
 > • Widgets: log activities and check off habits from your home screen.
 > • Private: no account, no ads, no tracking. Your progress stays on your phone.
+>
+> Level Up IRL is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. Ask a doctor before you start training if you
+> have a health problem.
 
 [updates]: https://developer.android.com/guide/playcore/in-app-updates/kotlin-java
 [ai]: https://support.google.com/googleplay/android-developer/answer/13985936
@@ -85,4 +102,5 @@ document that as an interface for apps, so repeat step 7 before every Play relea
 [testers]: https://support.google.com/googleplay/android-developer/answer/14151465
 [signing]: https://support.google.com/googleplay/android-developer/answer/9842756
 [safety]: https://support.google.com/googleplay/android-developer/answer/10787469
+[fgs]: https://support.google.com/googleplay/android-developer/answer/13392821
 [health]: https://support.google.com/googleplay/android-developer/answer/14738291

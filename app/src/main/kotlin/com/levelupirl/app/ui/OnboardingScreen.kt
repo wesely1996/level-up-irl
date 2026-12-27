@@ -19,6 +19,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.levelupirl.app.container
+import com.levelupirl.app.ui.training.BODY_PRIVACY
+import com.levelupirl.app.ui.training.BodyFields
+import com.levelupirl.app.ui.training.BodyInput
+import com.levelupirl.app.ui.training.FLAG_ASKED_BODY
+import com.levelupirl.app.ui.training.rememberSettings
 import com.levelupirl.designsystem.AvatarPalette
 import com.levelupirl.designsystem.BookNookScene
 import com.levelupirl.designsystem.ColorSwatchRow
@@ -46,12 +51,17 @@ fun OnboardingScreen() {
     var birthYear by rememberSaveable { mutableStateOf("") }
     var sex by rememberSaveable { mutableStateOf(Sex.FEMALE) }
     var avatar by rememberSaveable(stateSaver = AvatarSaver) { mutableStateOf(AvatarConfig()) }
+    var weight by rememberSaveable { mutableStateOf("") }
+    var height by rememberSaveable { mutableStateOf("") }
+    var inches by rememberSaveable { mutableStateOf("") }
     var submitted by rememberSaveable { mutableStateOf(false) }
 
     val year = birthYear.toIntOrNull()
     val dateEntered = birthDay.isNotEmpty() && birthMonth.isNotEmpty() && birthYear.length == 4
     val age = if (dateEntered) PlayerAge.check(birthDay.toInt(), birthMonth.toInt(), year!!, LocalDate.now()) else null
-    val canStart = name.isNotBlank() && age == PlayerAge.Check.OK && !submitted
+    val units = rememberSettings().units
+    val body = BodyInput(weight, height, inches)
+    val canStart = name.isNotBlank() && age == PlayerAge.Check.OK && body.isFine(units) && !submitted
 
     ScreenColumn {
         TitleBanner("A new adventure", Modifier.fillMaxWidth())
@@ -88,13 +98,22 @@ fun OnboardingScreen() {
                 )
             }
         }
+        PixelPanel(Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SectionTitle("Weight and height (optional)")
+                InkText("For the calorie counter in your workouts. Leave them empty if you don't want one. You can add or delete both later.")
+                BodyFields(weight, height, inches) { w, h, i -> weight = w; height = h; inches = i }
+                InkText(BODY_PRIVACY, faded = true)
+            }
+        }
         AvatarCreator(avatar, onChange = { avatar = it })
         PixelButton(
             "Begin adventure",
             enabled = canStart,
             onClick = {
                 submitted = true
-                context.container.launch { createProfile(name, year!!, sex, avatar) }
+                context.container.settings.setFlag(FLAG_ASKED_BODY)
+                context.container.launch { createProfile(name, year!!, sex, avatar, body.cm(units), body.kg(units)) }
             },
             modifier = Modifier.fillMaxWidth(),
         )

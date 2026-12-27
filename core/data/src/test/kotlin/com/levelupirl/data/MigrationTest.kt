@@ -65,4 +65,32 @@ class MigrationTest {
             assertEquals("Mine", c.getString(0))
         }
     }
+
+    @Test fun migrate6To7KeepsTheCharacterAndAddsWorkouts() {
+        helper.createDatabase("migration-test-7", 6).apply {
+            execSQL(
+                "INSERT INTO profile (id, name, birthYear, sex, hairStyle, hairColor, skinTone, outfitColor, pantsColor, totalXp, highestLevelRewarded, willpower, createdDay, lastTickDay) " +
+                    "VALUES (1, 'Robin', 1990, 'FEMALE', 'SHORT', 0, 0, 0, 0, 500, 3, 100.0, 1, 2)",
+            )
+            execSQL("INSERT INTO award (source, refId, label, amount, day, at, xp, coins, gains, rawGains) VALUES ('activity', NULL, 'running', 30, 2, 0, 30, 15, '', '')")
+            close()
+        }
+        val db = helper.runMigrationsAndValidate("migration-test-7", 7, true)
+        db.query("SELECT name, totalXp, heightCm FROM profile").use { c ->
+            c.moveToFirst()
+            assertEquals("Robin", c.getString(0))
+            assertEquals(500, c.getInt(1))
+            assertEquals(true, c.isNull(2))
+        }
+        db.query("SELECT COUNT(*) FROM award").use { c ->
+            c.moveToFirst()
+            assertEquals(1, c.getInt(0))
+        }
+        listOf("workout", "workout_set", "body_weight", "equipment", "routine", "own_exercise", "program", "route_point", "session", "home_thing").forEach { table ->
+            db.query("SELECT COUNT(*) FROM $table").use { c ->
+                c.moveToFirst()
+                assertEquals(table, 0, c.getInt(0))
+            }
+        }
+    }
 }

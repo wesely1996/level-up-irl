@@ -1,6 +1,6 @@
 # How the app works: state machines and flows
 
-The rules of Level Up IRL as diagrams, drawn from the code of version 1.3.0. Each section names the
+The rules of Level Up IRL as diagrams, drawn from the code of version 2.0.0. Each section names the
 files it describes. **When you change a rule, change its diagram in the same pull request.**
 
 The diagrams are [Mermaid](https://mermaid.js.org/) text, which GitHub draws by itself. In state diagrams,
@@ -17,6 +17,7 @@ a box is a state and an arrow is what moves the player or the item to the next o
 [8. Tests](#8-tests) ·
 [9. Hidden willpower](#9-hidden-willpower) ·
 [10. Workouts](#10-workouts) ·
+[10a. Things at home and ideas](#10a-things-at-home-and-ideas) ·
 [11. Reward shop](#11-reward-shop) ·
 [12. Cosmetics](#12-cosmetics)
 
@@ -67,7 +68,7 @@ transaction, so either everything below happens or nothing does.
 flowchart TD
     A["Activity<br/>Log tab or widget"] --> D
     H["Habit checked off<br/>Quests tab or widget"] --> D
-    W["Workout finished<br/>Training room"] --> D
+    W["Workout finished<br/>Training hall"] --> D
     D["Add points to the skills,<br/>with diminishing returns"] --> C["Mark the category<br/>as trained today"]
     C --> AW["Add coins and XP, and save<br/>it all as one award"]
     AW --> L{"New highest<br/>level?"}
@@ -88,7 +89,7 @@ count. A skill can therefore grow by at most 2.0 a day.
 | Activity in minutes | 1 per minute | 0.5 per minute | 0.6 to 1.5 for 30 minutes, see [`ActivityCatalog.kt`](../core/domain/src/main/kotlin/com/levelupirl/domain/activity/ActivityCatalog.kt) |
 | Activity in reps | 0.4 per rep | 0.2 per rep | About 0.8 for 20 push-ups |
 | Habit | 10 | 5, 10 or 20 by difficulty, × streak bonus | 0.3 |
-| Workout | Like the activity it is logged as | Same | By exercise, see [`Exercises.kt`](../core/domain/src/main/kotlin/com/levelupirl/domain/training/Exercises.kt) |
+| Workout | Like the activity it is logged as | Same | By exercise, see [`Exercise.kt`](../core/domain/src/main/kotlin/com/levelupirl/domain/training/Exercise.kt). Calories, weights and intensity change nothing |
 
 Going from level *n* to *n* + 1 takes 50 × *n*^1.6 XP
 ([`XpCurve.kt`](../core/domain/src/main/kotlin/com/levelupirl/domain/progression/XpCurve.kt)).
@@ -277,46 +278,151 @@ flowchart LR
 
 ### 10. Workouts
 
-Screen: [`TrainingScreen.kt`](../app/src/main/kotlin/com/levelupirl/app/ui/TrainingScreen.kt), generator:
-[`Workouts.kt`](../core/domain/src/main/kotlin/com/levelupirl/domain/training/Workouts.kt).
+What the workout part offers and why is in [`WORKOUT_PLAN.md`](WORKOUT_PLAN.md). The rules are in
+[`core/domain/.../training/`](../core/domain/src/main/kotlin/com/levelupirl/domain/training/WorkoutBuilder.kt), the screens in
+[`ui/training/`](../app/src/main/kotlin/com/levelupirl/app/ui/training/TrainingRoutes.kt).
+
+**From an idea to a reward**
 
 ```mermaid
 stateDiagram-v2
-    state "Setting up" as Setup
-    state "Equipment room" as Room
+    state "Training hall" as Hall
+    state "Choosing type, place,<br/>target, intensity, length" as New
+    state "Preview" as Preview
+    state "Safety questions" as Safety
     state "Workout running" as Running
-    state "Logged as one activity" as Logged
+    state "Summary" as Summary
 
-    [*] --> Setup: open the training room
-    Setup --> Room: change my equipment
-    Room --> Setup: back
-    Setup --> Running: create my workout
-    Running --> Setup: make a different one
-    Running --> Logged: finish
-    Logged --> [*]
+    [*] --> Hall
+    Hall --> New: pick a type
+    Hall --> Preview: suggestion, program<br/>or own workout
+    New --> Preview: show my workout
+    Preview --> Safety: start, first time ever
+    Safety --> Running
+    Preview --> Running: start
+    Running --> Summary: last step or finish
+    Running --> Hall: delete it, or<br/>nothing was done
+    Summary --> Hall: how did it feel?
+    Hall --> Running: continue
 ```
 
-Exercises can be ticked off and swapped while the workout runs. It is saved after every tap, so it survives leaving the
-screen and closing the app. Finishing needs at least one tick, and only ticked exercises count.
+The preview can be changed as much as the player likes: other sets, swapped, added or removed exercises, a new shuffle, or saved as an own
+workout. One workout can run at a time, and starting another one asks first.
 
-This is how a workout is built:
+**How a strength workout is built** ([`WorkoutBuilder.kt`](../core/domain/src/main/kotlin/com/levelupirl/domain/training/WorkoutBuilder.kt))
 
 ```mermaid
 flowchart TD
-    A["Focus, minutes, equipment"] --> B["Keep the exercises this<br/>equipment allows"]
-    B --> C["Pick one for each slot<br/>of the focus, near the<br/>player's level, never above"]
-    C --> D["Set reps or seconds<br/>by hidden willpower"]
-    D --> E{"Fits the time?"}
-    E -->|"too long"| F["Fewer exercises,<br/>then fewer sets"]
-    E -->|"time left"| G["More sets, then<br/>more exercises"]
+    A["Choices, equipment of the place,<br/>level, last 180 days"] --> B["Keep exercises this equipment<br/>and level allow"]
+    B --> C["One exercise for each muscle<br/>of the target, with variety"]
+    C --> D["Sets, reps and rest by goal,<br/>intensity and hidden willpower"]
+    D --> W["Weight or reps from<br/>the last time"]
+    W --> U["Warm-up and cool-down<br/>for the same muscles"]
+    U --> E{"Fits the time?"}
+    E -->|"too long"| F["Fewer exercises, but<br/>at least three,<br/>then fewer sets"]
+    E -->|"time left"| G["More exercises,<br/>then more sets"]
     E -->|"yes"| H["Workout ready"]
     F --> H
     G --> H
 ```
 
-For push-ups, plank and wall sit, the reps or seconds come from the player's own test result. Skills without a test start at
-beginner level. The recommended focus trains the weakest tested physical skill, or the
-whole body when nothing stands out.
+The measured level comes from the skill's score: below 95 is level 1, below 115 level 2, above that 3. Skills without a test start at
+level 1. Cardio, HIIT, flexibility and balance are built in the same way from their own choices.
+
+**The running workout** ([`Session.kt`](../core/domain/src/main/kotlin/com/levelupirl/domain/training/Session.kt), [`WorkoutPlayer.kt`](../app/src/main/kotlin/com/levelupirl/app/training/WorkoutPlayer.kt))
+
+```mermaid
+stateDiagram-v2
+    state "Warm-up" as Warm
+    state "Set, no time limit" as Set
+    state "Hold or interval,<br/>with a countdown" as Timed
+    state "Run, walk, ride,<br/>with a stopwatch" as Cardio
+    state "Rest" as Rest
+    state "Cool-down" as Cool
+    state "Paused" as Paused
+
+    [*] --> Warm
+    Warm --> Set
+    Warm --> Timed
+    Warm --> Cardio
+    Set --> Rest: set done
+    Timed --> Rest: time is up
+    Rest --> Set: time is up or skipped
+    Rest --> Timed: time is up or skipped
+    Set --> Cool: last set
+    Timed --> Cool: last one
+    Cardio --> Cool: finished
+    Cool --> [*]
+    Set --> Paused: pause, or 20 minutes<br/>without a tap
+    Cardio --> Paused: pause, or standing<br/>still with GPS
+    Paused --> Set: go on
+    Paused --> Cardio: go on, or moving again
+```
+
+Every step can be paused; the diagram shows only the cases with an extra rule. Nothing counts seconds: every time on the screen is
+calculated from saved start times. The workout is saved after each change, so it survives a closed app and a restarted phone, and catches up
+afterwards. A service with a notification keeps the timers and sounds on time while the phone is locked.
+
+**What happens at the end**, in one transaction ([`WorkoutRepository.kt`](../core/data/src/main/kotlin/com/levelupirl/data/repo/WorkoutRepository.kt)):
+
+```mermaid
+flowchart TD
+    A["Workout over"] --> B{"Anything<br/>trained?"}
+    B -->|"no"| X["Forget it"]
+    B -->|"yes"| C["Save workout, sets, route<br/>and calories"]
+    C --> D["Count records"]
+    D --> P{"Next workout of<br/>the program?"}
+    P -->|"yes"| P1["Program moves on"]
+    P -->|"no"| G
+    P1 --> G["One award: XP, coins,<br/>skills, goals, badges"]
+```
+
+**What to lift next time** ([`Progression.kt`](../core/domain/src/main/kotlin/com/levelupirl/domain/training/Progression.kt))
+
+```mermaid
+flowchart TD
+    A["Sets of the last workout<br/>with this exercise"] --> P{"More than 28<br/>days ago?"}
+    P -->|"yes"| L["10 % lighter"]
+    P -->|"no"| T{"Top of the range<br/>in every set?"}
+    T -->|"yes"| M["One step heavier,<br/>back to the low end"]
+    T -->|"no"| R{"Low end<br/>in every set?"}
+    R -->|"yes"| O["Same weight,<br/>one more rep"]
+    R -->|"no"| F{"Missed it<br/>twice in a row?"}
+    F -->|"yes"| L
+    F -->|"no"| S["Same again"]
+```
+
+**GPS** ([`Route.kt`](../core/domain/src/main/kotlin/com/levelupirl/domain/training/Route.kt)): positions less exact than 35 m, moves smaller than 6 m and jumps faster than the sport allows don't count.
+Standing for 15 seconds pauses a steady run. After two minutes without a signal, the way in between is left out.
+
+**Programs** ([`Programs.kt`](../core/domain/src/main/kotlin/com/levelupirl/domain/training/Programs.kt)): one runs at a time. A missed day moves the next workout to the next chosen weekday and
+costs nothing. The exercises change every four weeks.
+
+### 10a. Things at home and ideas
+
+[`HomeThings.kt`](../core/domain/src/main/kotlin/com/levelupirl/domain/home/HomeThings.kt),
+[`Idea.kt`](../core/domain/src/main/kotlin/com/levelupirl/domain/home/Idea.kt),
+[`IdeaCatalog.kt`](../core/domain/src/main/kotlin/com/levelupirl/domain/home/IdeaCatalog.kt),
+[`HomeThingsScreens.kt`](../app/src/main/kotlin/com/levelupirl/app/ui/HomeThingsScreens.kt)
+
+```mermaid
+flowchart TD
+    A["Player ticks things at home<br/>or adds their own"] --> B{"Which section?"}
+    B -->|"Workouts"| W["Equipment list for<br/>workouts at home"]
+    B -->|"all others"| T["Things at home"]
+    ALWAYS["Always there: a pen,<br/>a notebook, the phone"] --> P
+    T --> P{"Everything there<br/>an idea needs?"}
+    P -->|"yes"| I["Possible: five mixed ideas<br/>a day, or all of a section"]
+    P -->|"one thing missing"| M["With one more thing"]
+    P -->|"more missing"| N["Not shown"]
+    I --> D["I did it"]
+    D --> L["Logged as an activity,<br/>like in the Log tab"]
+    W --> AI["Lessons written by AI<br/>for this skill"]
+    T --> AI
+```
+
+- Five ideas come from different sections, and those that use the player's things come first. They stay the same all day, until the player taps "Other ideas".
+- The app knows only the name and section of the player's own things. They get one general idea each, except in the workout section, where they are used only for lessons.
 
 ### 11. Reward shop
 
@@ -445,7 +551,7 @@ sequenceDiagram
     else ready
         P->>C: Pick a skill, add a note
         C->>K: Decrypt the API key
-        C->>A: Skill, score, note, easy or challenging practice,<br/>and equipment for STR and DEX
+        C->>A: Skill, score, note, easy or challenging practice,<br/>and equipment or things at home for this skill
         alt the answer arrives
             A-->>C: Lesson text
             C->>L: Save it for good
@@ -532,9 +638,29 @@ flowchart LR
     TESTS --> TEST["One test"]
     TEST -->|"next test"| TEST
 
-    LOG --> TRAINING["Training room"]
+    LOG --> TRAINING["Training hall"]
     COACH --> TRAINING
+    TRAINING --> NEWW["New workout"]
+    NEWW --> PREVIEW["Preview"]
+    TRAINING --> PREVIEW
+    PREVIEW --> PLAYER["Player"]
+    PLAYER --> SUMMARY["Summary"]
+    TRAINING --> PROGRAMS["Programs"]
+    TRAINING --> OWN["My workouts"]
+    OWN --> PREVIEW
+    TRAINING --> EXERCISES["Exercises"]
+    TRAINING --> HISTORY["History"]
+    TRAINING --> STATISTICS["Statistics"]
     TRAINING --> EQUIPMENT["Equipment room"]
+    TRAINING --> BODY["Body"]
+    HISTORY --> SUMMARY
+
+    LOG --> THINGS["Home equipment"]
+    THINGS --> EQUIPMENT
+    THINGS --> SECTION["One section"]
+    THINGS --> IDEAS["Ideas"]
+    SECTION --> IDEAS
+    IDEAS --> IDEA["One idea"]
 
     COACH --> LESSON["Lesson"]
     COACH --> AI["AI settings"]
@@ -585,7 +711,10 @@ daily tick catches up with the days since the backup, and levels reached before 
 | Character, stats, habits, goals, coins, rewards, cosmetics, badges, test results | Yes | Yes |
 | Lessons written by AI, kept lessons, ticked practice tasks | Yes | Yes |
 | Other downloaded lessons | No, they can be downloaded again | Yes |
-| Settings, equipment list, running workout | No | No |
+| Weight, height, workouts, programs, own workouts and exercises, equipment, things at home | Yes | Yes |
+| GPS routes | Only if switched on in the settings | Yes |
+| Running workout | No | Yes |
+| Settings | No | No |
 | API keys | Never | Never |
 
 ### 20. App updates
@@ -643,9 +772,12 @@ flowchart LR
         UI["Screens"]
         WID["Widgets"]
         WORK["Background<br/>workers"]
+        PLAY["Workout player<br/>and its service"]
     end
     subgraph DATA[":core:data"]
         REPO["GameRepository<br/>and GoalEngine"]
+        WREPO
+        HREPO
         BAK["BackupManager"]
         LES["LessonLibrary"]
         SET["SettingsStore"]
@@ -655,7 +787,11 @@ flowchart LR
     UI --> DATA
     WID --> DATA
     WORK --> DATA
+    PLAY --> DATA
+    WREPO["WorkoutRepository"] --> REPO
     REPO --> DB[("Room<br/>database")]
+    WREPO --> DB
+    HREPO["HomeRepository"] --> DB
     BAK --> DB
     LES --> DB
     LES -->|"download"| GH["Lessons<br/>on GitHub"]
@@ -665,7 +801,7 @@ flowchart LR
 `:core:domain` holds the game rules as plain Kotlin and `:core:designsystem` the pixel art, colors and font. Both know
 nothing about the parts above, which use them.
 
-Screens never write to the database themselves. They call one function of `GameRepository`, the database changes, and every
+Screens never write to the database themselves. They call one function of `GameRepository`, `WorkoutRepository` or `HomeRepository`, the database changes, and every
 screen that shows the changed data updates by itself.
 
 ### 22. From a change to a release

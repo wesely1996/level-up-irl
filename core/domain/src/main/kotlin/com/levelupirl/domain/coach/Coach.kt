@@ -1,5 +1,6 @@
 package com.levelupirl.domain.coach
 
+import com.levelupirl.domain.home.HomeThings
 import com.levelupirl.domain.stats.Stat
 import com.levelupirl.domain.stats.StatCategory
 import com.levelupirl.domain.stats.SubStat
@@ -72,8 +73,9 @@ object LessonPrompts {
      * @param score the player's current sub-stat score on the 100 scale
      * @param intensity hidden-willpower task intensity (0.80–0.97), used to pitch the difficulty
      * @param equipment what the player can train with; only mentioned for physical skills
+     * @param things what else the player has at home for this skill
      */
-    fun lessonRequest(subStat: SubStat, score: Double, intensity: Double, wish: String?, equipment: Set<Equipment> = emptySet()): String {
+    fun lessonRequest(subStat: SubStat, score: Double, intensity: Double, wish: String?, equipment: Set<Equipment> = emptySet(), things: List<String> = emptyList()): String {
         val level = when {
             score < 90 -> "a beginner"
             score < 110 -> "someone around average"
@@ -87,7 +89,11 @@ object LessonPrompts {
             if (subStat.parent.category == StatCategory.PHYSICAL) {
                 append("\nAvailable equipment: a floor, a wall, a sturdy chair, stairs and a backpack")
                 equipment.forEach { append(", ").append(it.displayName.lowercase()) }
+                things.forEach { append(", ").append(it) }
                 append(". Only use exercises that work with this equipment.")
+            } else {
+                append("\nAt home they have: ").append((HomeThings.ALWAYS + things).joinToString(", "))
+                append(". Use these things in the practice where they help, and don't ask for others they would have to buy.")
             }
             if (!wish.isNullOrBlank()) append("\nThey asked specifically about: ${wish.take(200)}")
         }

@@ -1,0 +1,361 @@
+package com.levelupirl.domain.training.catalog
+
+import com.levelupirl.domain.training.CardioFormat.*
+import com.levelupirl.domain.training.CardioKind
+import com.levelupirl.domain.training.Equipment.*
+import com.levelupirl.domain.training.Exercise
+import com.levelupirl.domain.training.ExerciseTag.*
+import com.levelupirl.domain.training.Interval
+import com.levelupirl.domain.training.Muscle.*
+
+/** Cardio. Ids are persisted: never rename one. */
+internal val cardioExercises: List<Exercise> = listOf(
+    cardio(
+        "brisk_walk", "Brisk walk", CardioKind.WALK, STEADY, 1, "walking", work(setOf(FRONT_THIGHS, CALVES), GLUTES),
+        "Fast enough to breathe harder, easy enough to talk in full sentences.",
+        steps = listOf(
+            "Walk easily for five minutes.",
+            "Get faster until you breathe harder but can still talk.",
+            "Swing your arms and keep your steps short and quick.",
+            "Slow down for the last few minutes.",
+        ),
+        mistakes = listOf("Steps that are too long.", "Looking at your phone."),
+        tags = setOf(LOW_IMPACT),
+    ),
+    cardio(
+        "walk_intervals", "Fast and easy walk", CardioKind.WALK, INTERVALS, 1, "walking", work(setOf(FRONT_THIGHS, CALVES), GLUTES),
+        "Walk as fast as you can for one minute, then easy for two.",
+        steps = listOf(
+            "Walk easily for five minutes.",
+            "Walk as fast as you can for one minute.",
+            "Walk easily for two minutes and repeat.",
+            "Slow down for the last few minutes.",
+        ),
+        mistakes = listOf("Starting too fast.", "Leaning forward from your hips."),
+        interval = Interval(60, 120), tags = setOf(LOW_IMPACT),
+    ),
+    cardio(
+        "hill_walk", "Hill walk", CardioKind.WALK, HILLS, 2, "walking", work(setOf(GLUTES, CALVES), FRONT_THIGHS),
+        "Look for hills or stairs. Short steps up, calm steps down.",
+        steps = listOf(
+            "Walk on flat ground for five minutes.",
+            "Go uphill with short steps and breathe steadily.",
+            "Go downhill slowly with soft knees.",
+            "Finish on flat ground.",
+        ),
+        mistakes = listOf("Pushing your knees down with your hands.", "Running downhill."),
+        easier = "brisk_walk", tags = setOf(LOW_IMPACT),
+    ),
+    cardio(
+        "run_walk", "Run and walk", CardioKind.RUN, INTERVALS, 2, "running", work(setOf(FRONT_THIGHS, CALVES), BACK_THIGHS, GLUTES),
+        "Run for 3 minutes, walk for 1, and repeat. You should still be able to talk.",
+        steps = listOf(
+            "Walk briskly for five minutes.",
+            "Run so slowly that you could still talk.",
+            "Walk before you're out of breath, then run again.",
+            "Walk for the last few minutes.",
+        ),
+        mistakes = listOf("Running too fast in the first round.", "Skipping the walking parts."),
+        interval = Interval(180, 60), easier = "walk_intervals",
+    ),
+    cardio(
+        "steady_run", "Steady run", CardioKind.RUN, STEADY, 3, "running", work(setOf(FRONT_THIGHS, CALVES), BACK_THIGHS, GLUTES),
+        "An even pace. Finish with four 20-second faster stretches.",
+        steps = listOf(
+            "Start very easy for five minutes.",
+            "Find a pace you can hold and still talk.",
+            "Land under your body with short, quick steps.",
+            "Walk for the last few minutes.",
+        ),
+        mistakes = listOf("Starting too fast.", "Long steps that brake you."),
+        easier = "run_walk",
+    ),
+    cardio(
+        "run_intervals", "Fast intervals", CardioKind.RUN, INTERVALS, 3, "running", work(setOf(FRONT_THIGHS, CALVES, BACK_THIGHS), GLUTES),
+        "One minute fast, two minutes easy, and repeat.",
+        steps = listOf(
+            "Run easily for ten minutes.",
+            "Run fast but relaxed for one minute.",
+            "Jog or walk for two minutes and repeat.",
+            "Run easily for the last five minutes.",
+        ),
+        mistakes = listOf("Sprinting the first one.", "Doing this two days in a row."),
+        interval = Interval(60, 120), easier = "steady_run",
+    ),
+    cardio(
+        "hill_run", "Hill run", CardioKind.RUN, HILLS, 3, "running", work(setOf(GLUTES, CALVES, FRONT_THIGHS), BACK_THIGHS),
+        "Run up for 30 to 60 seconds, walk down, and repeat.",
+        steps = listOf(
+            "Run easily for ten minutes to a hill.",
+            "Run up with short steps and strong arms.",
+            "Walk down and catch your breath.",
+            "Finish with easy running.",
+        ),
+        mistakes = listOf("Leaning forward from your hips.", "Running down fast."),
+        easier = "steady_run",
+    ),
+    cardio(
+        "bike_ride", "Bike ride", CardioKind.RIDE, STEADY, 1, "cycling", work(FRONT_THIGHS, GLUTES, CALVES),
+        "An easy gear and quick legs. Add a short hill or a harder minute every five minutes.",
+        steps = listOf(
+            "Set the saddle so your knee stays slightly bent at the bottom.",
+            "Start in an easy gear.",
+            "Turn the pedals quickly, about 80 to 90 times a minute.",
+            "Roll easily for the last few minutes.",
+        ),
+        mistakes = listOf("A gear that is too heavy.", "No helmet or lights."),
+        tags = setOf(LOW_IMPACT), needs = setOf(BIKE),
+    ),
+    cardio(
+        "bike_intervals", "Bike intervals", CardioKind.RIDE, INTERVALS, 3, "cycling", work(setOf(FRONT_THIGHS, GLUTES), CALVES),
+        "After 5 easy minutes: 1 minute hard, 2 minutes easy, and repeat.",
+        steps = listOf(
+            "Ride easily for five minutes.",
+            "Ride hard for one minute, somewhere without traffic.",
+            "Ride easily for two minutes and repeat.",
+            "Roll easily for the last few minutes.",
+        ),
+        mistakes = listOf("Hard minutes in traffic.", "Starting too hard."),
+        interval = Interval(60, 120), easier = "bike_ride", needs = setOf(BIKE),
+    ),
+    cardio(
+        "bike_hills", "Hill ride", CardioKind.RIDE, HILLS, 2, "cycling", work(setOf(FRONT_THIGHS, GLUTES), CALVES),
+        "Easy gear before the hill, steady up, careful down.",
+        steps = listOf(
+            "Ride easily for ten minutes.",
+            "Shift down before the climb.",
+            "Climb at a pace you can hold and stay seated.",
+            "Ride down under control.",
+        ),
+        mistakes = listOf("Shifting too late.", "Pulling hard on the handlebar."),
+        easier = "bike_ride", needs = setOf(BIKE),
+    ),
+    cardio(
+        "treadmill_steady", "Treadmill run", CardioKind.TREADMILL, STEADY, 2, "running", work(setOf(FRONT_THIGHS, CALVES), BACK_THIGHS, GLUTES),
+        "An even pace with 1% incline.",
+        steps = listOf(
+            "Clip on the safety key and walk for three minutes.",
+            "Set a pace at which you can still talk.",
+            "Look ahead and run in the middle of the belt.",
+            "Walk for the last three minutes.",
+        ),
+        mistakes = listOf("Holding on to the rails.", "Looking down at your feet."),
+        easier = "treadmill_incline", needs = setOf(TREADMILL),
+    ),
+    cardio(
+        "treadmill_intervals", "Treadmill intervals", CardioKind.TREADMILL, INTERVALS, 2, "running", work(setOf(FRONT_THIGHS, CALVES), BACK_THIGHS, GLUTES),
+        "2 minutes at a jog, 1 minute faster, and repeat. Clip on the safety key.",
+        steps = listOf(
+            "Clip on the safety key and walk for three minutes.",
+            "Jog for two minutes.",
+            "Run faster for one minute and repeat.",
+            "Walk for the last three minutes.",
+        ),
+        mistakes = listOf("Jumping onto a moving belt.", "Holding on to the rails."),
+        interval = Interval(60, 120), easier = "treadmill_steady", needs = setOf(TREADMILL),
+    ),
+    cardio(
+        "treadmill_incline", "Uphill treadmill walk", CardioKind.TREADMILL, HILLS, 1, "walking", work(setOf(GLUTES, CALVES), FRONT_THIGHS),
+        "Set the incline to 4 to 8% and don't hold on to the rails.",
+        steps = listOf(
+            "Clip on the safety key and walk flat for three minutes.",
+            "Set the incline to 4 to 8%.",
+            "Walk upright with short steps.",
+            "Walk flat for the last three minutes.",
+        ),
+        mistakes = listOf("Holding on to the rails.", "Leaning forward from your hips."),
+        tags = setOf(LOW_IMPACT), needs = setOf(TREADMILL),
+    ),
+    cardio(
+        "stationary_bike", "Exercise bike", CardioKind.BIKE, STEADY, 1, "cycling", work(FRONT_THIGHS, GLUTES, CALVES),
+        "Easy resistance and quick legs, about 80 turns a minute.",
+        steps = listOf(
+            "Set the saddle at hip height.",
+            "Start with little resistance.",
+            "Pedal at about 80 turns a minute.",
+            "Lower the resistance for the last few minutes.",
+        ),
+        mistakes = listOf("A saddle that is too low.", "Hanging on the handlebar."),
+        tags = setOf(LOW_IMPACT), needs = setOf(BIKE),
+    ),
+    cardio(
+        "stationary_intervals", "Exercise bike intervals", CardioKind.BIKE, INTERVALS, 2, "cycling", work(setOf(FRONT_THIGHS, GLUTES), CALVES),
+        "One hard minute, two easy ones, and repeat.",
+        steps = listOf(
+            "Pedal easily for five minutes.",
+            "Add resistance and ride hard for one minute.",
+            "Ride easily for two minutes and repeat.",
+            "Pedal easily for the last few minutes.",
+        ),
+        mistakes = listOf("Bouncing on the saddle.", "Too much resistance and slow legs."),
+        interval = Interval(60, 120), easier = "stationary_bike", needs = setOf(BIKE),
+    ),
+    cardio(
+        "rowing_steady", "Steady rowing", CardioKind.ROWER, STEADY, 1, "rowing", work(setOf(LATS, FRONT_THIGHS, UPPER_BACK), GLUTES, BICEPS, BACK_THIGHS),
+        "Push with your legs first, then lean back, then pull. Around 20 to 24 strokes a minute.",
+        steps = listOf(
+            "Strap in your feet and sit tall.",
+            "Push with your legs first.",
+            "Lean back a little, then pull the handle to your ribs.",
+            "Go forward in the opposite order: arms, body, legs.",
+        ),
+        mistakes = listOf("Pulling with your arms first.", "Rounding your back."),
+        tags = setOf(LOW_IMPACT), needs = setOf(ROWER),
+    ),
+    cardio(
+        "rowing_intervals", "Rowing intervals", CardioKind.ROWER, INTERVALS, 3, "rowing", work(setOf(LATS, FRONT_THIGHS, UPPER_BACK), GLUTES, BICEPS, BACK_THIGHS),
+        "1 minute strong, 1 minute easy. Pull harder, not faster.",
+        steps = listOf(
+            "Row easily for five minutes.",
+            "Row strongly for one minute.",
+            "Row easily for one minute and repeat.",
+            "Row easily for the last few minutes.",
+        ),
+        mistakes = listOf("Rushing forward.", "Rounding your back when you get tired."),
+        interval = Interval(60, 60), easier = "rowing_steady", needs = setOf(ROWER),
+    ),
+    cardio(
+        "elliptical_steady", "Elliptical", CardioKind.ELLIPTICAL, STEADY, 1, "sports", work(setOf(FRONT_THIGHS, GLUTES), CHEST, UPPER_BACK, CALVES),
+        "Even strides, push and pull with your arms.",
+        steps = listOf(
+            "Step on and hold the moving handles.",
+            "Stand tall with your whole foot on the plate.",
+            "Push and pull with your arms.",
+            "Slow down for the last few minutes.",
+        ),
+        mistakes = listOf("Leaning on the handles.", "Standing on your toes."),
+        tags = setOf(LOW_IMPACT), needs = setOf(ELLIPTICAL),
+    ),
+    cardio(
+        "elliptical_intervals", "Elliptical intervals", CardioKind.ELLIPTICAL, INTERVALS, 2, "sports", work(setOf(FRONT_THIGHS, GLUTES), CHEST, UPPER_BACK, CALVES),
+        "One hard minute, two easy ones, and repeat.",
+        steps = listOf(
+            "Go easily for five minutes.",
+            "Add resistance and go hard for one minute.",
+            "Go easily for two minutes and repeat.",
+            "Go easily for the last few minutes.",
+        ),
+        mistakes = listOf("Leaning on the handles.", "Speed without resistance."),
+        interval = Interval(60, 120), easier = "elliptical_steady", tags = setOf(LOW_IMPACT), needs = setOf(ELLIPTICAL),
+    ),
+    cardio(
+        "stairs_machine", "Stair climber", CardioKind.STAIRS, STEADY, 2, "sports", work(setOf(GLUTES, FRONT_THIGHS), CALVES, BACK_THIGHS),
+        "Whole foot on the step, hands only for balance.",
+        steps = listOf(
+            "Start at a slow speed.",
+            "Put your whole foot on each step.",
+            "Stand tall and touch the rails only lightly.",
+            "Slow down for the last two minutes.",
+        ),
+        mistakes = listOf("Leaning on the rails.", "Speed that is too high to stand tall."),
+        easier = "stair_climb", needs = setOf(STAIR_CLIMBER),
+    ),
+    cardio(
+        "stair_climb", "Stair climbing", CardioKind.STAIRS, INTERVALS, 1, "sports", work(setOf(GLUTES, FRONT_THIGHS), CALVES),
+        "Up at a steady pace, down slowly, and repeat.",
+        steps = listOf(
+            "Use stairs with a rail.",
+            "Go up at a steady pace with your whole foot on each step.",
+            "Walk down slowly to catch your breath.",
+            "Repeat.",
+        ),
+        mistakes = listOf("Running down.", "Skipping steps when you're tired."),
+        interval = Interval(120, 60), easier = "brisk_walk",
+    ),
+    cardio(
+        "march_cardio", "Marching in place", CardioKind.AT_HOME, STEADY, 1, "sports", work(FRONT_THIGHS, CALVES, ABS),
+        "Knees up, arms swinging. Add side steps and turns.",
+        steps = listOf(
+            "March on the spot for two minutes.",
+            "Lift your knees higher and swing your arms.",
+            "Mix in side steps, knee lifts and heel touches.",
+            "March slowly for the last two minutes.",
+        ),
+        mistakes = listOf("Stamping hard.", "Forgetting your arms."),
+        tags = setOf(LOW_IMPACT),
+    ),
+    cardio(
+        "dance_cardio", "Dancing", CardioKind.AT_HOME, INTERVALS, 1, "sports", work(setOf(FRONT_THIGHS, CALVES), ABS, GLUTES),
+        "Put on music and don't stop moving until it ends.",
+        steps = listOf(
+            "Pick five to ten songs you like.",
+            "Move easily during the first one.",
+            "Go bigger with every song.",
+            "Finish with a slow one.",
+        ),
+        mistakes = listOf("Slippery socks.", "Stopping between songs."),
+        interval = Interval(240, 30), easier = "march_cardio", tags = setOf(LOW_IMPACT),
+    ),
+    cardio(
+        "step_cardio", "Step workout", CardioKind.STEP, STEADY, 2, "sports", work(setOf(FRONT_THIGHS, GLUTES), CALVES),
+        "Up, up, down, down, and change the leading leg every minute.",
+        steps = listOf(
+            "Put the step on a floor where it can't slide.",
+            "Step up with your whole foot, then bring the other one up.",
+            "Step down the same way.",
+            "Change the leading leg every minute.",
+        ),
+        mistakes = listOf("Heels hanging over the edge.", "Looking down all the time."),
+        easier = "march_cardio", needs = setOf(STEP_BOX),
+    ),
+    cardio(
+        "rope_rounds", "Jump rope rounds", CardioKind.ROPE, INTERVALS, 2, "sports", work(setOf(CALVES, FRONT_THIGHS), SHOULDERS, FOREARMS),
+        "One minute of small jumps, 30 seconds of marching, and repeat.",
+        steps = listOf(
+            "Jump in place without the rope for a minute.",
+            "Jump with small, quiet jumps for one minute.",
+            "March for 30 seconds and repeat.",
+            "Shake out your calves at the end.",
+        ),
+        mistakes = listOf("Jumping too high.", "Turning with your arms instead of your wrists."),
+        interval = Interval(60, 30), needs = setOf(JUMP_ROPE),
+    ),
+    cardio(
+        "shadow_rounds", "Shadow boxing rounds", CardioKind.BOXING, INTERVALS, 1, "sports", work(setOf(SHOULDERS, ABS), TRICEPS, CALVES, SIDE_ABS),
+        "Two minutes of punches and footwork, one minute easy.",
+        steps = listOf(
+            "Stand with one foot forward, hands at your cheeks.",
+            "Punch the air and always bring your hands back.",
+            "Move your feet all the time.",
+            "After two minutes, move easily for one, and repeat.",
+        ),
+        mistakes = listOf("Locking your elbows.", "Dropping your hands."),
+        interval = Interval(120, 60), easier = "march_cardio",
+    ),
+    cardio(
+        "bag_rounds", "Punching bag rounds", CardioKind.BOXING, INTERVALS, 2, "sports", work(setOf(SHOULDERS, ABS), TRICEPS, CHEST, SIDE_ABS, CALVES),
+        "Two minutes on the bag, one minute easy. Wear gloves and wraps.",
+        steps = listOf(
+            "Wrap your hands and put on gloves.",
+            "Stand an arm's length from the bag.",
+            "Hit with straight wrists and turn your hips.",
+            "After two minutes, move easily for one, and repeat.",
+        ),
+        mistakes = listOf("A bent wrist.", "Pushing the bag instead of hitting it."),
+        interval = Interval(120, 60), easier = "shadow_rounds", needs = setOf(PUNCHING_BAG),
+    ),
+    cardio(
+        "swim", "Swim", CardioKind.SWIM, STEADY, 1, "swimming", work(setOf(LATS, SHOULDERS, UPPER_BACK), CHEST, TRICEPS, ABS),
+        "Swim one or two lengths, rest for 20 seconds, and repeat. Switch strokes when you get tired.",
+        steps = listOf(
+            "Swim one easy length and breathe out into the water.",
+            "Swim one or two lengths at a steady pace.",
+            "Rest for 20 seconds at the wall.",
+            "Repeat and switch strokes when you get tired.",
+        ),
+        mistakes = listOf("Holding your breath.", "Lifting your head too high."),
+        tags = setOf(LOW_IMPACT), needs = setOf(POOL),
+    ),
+    cardio(
+        "swim_intervals", "Swim intervals", CardioKind.SWIM, INTERVALS, 3, "swimming", work(setOf(LATS, SHOULDERS, UPPER_BACK), CHEST, TRICEPS, ABS),
+        "One fast length, one easy length, and repeat.",
+        steps = listOf(
+            "Swim easily for five minutes.",
+            "Swim one length fast.",
+            "Swim one length easily or rest for 30 seconds.",
+            "Repeat, then swim easily for the last few minutes.",
+        ),
+        mistakes = listOf("Losing your stroke when you go fast.", "Skipping the easy lengths."),
+        interval = Interval(60, 30), easier = "swim", needs = setOf(POOL),
+    ),
+)

@@ -3,6 +3,7 @@ package com.levelupirl.app.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.text.style.TextAlign
 import com.levelupirl.designsystem.Icons
@@ -28,6 +29,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.levelupirl.app.container
 import com.levelupirl.app.sound.Sound
+import com.levelupirl.app.ui.training.rememberBody
+import com.levelupirl.app.ui.training.rememberShowCalories
 import com.levelupirl.data.db.AwardEntity
 import com.levelupirl.designsystem.CoinAmount
 import com.levelupirl.designsystem.LevelUpColors
@@ -39,18 +42,24 @@ import com.levelupirl.designsystem.PixelTextField
 import com.levelupirl.designsystem.TitleBanner
 import com.levelupirl.domain.activity.ActivityCatalog
 import com.levelupirl.domain.activity.ActivityType
+import com.levelupirl.domain.activity.ActivityUnit
 import com.levelupirl.domain.stats.StatCategory
+import com.levelupirl.domain.training.Calories
+import com.levelupirl.domain.training.Intensity
+import com.levelupirl.domain.training.Sport
 import kotlin.math.roundToLong
 
 private fun ActivityType.category(): StatCategory = gainPerUnit.maxBy { it.value }.key.parent.category
 
 @Composable
-fun ActivityLogScreen(onOpenTraining: () -> Unit = {}) {
+fun ActivityLogScreen(onOpenTraining: () -> Unit = {}, onOpenThings: () -> Unit = {}) {
     val container = LocalContext.current.container
     val repo = container.repository
-    val todays by remember { repo.todaysAwards() }.collectAsStateWithLifecycle(emptyList())
+    val loaded by remember { repo.todaysAwards() }.collectAsStateWithLifecycle(null)
     var category by rememberSaveable { mutableStateOf(StatCategory.PHYSICAL) }
     var logging by remember { mutableStateOf<ActivityType?>(null) }
+    // Without this, the list would push the buttons down right after they appear.
+    val todays = loaded ?: return
 
     ScreenColumn {
         TitleBanner("Activity Log", Modifier.fillMaxWidth())
@@ -61,12 +70,9 @@ fun ActivityLogScreen(onOpenTraining: () -> Unit = {}) {
             todays.forEach { award -> AwardRow(award, onUndo = { container.launch { undoAward(award.id) } }) }
         }
 
-        val running = remember { container.settings.workout }
-        PixelButton(
-            running?.let { w -> "Continue your workout (${w.items.count { it.done }} of ${w.items.size} done)" } ?: "Training room: create a workout",
-            onClick = onOpenTraining,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        val running by container.player.running.collectAsStateWithLifecycle()
+        PixelButton(if (running != null) "Continue your workout" else "Training hall: workouts & programs", onClick = onOpenTraining, modifier = Modifier.fillMaxWidth())
+        PixelButton("Home equipment & ideas", onClick = onOpenThings, modifier = Modifier.fillMaxWidth())
 
         PixelPanel(Modifier.fillMaxWidth()) {
             SectionTitle("Log an activity")
@@ -78,10 +84,12 @@ fun ActivityLogScreen(onOpenTraining: () -> Unit = {}) {
     }
 
     logging?.let { activity ->
-        LogDialog(activity, onDismiss = { logging = null }) { amount ->
-            container.sound(Sound.COIN)
-            container.launch { logActivity(activity.id, amount) }
-            logging = null
+        PixelDialog(onDismiss = { logging = null }, title = activity.name) {
+            LogForm(activity, onCancel = { logging = null }) { amount, sport, intensity ->
+                container.sound(Sound.COIN)
+                container.launch { logActivity(activity.id, amount, sport, intensity) }
+                logging = null
+            }
         }
     }
 }
@@ -131,33 +139,46 @@ private fun AwardRow(award: AwardEntity, onUndo: () -> Unit) {
     }
 }
 
+/** How much of an activity, and for sports which one and how hard. */
 @Composable
-private fun LogDialog(activity: ActivityType, onDismiss: () -> Unit, onLog: (Int) -> Unit) {
+internal fun ColumnScope.LogForm(activity: ActivityType, onCancel: () -> Unit, onLog: (Int, Sport?, Intensity) -> Unit) {
     var amountText by rememberSaveable { mutableStateOf(activity.defaultAmount.toString()) }
+    var sport by rememberSaveable { mutableStateOf(Sport.OTHER) }
+    var intensity by rememberSaveable { mutableStateOf(Intensity.MODERATE) }
     val amount = amountText.toIntOrNull()?.takeIf { it in 1..1000 }
+    val isSport = activity.id == "sports"
+    val body by rememberBody()
+    val showCalories = rememberShowCalories()
 
-    PixelDialog(onDismiss = onDismiss, title = activity.name) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
-            PixelButton("−", onClick = { amountText = ((amount ?: 1) - step(activity)).coerceAtLeast(1).toString() })
-            PixelTextField(
-                amountText,
-                { amountText = it.filter(Char::isDigit).take(4) },
-                activity.unit.label,
-                Modifier.weight(1f),
-                keyboardType = KeyboardType.Number,
-            )
-            PixelButton("+", onClick = { amountText = ((amount ?: 0) + step(activity)).coerceAtMost(1000).toString() })
-        }
-        if (amount != null) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                InkText("Earns +${(activity.xpPerUnit * amount).roundToLong()} XP")
-                CoinAmount((activity.coinsPerUnit * amount).roundToLong(), prefix = "+")
-            }
-            InkText("Training has diminishing returns within one day, so consistency beats cramming.", faded = true)
-        }
-        PixelButton("Log it", enabled = amount != null, onClick = { onLog(amount!!) }, modifier = Modifier.fillMaxWidth())
-        PixelButton("Cancel", onClick = onDismiss, modifier = Modifier.fillMaxWidth())
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+        PixelButton("−", onClick = { amountText = ((amount ?: 1) - step(activity)).coerceAtLeast(1).toString() })
+        PixelTextField(
+            amountText,
+            { amountText = it.filter(Char::isDigit).take(4) },
+            activity.unit.label,
+            Modifier.weight(1f),
+            keyboardType = KeyboardType.Number,
+        )
+        PixelButton("+", onClick = { amountText = ((amount ?: 0) + step(activity)).coerceAtMost(1000).toString() })
     }
+    if (amount != null) {
+        val kcal = body?.body()?.takeIf { showCalories && activity.unit == ActivityUnit.MINUTES }
+            ?.let { b -> Calories.forActivity(activity.id, sport, intensity)?.let { Calories.active(it, b, amount * 60) } }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            InkText("Earns +${(activity.xpPerUnit * amount).roundToLong()} XP")
+            CoinAmount((activity.coinsPerUnit * amount).roundToLong(), prefix = "+")
+            kcal?.let { InkText("~${Calories.round(it)} kcal") }
+        }
+    }
+    if (isSport) {
+        InkText("How hard was it?", faded = true)
+        PixelChoiceRow(Intensity.entries, intensity, { it.label }, { intensity = it })
+        InkText("Which sport?", faded = true)
+        PixelChoiceRow(Sport.entries, sport, { it.label }, { sport = it })
+    }
+    if (amount != null) InkText("Training has diminishing returns within one day, so consistency beats cramming.", faded = true)
+    PixelButton("Log it", enabled = amount != null, onClick = { onLog(amount!!, sport.takeIf { isSport }, intensity) }, modifier = Modifier.fillMaxWidth())
+    PixelButton("Cancel", onClick = onCancel, modifier = Modifier.fillMaxWidth())
 }
 
 private fun step(activity: ActivityType): Int = if (activity.defaultAmount >= 20) 5 else 1

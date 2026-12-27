@@ -43,6 +43,7 @@ internal fun AwardEntity.fact() = AwardFact(
     amount = amount,
     xp = xp,
     categories = Gains.decode(rawGains).keys.map { it.parent.category }.toSet(),
+    isWorkout = source == AwardEntity.SOURCE_ACTIVITY && refId != null,
 )
 
 internal fun goalView(goal: GoalEntity, awards: List<AwardEntity>, today: Long): GoalView {

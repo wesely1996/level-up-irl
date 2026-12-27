@@ -2,11 +2,14 @@ package com.levelupirl.data.settings
 
 import android.content.Context
 import android.content.SharedPreferences
-import com.levelupirl.domain.training.Equipment
-import com.levelupirl.domain.training.Workout
+import com.levelupirl.domain.training.Plates
+import com.levelupirl.domain.training.Units
+import com.levelupirl.domain.training.WorkoutSpec
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.serialization.json.Json
+import java.util.Locale
 
 /** Player preferences. Small and synchronous, so plain SharedPreferences is enough. */
 data class Settings(
@@ -25,11 +28,29 @@ data class Settings(
     val aiProvider: String? = null,
     /** Model id for the AI provider; blank = the provider's default. */
     val aiModel: String = "",
-    /** What the player can train with, picked in the equipment room. */
-    val equipment: Set<Equipment> = emptySet(),
+    val units: Units = Units.METRIC,
+    /** Null until the player decides: then adults see calories and players under 18 don't. */
+    val showCalories: Boolean? = null,
+    /** The workout player reads out exercises and intervals. */
+    val spokenCues: Boolean = false,
+    /** Workouts as a list with ticks, without timers. */
+    val simpleWorkouts: Boolean = false,
+    /** Smallest step for weights, or null for the usual ones. */
+    val weightStepKg: Double? = null,
+    val barKg: Double = Plates.BAR_KG,
+    /** Routes show where the player lives, so backups leave them out unless wanted. */
+    val routesInBackup: Boolean = false,
 ) {
+    /** Smallest step for weights, or null for the usual ones: 2.5 kg, and 5 kg for the legs. */
+    val stepKg: Double? get() = weightStepKg ?: if (units == Units.IMPERIAL) units.toKg(5.0) else null
+
+    /** Other units come with their own usual bar and weights. */
+    fun withUnits(new: Units): Settings = if (new == units) this else copy(units = new, barKg = usualBar(new), weightStepKg = null)
+
     fun notificationsActive(today: Long): Boolean = notificationsOn && (pausedUntilDay == null || today > pausedUntilDay)
 }
+
+private fun usualBar(units: Units): Double = if (units == Units.METRIC) Plates.BAR_KG else units.toKg(Plates.BAR_LB)
 
 class SettingsStore(context: Context) {
     private val prefs: SharedPreferences = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -45,8 +66,13 @@ class SettingsStore(context: Context) {
         soundEffects = prefs.getBoolean(SOUND_EFFECTS, true),
         aiProvider = prefs.getString(AI_PROVIDER, null),
         aiModel = prefs.getString(AI_MODEL, "") ?: "",
-        equipment = Equipment.parse(prefs.getStringSet(EQUIPMENT, null).orEmpty()),
-    )
+        units = Units.entries.firstOrNull { it.name == prefs.getString(UNITS, null) } ?: Units.forCountry(Locale.getDefault().country),
+        showCalories = if (prefs.contains(SHOW_CALORIES)) prefs.getBoolean(SHOW_CALORIES, true) else null,
+        spokenCues = prefs.getBoolean(SPOKEN_CUES, false),
+        simpleWorkouts = prefs.getBoolean(SIMPLE_WORKOUTS, false),
+        weightStepKg = prefs.getFloat(WEIGHT_STEP, 0f).takeIf { it > 0 }?.toDouble(),
+        routesInBackup = prefs.getBoolean(ROUTES_IN_BACKUP, false),
+    ).let { it.copy(barKg = if (prefs.contains(BAR)) prefs.getFloat(BAR, 0f).toDouble() else usualBar(it.units)) }
 
     val settings: Flow<Settings> = callbackFlow {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> trySend(current()) }
@@ -68,7 +94,13 @@ class SettingsStore(context: Context) {
             .putBoolean(SOUND_EFFECTS, s.soundEffects)
             .putString(AI_PROVIDER, s.aiProvider)
             .putString(AI_MODEL, s.aiModel.trim())
-            .putStringSet(EQUIPMENT, s.equipment.map { it.name }.toSet())
+            .putString(UNITS, s.units.name)
+            .apply { s.showCalories?.let { putBoolean(SHOW_CALORIES, it) } ?: remove(SHOW_CALORIES) }
+            .putBoolean(SPOKEN_CUES, s.spokenCues)
+            .putBoolean(SIMPLE_WORKOUTS, s.simpleWorkouts)
+            .putFloat(WEIGHT_STEP, s.weightStepKg?.toFloat() ?: 0f)
+            .putFloat(BAR, s.barKg.toFloat())
+            .putBoolean(ROUTES_IN_BACKUP, s.routesInBackup)
             .apply()
     }
 
@@ -84,10 +116,17 @@ class SettingsStore(context: Context) {
         get() = prefs.getInt(SEEN_LEVEL, 0)
         set(value) = prefs.edit().putInt(SEEN_LEVEL, value).apply()
 
-    /** The workout in progress, or null. */
-    var workout: Workout?
-        get() = prefs.getString(WORKOUT, null)?.let { Workout.decode(it) }
-        set(value) = prefs.edit().putString(WORKOUT, value?.encode()).apply()
+    /** The choices for the last new workout. */
+    var workoutSpec: WorkoutSpec?
+        get() = prefs.getString(WORKOUT_SPEC, null)?.let { runCatching { json.decodeFromString(WorkoutSpec.serializer(), it) }.getOrNull() }
+        set(value) = prefs.edit().putString(WORKOUT_SPEC, value?.let { json.encodeToString(WorkoutSpec.serializer(), it) }).apply()
+
+    // Before version 2.0, equipment and the running workout were settings. They are in the database now.
+    internal fun oldEquipment(): Set<String> = prefs.getStringSet(EQUIPMENT, null).orEmpty()
+    internal fun oldWorkout(): String? = prefs.getString(WORKOUT, null)
+    internal fun forgetOldTraining() = prefs.edit().remove(EQUIPMENT).remove(WORKOUT).apply()
+
+    private val json = Json { ignoreUnknownKeys = true }
 
     private companion object {
         const val NOTIFICATIONS_ON = "notifications_on"
@@ -102,6 +141,14 @@ class SettingsStore(context: Context) {
         const val AI_MODEL = "ai_model"
         const val EQUIPMENT = "equipment"
         const val WORKOUT = "workout"
+        const val WORKOUT_SPEC = "workout_spec"
+        const val UNITS = "units"
+        const val SHOW_CALORIES = "show_calories"
+        const val SPOKEN_CUES = "spoken_cues"
+        const val SIMPLE_WORKOUTS = "simple_workouts"
+        const val WEIGHT_STEP = "weight_step"
+        const val BAR = "bar_kg"
+        const val ROUTES_IN_BACKUP = "routes_in_backup"
         const val SEEN_LEVEL = "int_seen_level"
     }
 }

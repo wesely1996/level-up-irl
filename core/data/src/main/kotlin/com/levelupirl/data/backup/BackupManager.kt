@@ -19,6 +19,15 @@ import com.levelupirl.data.db.InventoryEntity
 import com.levelupirl.data.db.AchievementEntity
 import com.levelupirl.data.db.LessonEntity
 import com.levelupirl.data.db.LessonProgressEntity
+import com.levelupirl.data.db.BodyWeightEntity
+import com.levelupirl.data.db.EquipmentEntity
+import com.levelupirl.data.db.HomeThingEntity
+import com.levelupirl.data.db.OwnExerciseEntity
+import com.levelupirl.data.db.ProgramEntity
+import com.levelupirl.data.db.RoutePointEntity
+import com.levelupirl.data.db.RoutineEntity
+import com.levelupirl.data.db.WorkoutEntity
+import com.levelupirl.data.db.WorkoutSetEntity
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -45,10 +54,21 @@ data class BackupFile(
     /** Only AI-generated and pinned lessons; library lessons can be downloaded again. */
     val lessons: List<LessonEntity> = emptyList(),
     val lessonProgress: List<LessonProgressEntity> = emptyList(),
+    val bodyWeights: List<BodyWeightEntity> = emptyList(),
+    /** Since format 7; null in older backups, where equipment was a setting. */
+    val equipment: List<EquipmentEntity>? = null,
+    val homeThings: List<HomeThingEntity> = emptyList(),
+    val workouts: List<WorkoutEntity> = emptyList(),
+    val workoutSets: List<WorkoutSetEntity> = emptyList(),
+    val routines: List<RoutineEntity> = emptyList(),
+    val ownExercises: List<OwnExerciseEntity> = emptyList(),
+    val programs: List<ProgramEntity> = emptyList(),
+    /** Only when the player wants routes in backups: they show where the player lives. */
+    val routes: List<RoutePointEntity> = emptyList(),
 ) {
     companion object {
         const val FORMAT = "level-up-irl-backup"
-        const val FORMAT_VERSION = 6
+        const val FORMAT_VERSION = 7
     }
 }
 
@@ -59,7 +79,7 @@ data class BackupFile(
 class BackupManager(private val db: LevelUpDatabase, private val onRestored: (ProfileEntity) -> Unit = {}) {
     private val json = Json { prettyPrint = true; ignoreUnknownKeys = true; encodeDefaults = true }
 
-    suspend fun export(nowMillis: Long): String = db.withTransaction {
+    suspend fun export(nowMillis: Long, withRoutes: Boolean = false): String = db.withTransaction {
         val file = BackupFile(
             exportedAt = nowMillis,
             profile = db.profileDao().all(),
@@ -79,6 +99,15 @@ class BackupManager(private val db: LevelUpDatabase, private val onRestored: (Pr
             achievements = db.cosmeticDao().achievements(),
             lessons = db.lessonDao().all().filter { it.source == LessonEntity.SOURCE_AI || it.pinned },
             lessonProgress = db.lessonDao().allProgress(),
+            bodyWeights = db.workoutDao().allWeights(),
+            equipment = db.workoutDao().equipment(),
+            homeThings = db.homeDao().all(),
+            workouts = db.workoutDao().all(),
+            workoutSets = db.workoutDao().allSets(),
+            routines = db.workoutDao().allRoutines(),
+            ownExercises = db.workoutDao().allOwnExercises(),
+            programs = db.workoutDao().allPrograms(),
+            routes = if (withRoutes) db.workoutDao().allPoints() else emptyList(),
         )
         json.encodeToString(BackupFile.serializer(), file)
     }
@@ -119,7 +148,27 @@ class BackupManager(private val db: LevelUpDatabase, private val onRestored: (Pr
             db.lessonDao().upsertAll(file.lessons)
             db.lessonDao().clearProgress()
             db.lessonDao().upsertProgress(file.lessonProgress)
+            restoreWorkouts(file)
+            db.homeDao().clear()
+            db.homeDao().insertAll(file.homeThings)
             onRestored(file.profile.single())
         }
+    }
+
+    private suspend fun restoreWorkouts(file: BackupFile) {
+        val dao = db.workoutDao()
+        dao.clearWorkouts(); dao.clearSets(); dao.clearRoutines(); dao.clearOwnExercises(); dao.clearPrograms()
+        dao.clearRoutes(); dao.clearWeights(); dao.clearSession()
+        dao.upsertWeights(file.bodyWeights)
+        file.equipment?.let { rows ->
+            dao.equipment().map { it.place }.distinct().forEach { dao.clearEquipment(it) }
+            dao.upsertEquipment(rows)
+        }
+        dao.insertAll(file.workouts)
+        dao.insertSets(file.workoutSets)
+        dao.insertRoutines(file.routines)
+        dao.upsertOwnExercises(file.ownExercises)
+        dao.insertPrograms(file.programs)
+        dao.upsertPoints(file.routes)
     }
 }

@@ -1,6 +1,7 @@
 package com.levelupirl.app.notify
 
 import android.Manifest
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -22,8 +23,17 @@ enum class NotificationKind(val channelId: String, val channelName: String, val 
 }
 
 object Notifier {
+    const val WORKOUT_CHANNEL = "workout"
+
     fun createChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(
+            // Silent: the workout has its own sounds.
+            NotificationChannel(WORKOUT_CHANNEL, "Running workout", NotificationManager.IMPORTANCE_LOW).apply {
+                description = "Shows the timer while you train"
+                setShowBadge(false)
+            },
+        )
         NotificationKind.entries.forEach {
             manager.createNotificationChannel(NotificationChannel(it.channelId, it.channelName, NotificationManager.IMPORTANCE_DEFAULT))
         }
@@ -32,6 +42,16 @@ object Notifier {
     fun canPost(context: Context): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+    /** Replaces a notification that is already shown. */
+    fun update(context: Context, id: Int, notification: Notification) {
+        if (!canPost(context)) return
+        try {
+            NotificationManagerCompat.from(context).notify(id, notification)
+        } catch (_: SecurityException) {
+            // Permission revoked between the check and the post.
+        }
+    }
 
     fun post(context: Context, kind: NotificationKind, title: String, text: String) {
         if (!canPost(context)) return
@@ -48,10 +68,6 @@ object Notifier {
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()
-        try {
-            NotificationManagerCompat.from(context).notify(kind.id, notification)
-        } catch (_: SecurityException) {
-            // Permission revoked between the check and the post.
-        }
+        update(context, kind.id, notification)
     }
 }

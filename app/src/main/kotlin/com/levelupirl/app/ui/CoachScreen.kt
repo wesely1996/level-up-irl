@@ -54,6 +54,7 @@ import com.levelupirl.domain.stats.StatCategory
 import com.levelupirl.domain.stats.SubStat
 import com.levelupirl.domain.stats.subStatOrNull
 import com.levelupirl.domain.willpower.Willpower
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 @Composable
@@ -199,7 +200,9 @@ fun CoachScreen(
             working = "The owl is writing your lesson…"
             container.appScope.launch {
                 try {
-                    val prompt = LessonPrompts.lessonRequest(sub, p.subStats[sub] ?: 100.0, Willpower.intensity(repo.willpower()), wish, settings.equipment)
+                    container.workouts.prepare()
+                    val equipment = container.workouts.equipment.first().values.flatten().toSet()
+                    val prompt = LessonPrompts.lessonRequest(sub, p.subStats[sub] ?: 100.0, Willpower.intensity(repo.willpower()), wish, equipment, container.home.things.first().forLessons(sub.parent))
                     val markdown = LlmClients.create(provider, key, settings.aiModel).complete(LessonPrompts.system, prompt)
                     val lesson = container.lessons.saveGenerated(sub.name, markdown)
                     working = null
@@ -254,9 +257,9 @@ private fun AskLessonDialog(initial: SubStat, onDismiss: () -> Unit, onAsk: (Sub
         PixelChoiceRow(Stat.entries, stat, { it.abbreviation }, { stat = it; sub = it.subStats.first() })
         PixelChoiceRow(stat.subStats, sub, { it.displayName }, { sub = it })
         PixelTextField(wish, { wish = it.take(200) }, "Anything specific? (optional)")
-        val equipment = if (stat.category == StatCategory.PHYSICAL) ", your equipment" else ""
+        val things = if (stat.category == StatCategory.PHYSICAL) "your equipment" else "what you have at home for it"
         InkText(
-            "Your AI provider gets only the skill, your score for it$equipment, this note and whether the practice should be easy or challenging.",
+            "Your AI provider gets only the skill, your score for it, $things, this note and whether the practice should be easy or challenging.",
             faded = true,
         )
         PixelButton("Write my lesson", onClick = { onAsk(sub, wish) }, modifier = Modifier.fillMaxWidth())
