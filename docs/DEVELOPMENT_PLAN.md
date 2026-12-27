@@ -292,7 +292,7 @@ Each phase ended with a releasable APK built by CI on merge to `main`. Unticked 
 | 1.3.1 | 2026-12-24 | Restore a backup on the first screen, clearer notes about scores and privacy, Play update fix |
 | 1.4.0 | 2026-12-24 | Minimum age 13, report button for AI lessons (hidden until the form is set up) |
 | 2.0.0 | 2026-12-27 | The workout app: [`WORKOUT_PLAN.md`](WORKOUT_PLAN.md). Home equipment and ideas for what to do with it |
-| 2.1.0 | planned | Body map: see the trained muscles, and tap the body to choose muscles. Report button for AI lessons, now that its form exists |
+| 2.1.0 | 2026-12-27 | Body map: see the trained muscles, and tap the body to choose muscles. Report button for AI lessons, now that its form exists |
 
 ### Phase 0: Foundations (week 1–2)
 - [x] Development plan (this doc)
