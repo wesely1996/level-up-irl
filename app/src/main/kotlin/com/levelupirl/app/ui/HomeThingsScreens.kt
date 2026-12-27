@@ -43,6 +43,7 @@ import com.levelupirl.designsystem.PixelTextField
 import com.levelupirl.designsystem.TitleBanner
 import com.levelupirl.domain.activity.ActivityCatalog
 import com.levelupirl.domain.home.HomeSection
+import com.levelupirl.domain.home.HomeThing
 import com.levelupirl.domain.home.HomeThings
 import com.levelupirl.domain.home.Idea
 import com.levelupirl.domain.home.OwnThing
@@ -186,6 +187,9 @@ fun IdeasScreen(start: HomeSection?, onOpen: (String) -> Unit, onBack: () -> Uni
     }
 }
 
+/** Yarn and scissors would be wrong for repairs and photos. */
+private val Idea.icon: String get() = if (activityId == "crafts" && (section != HomeSection.ARTS || needs.any { HomeThing.CARVING_KNIFE in it })) HomeSection.TOOLS.icon else Icons.forActivity(activityId)
+
 private const val PICKS = 5
 private const val ALMOST = 6
 
@@ -195,7 +199,7 @@ private fun IdeaLine(idea: Idea, detail: String, onOpen: (String) -> Unit) {
         Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Open ${idea.title}") { onOpen(idea.id) }.padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PixelIcon(Icons.forActivity(idea.activityId), Modifier.size(42.dp).padding(end = 8.dp))
+        PixelIcon(idea.icon, Modifier.size(42.dp).padding(end = 8.dp))
         Column(Modifier.weight(1f)) {
             Text(idea.title, style = MaterialTheme.typography.bodyLarge, color = LevelUpColors.Ink)
             InkText(detail, faded = true)
@@ -234,7 +238,7 @@ fun IdeaScreen(id: String, onBack: () -> Unit) {
         TitleBanner(idea.title, Modifier.fillMaxWidth())
         PixelPanel(Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                PixelIcon(Icons.forActivity(idea.activityId), Modifier.size(56.dp).padding(end = 10.dp))
+                PixelIcon(idea.icon, Modifier.size(56.dp).padding(end = 10.dp))
                 Column {
                     InkText("About ${idea.minutes} minutes")
                     val uses = idea.uses(home.things)
