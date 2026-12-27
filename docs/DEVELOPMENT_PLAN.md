@@ -291,7 +291,7 @@ Each phase ended with a releasable APK built by CI on merge to `main`. Unticked 
 | 1.3.0 | 2026-12-22 | 41 lessons, equipment room, training room |
 | 1.3.1 | 2026-12-24 | Restore a backup on the first screen, clearer notes about scores and privacy, Play update fix |
 | 1.4.0 | 2026-12-24 | Minimum age 13, report button for AI lessons (hidden until the form is set up) |
-| 2.0.0 | planned | The workout app: [`WORKOUT_PLAN.md`](WORKOUT_PLAN.md). Home equipment and ideas for what to do with it |
+| 2.0.0 | 2026-12-27 | The workout app: [`WORKOUT_PLAN.md`](WORKOUT_PLAN.md). Home equipment and ideas for what to do with it |
 
 ### Phase 0: Foundations (week 1–2)
 - [x] Development plan (this doc)
