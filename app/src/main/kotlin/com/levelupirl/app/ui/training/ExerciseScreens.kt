@@ -50,6 +50,7 @@ import com.levelupirl.domain.training.Record
 import com.levelupirl.domain.training.RecordKind
 import com.levelupirl.domain.training.Records
 import com.levelupirl.domain.training.Units
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -127,10 +128,10 @@ fun ExerciseScreen(id: String, onOpen: (String) -> Unit, onEdit: (String) -> Uni
     val book = rememberBook()
     val settings = rememberSettings()
     val exercise = book.find(id) ?: return
-    val loaded by remember(id) { container.workouts.setsOf(id) }.collectAsStateWithLifecycle(null)
+    val loaded by remember(id) { container.workouts.run { combine(setsOf(id), body, ::Pair) } }.collectAsStateWithLifecycle(null)
     var deleting by rememberSaveable { mutableStateOf(false) }
     val scope = rememberMainScope()
-    val history = loaded ?: return
+    val (history, body) = loaded ?: return
 
     ScreenColumn {
         TitleBanner(exercise.name, Modifier.fillMaxWidth())
@@ -167,7 +168,7 @@ fun ExerciseScreen(id: String, onOpen: (String) -> Unit, onEdit: (String) -> Uni
                 harder.forEach { ExerciseLine(it, "Harder variant") { onOpen(it.id) } }
             }
         }
-        MyProgress(exercise, history, settings)
+        MyProgress(exercise, history, body?.adult == true, settings)
         if (exercise.own) {
             ButtonRow {
                 PixelButton("Change", onClick = { onEdit(exercise.id) }, modifier = Modifier.weight(1f))
@@ -187,16 +188,14 @@ fun ExerciseScreen(id: String, onOpen: (String) -> Unit, onEdit: (String) -> Uni
 
 /** Personal bests, a chart and the last workouts with this exercise. */
 @Composable
-private fun MyProgress(exercise: Exercise, history: List<DatedSet>, settings: Settings) {
+private fun MyProgress(exercise: Exercise, history: List<DatedSet>, adult: Boolean, settings: Settings) {
     if (history.isEmpty()) return
-    val container = LocalContext.current.container
-    val body by remember { container.workouts.body }.collectAsStateWithLifecycle(null)
     val sets = history.map { it.set.let { s -> DoneSet(s.exerciseId, s.item, s.reps, s.seconds, s.weightKg, s.meters, s.warmUp) } to it.day }
     val real = sets.filter { !it.first.warmUp }
     PixelPanel(Modifier.fillMaxWidth()) {
         SectionTitle("Your records", icon = "target")
         Records.best(exercise.id, real.map { it.first }).forEach { InkText("${it.kind.label}: ${recordValue(it, exercise, settings.units)}", modifier = Modifier.padding(top = 4.dp)) }
-        if (body?.adult == true) {
+        if (adult) {
             real.mapNotNull { (s, _) -> s.weightKg?.let { kg -> s.reps?.let { Progression.oneRepMax(kg, it) } } }.maxOrNull()?.let {
                 InkText("Estimated most for one repetition: ${settings.units.weight(it)}", modifier = Modifier.padding(top = 4.dp))
                 InkText("Worked out from your sets. Don't test it without a spotter.", faded = true)

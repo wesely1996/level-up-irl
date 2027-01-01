@@ -449,7 +449,9 @@ class TrainingScreensTest : ScreenTest() {
         setClock()
         runBlocking { app.container.repository.logActivity("sports", 90, Sport.BADMINTON, Intensity.HARD) }
         var opened: Long? = null
-        val bench = push.items.first().exerciseId
+        // The workout is random. Only exercises with weights and few repetitions have an estimate.
+        val book = runBlocking { workouts.book() }
+        val bench = push.items.first { book.find(it.exerciseId)!!.hasWeight && it.amount <= 10 }.exerciseId
         val page = mutableStateOf(0)
         show {
             when (page.value) {
