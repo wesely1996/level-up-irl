@@ -6,6 +6,7 @@ import com.levelupirl.domain.activity.ActivityCatalog
 import com.levelupirl.domain.avatar.AvatarConfig
 import com.levelupirl.domain.cosmetics.CosmeticCatalog
 import com.levelupirl.domain.cosmetics.CosmeticSlot
+import com.levelupirl.domain.stats.Sex
 import com.levelupirl.domain.stats.Stat
 import com.levelupirl.domain.training.Equipment
 import com.levelupirl.domain.training.Muscle
@@ -85,11 +86,11 @@ class ArtAssetsTest {
         }
     }
 
-    private fun regions(side: String) = image("body/${side}_muscles.png").let { img -> IntArray(img.width * img.height) { img.getRGB(it % img.width, it / img.width) shr 16 and 0xFF } }
+    private fun regions(name: String) = image("body/${name}_muscles.png").let { img -> IntArray(img.width * img.height) { img.getRGB(it % img.width, it / img.width) shr 16 and 0xFF } }
 
-    @Test fun theBodyMapShowsEveryMuscle() {
+    @Test fun theBodyMapShowsEveryMuscle() = Sex.entries.map { it.name.lowercase() }.forEach { sex ->
         assertEquals(Muscle.entries.toSet(), BodyMapArt.muscles.toSet())
-        val shown = listOf("front", "back").flatMap { side ->
+        val shown = listOf("${sex}_front", "${sex}_back").flatMap { side ->
             val figure = image("body/$side.png"); val numbers = regions(side)
             assertEquals(BodyMapArt.WIDTH, figure.width); assertEquals(BodyMapArt.HEIGHT, figure.height)
             assertEquals(figure.width * figure.height, numbers.size)
@@ -100,11 +101,11 @@ class ArtAssetsTest {
             // Big enough to see and to tap.
             numbers.filter { it != 0 }.groupingBy { it }.eachCount().onEach { (n, size) -> assertTrue("$side ${BodyMapArt.muscles[n - 1]} $size", size > 100) }.keys
         }
-        assertEquals((1..BodyMapArt.muscles.size).toSet(), shown.toSet())
+        assertEquals(sex, (1..BodyMapArt.muscles.size).toSet(), shown.toSet())
     }
 
     @Test fun tapsFindTheMuscleOrTheClosestOne() {
-        val front = regions("front"); val back = regions("back")
+        val front = regions("male_front"); val back = regions("male_back")
         fun at(side: IntArray, x: Int, y: Int, reach: Int = 7) = BodyMapArt.muscleAt(side, x, y, reach)
         assertEquals(Muscle.CHEST, at(front, 43, 55)); assertEquals(Muscle.CHEST, at(front, 65, 55))
         assertEquals(Muscle.ABS, at(front, 46, 90)); assertEquals(Muscle.BICEPS, at(front, 26, 70)); assertEquals(Muscle.FRONT_THIGHS, at(front, 38, 140))
@@ -112,6 +113,10 @@ class ArtAssetsTest {
         assertEquals(Muscle.BACK_THIGHS, at(back, 42, 140)); assertEquals(Muscle.UPPER_BACK, at(back, 47, 50)); assertEquals(Muscle.TRICEPS, at(back, 28, 65))
         assertEquals("next to the thigh", Muscle.FRONT_THIGHS, at(front, 26, 140))
         assertEquals("head", null, at(front, 54, 15)); assertEquals("corner", null, at(front, 0, 222)); assertEquals("outside", null, at(front, -20, 300))
+        val herFront = regions("female_front"); val herBack = regions("female_back")
+        assertEquals("under the sports top", Muscle.CHEST, at(herFront, 54, 65)); assertEquals(Muscle.ABS, at(herFront, 46, 90)); assertEquals(Muscle.BICEPS, at(herFront, 26, 70))
+        assertEquals("under the sports top", Muscle.UPPER_BACK, at(herBack, 53, 55)); assertEquals("under the sports top", Muscle.LATS, at(herBack, 38, 68))
+        assertEquals(Muscle.LOWER_BACK, at(herBack, 53, 88)); assertEquals(Muscle.GLUTES, at(herBack, 42, 110)); assertEquals(Muscle.BACK_THIGHS, at(herBack, 38, 140))
     }
 
     @Test fun textColorsAreReadableOnParchment() {

@@ -8,6 +8,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -29,12 +30,14 @@ import com.levelupirl.app.ui.training.openPlayer
 import com.levelupirl.app.ui.training.openSummary
 import com.levelupirl.app.ui.training.trainingRoutes
 import com.levelupirl.domain.goals.GoalPeriod
+import com.levelupirl.domain.stats.Sex
 import com.levelupirl.app.ui.MainScreen
 import com.levelupirl.app.ui.OnboardingScreen
 import com.levelupirl.app.ui.SettingsScreen
 import com.levelupirl.app.ui.assessment.AssessmentScreen
 import com.levelupirl.app.ui.assessment.TestScreen
 import com.levelupirl.designsystem.LevelUpTheme
+import com.levelupirl.designsystem.LocalBodySex
 import com.levelupirl.designsystem.woodPlanks
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filter
@@ -67,13 +70,13 @@ class MainActivity : ComponentActivity() {
         setContent {
             LevelUpTheme {
                 Box(Modifier.fillMaxSize().woodPlanks().safeDrawingPadding()) {
-                    // null = still loading, false = no character yet, true = ready.
-                    val hasProfile by remember { repository.hasProfile.map<_, Boolean?> { it != null } }.collectAsStateWithLifecycle(null)
+                    val character by remember { repository.hasProfile.map { Character(it?.let { p -> Sex.valueOf(p.sex) }) } }.collectAsStateWithLifecycle(null)
                     val goalGate by remember { repository.periodNeedingGoal().map { GoalGate(it) } }.collectAsStateWithLifecycle(null)
-                    when (hasProfile) {
-                        null -> Unit
-                        false -> OnboardingScreen()
-                        true -> {
+                    val sex = character?.sex
+                    when {
+                        character == null -> Unit
+                        sex == null -> OnboardingScreen()
+                        else -> CompositionLocalProvider(LocalBodySex provides sex) {
                             val nav = rememberNavController()
                             LaunchedEffect(nav) {
                                 workoutAsked.filter { it }.collect {
@@ -136,6 +139,9 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    /** The character, once that is known. Without a sex there is none yet. */
+    private data class Character(val sex: Sex?)
 
     /** Which goal still has to be picked, once that is known. */
     private class GoalGate(val needed: GoalPeriod?)

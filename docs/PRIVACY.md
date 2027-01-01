@@ -1,6 +1,6 @@
 # Privacy Policy: Level Up IRL
 
-_Last updated: 2026-12-27_
+_Last updated: 2027-01-01_
 
 Level Up IRL is built to be private by design. **The app never sends the developer anything on its own.** There are no accounts, no ads,
 no analytics and no tracking. Only one optional feature sends anything about you: lessons written by an AI provider that you
@@ -8,7 +8,7 @@ set up yourself. The developer gets something only if you choose to report such 
 
 ## What stays on your phone
 Everything you enter: your character, birth year and sex (used only to compare your
-fitness tests with people like you, to check the minimum age and to estimate calories), weight and height if you enter them, habits, activities,
+fitness tests with people like you, to check the minimum age, to estimate calories and to show the body map that fits you), weight and height if you enter them, habits, activities,
 workouts, recorded routes, equipment and things you have at home, test results, goals, rewards and lessons. It is stored only in the app's private storage on your device.
 
 - **Android backup:** if you use Android's own device backup, the game database is

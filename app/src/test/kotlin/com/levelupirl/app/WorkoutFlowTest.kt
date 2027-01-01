@@ -6,15 +6,19 @@ import android.os.Looper
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeTimeoutException
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.levelupirl.app.training.WorkoutService
 import com.levelupirl.data.db.AwardEntity
+import com.levelupirl.designsystem.BodyMapArt
 import com.levelupirl.domain.avatar.AvatarConfig
 import com.levelupirl.domain.goals.GoalMetric
 import com.levelupirl.domain.goals.GoalPeriod
@@ -101,6 +105,26 @@ class WorkoutFlowTest {
             tap("Back")
             waitFor("ACTIVITY LOG")
             assertEquals(1, runBlocking { app.container.repository.todaysAwards().first() }.count { it.source == AwardEntity.SOURCE_ACTIVITY })
+        }
+    }
+
+    @Test fun theBodyMapFitsTheCharacter() {
+        runBlocking { app.container.repository.createProfile("Robin", 1990, Sex.FEMALE, AvatarConfig(), 170.0, 65.0) }
+        ActivityScenario.launch(MainActivity::class.java).use {
+            tap("Log", scroll = false)
+            tap("Training hall: workouts & programs")
+            tap("Strength")
+            waitFor("exercises")
+            tap("Single muscles")
+            tap("Glutes")
+            fun chosen(name: String) = compose.onNodeWithText(name).fetchSemanticsNode().config[SemanticsProperties.Selected]
+            assertTrue(chosen("Chest"))
+            // Here the sports top covers the chest. On the male figure it would be the abs.
+            compose.onNodeWithContentDescription("Body map, front", substring = true).performScrollTo().performTouchInput {
+                click(percentOffset(49.5f / BodyMapArt.WIDTH, 68.5f / BodyMapArt.HEIGHT))
+            }
+            compose.waitForIdle()
+            assertEquals(listOf(false, false, true), listOf("Chest", "Abs", "Glutes").map(::chosen))
         }
     }
 
