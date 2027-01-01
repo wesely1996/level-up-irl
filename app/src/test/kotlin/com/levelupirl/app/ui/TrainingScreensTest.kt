@@ -2,6 +2,7 @@ package com.levelupirl.app.ui
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +41,7 @@ import com.levelupirl.app.ui.training.TrainingHall
 import com.levelupirl.app.ui.training.TrainingLinks
 import com.levelupirl.data.db.WorkoutEntity
 import com.levelupirl.designsystem.BodyMapArt
+import com.levelupirl.designsystem.LocalBodySex
 import com.levelupirl.designsystem.PixelPanel
 import com.levelupirl.domain.avatar.AvatarConfig
 import com.levelupirl.domain.stats.Sex
@@ -204,6 +206,31 @@ class TrainingScreensTest : ScreenTest() {
         waitFor { chosen() == before + Muscle.GLUTES }
         tapBody("front", 54, 15) // the head isn't a muscle
         assertEquals(before + Muscle.GLUTES, chosen())
+    }
+
+    @Test fun femaleBodyMap() {
+        seed()
+        val press = runBlocking { workouts.build(gym) }.items.first().exerciseId
+        val page = mutableStateOf(0)
+        show {
+            CompositionLocalProvider(LocalBodySex provides Sex.FEMALE) {
+                if (page.value == 0) NewWorkoutScreen(TrainingType.STRENGTH, onShow = {}, onOpenEquipment = {}, onBack = {})
+                else ExerciseScreen(if (page.value == 1) press else "pull_up", {}, {}, {})
+            }
+        }
+        waitForText("exercises · ")
+        tap(Target.MUSCLES.label)
+        tap("Glutes")
+        tap("Lats")
+        compose.onNodeWithContentDescription("Body map, front", substring = true).performScrollTo()
+        compose.waitForIdle()
+        snapshot("26-new-workout-body-2")
+        page.value = 1
+        waitForText("How to")
+        snapshot("38-exercise-3")
+        page.value = 2
+        waitForText("PULL-UP")
+        snapshot("38-exercise-4")
     }
 
     @Test fun previewAndStart() {

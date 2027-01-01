@@ -157,7 +157,7 @@ a candle; **Level 25** a two-storey library tower with a spiral staircase.
 
 ## 16. Body map for workouts
 
-**Done in version 2.1.0** (`tools/art/body_map.py`). A second figure needs the same pose, size and colors.
+**Done:** male figure in version 2.1.0, female figure in 2.2.0 (`tools/art/body_map.py`).
 
 Two pictures with the same figure, same size and same pose. Each muscle has its own flat color, so the app can light
 it up alone. No style block needed, because the colors here are only a code.
@@ -177,6 +177,16 @@ it up alone. No style block needed, because the colors here are only a code.
 > shorts, with the glutes marked on the shorts. Flat, clearly separated colors with a thin dark outline: upper back red,
 > shoulders blue, triceps green, forearms yellow, lats orange, lower back purple, glutes cyan, back thighs pink, calves
 > brown. Left and right are mirrored. Chunky pixels, no gradients, no shading, no text, no labels.
+
+**Female figure:** attach the two pictures above, so that pose, size and colors stay the same.
+
+> Redraw the attached front-view mannequin as a female version. Keep the same pixel-art style, pose, image size, figure height, position and
+> colors. Faceless, smooth head without hair, light-grey body, natural average athletic female build: narrower shoulders, slimmer waist, wider hips.
+> Plain dark-grey sports top and very short plain dark-grey shorts that leave the belly and thighs visible. Neutral anatomy chart. Same muscle colors
+> as in the front picture, plain white background, no gradients, no shading, no text, no labels.
+
+> The same female mannequin in the same size, pose and position, seen from behind. Same sports top and shorts. Muscles covered by clothes are marked on
+> top of the clothes. Same muscle colors as in the back picture, with the shoulder blades red like the upper back.
 
 **Size:** 1024×1536 each. Slightly wrong colors are fine as long as neighboring muscles differ.
 

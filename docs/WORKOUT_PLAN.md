@@ -116,7 +116,8 @@ complete and that every possible choice gives a workout.
 **Body map** ([`BodyMap.kt`](../core/designsystem/src/main/kotlin/com/levelupirl/designsystem/BodyMap.kt)): a grey figure from the front and the back
 with the main muscles in gold and helping muscles in pale gold, the same colors as the muscle names next to it. It is on the exercise page, in the summary
 and in the statistics (gold: at least half as many sets as the most trained muscle). For a new workout and for own exercises, muscles are chosen
-by tapping the body or the names. A tap counts for the closest muscle within 10 dp. Two pictures with a color per muscle became the figure
+by tapping the body or the names. A tap counts for the closest muscle within 10 dp. There is a male and a female figure, and the app shows the one that
+fits the character. Where the sports top covers a muscle, the fabric takes its color. Two pictures with a color per muscle became each figure
 and a map of its pixels, see [`tools/art/README.md`](../tools/art/README.md).
 
 ## 6. Calories
@@ -323,7 +324,7 @@ migration from version 6. The backup format is 7 too, and older backups still lo
 - [x] Own workouts, own exercises, eight programs, history with calendar, statistics, workout goals and badges
 - [x] GPS distance, pace, splits, pause at traffic lights, route line, deleting routes
 - [x] Safety page and under-18 rules
-- [x] Body map (2.1.0)
+- [x] Body map (2.1.0), with a female figure (2.2.0)
 
 *Tests:* every possible choice gives a workout with different exercises, also without equipment, and doesn't last much longer than
 chosen; every exercise is complete; timers with a clock the tests move, including a closed app and forgotten workouts; recorded sample

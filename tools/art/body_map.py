@@ -1,8 +1,8 @@
-"""Turns the two body map references into a figure and a map of its muscles.
+"""Turns the two body map references of a figure into its pixel art and a map of its muscles.
 
-Usage: python3 body_map.py <front image> <back image> <assets folder>
+Usage: python3 body_map.py <front image> <back image> <assets folder> <male or female>
 
-Writes body/<side>.png (the figure in neutral greys, muscles included) and body/<side>_muscles.png, whose red
+Writes body/<figure>_<side>.png (the figure in neutral greys, muscles included) and body/<figure>_<side>_muscles.png, whose red
 channel says which muscle a pixel belongs to: the numbers of IDS, the same as in BodyMapArt.kt. The app colors
 the muscles it wants to show. Both references must show the same figure in the same place.
 """
@@ -18,7 +18,7 @@ MARGIN = 1
 IDS = {name: i + 1 for i, name in enumerate((
     'CHEST', 'SHOULDERS', 'BICEPS', 'TRICEPS', 'FOREARMS', 'ABS', 'SIDE_ABS', 'UPPER_BACK', 'LATS', 'LOWER_BACK',
     'GLUTES', 'FRONT_THIGHS', 'BACK_THIGHS', 'INNER_THIGHS', 'CALVES'))}
-OUTLINE, SHORTS = (46, 31, 22), (92, 74, 62)
+OUTLINE, CLOTHES = (46, 31, 22), (92, 74, 62)
 
 # Where each color of the references sits on the color wheel, in degrees.
 HUES = {'red': 0, 'brown': 20, 'orange': 27, 'yellow': 50, 'green': 128, 'cyan': 189, 'blue': 217, 'purple': 278, 'pink': 340}
@@ -38,8 +38,32 @@ def back(color, x, y):
             'pink': 'BACK_THIGHS', 'brown': 'CALVES'}[color]
 
 
+def female_back(color, x, y):
+    if color == 'purple': return 'SIDE_ABS'
+    if color == 'cyan':    # below the shorts, the color goes on at the inside of the thigh
+        return 'INNER_THIGHS' if y > .555 and abs(x - .5) < .13 else 'GLUTES'
+    return back(color, x, y)
+
+
+def female_front_rest(x, y, clothes):
+    """Muscles without a color of their own: under the sports top is the rest of the chest."""
+    return 'CHEST' if clothes and .2 < y < .315 else None
+
+
+def female_back_rest(x, y, clothes):
+    """Under the sports top, the upper back gets narrower towards the spine and the lats are next to it. The lower back was left grey."""
+    if clothes and y < .35: return 'LATS' if y > .285 and abs(x - .5) > (.327 - y) * 2 else 'UPPER_BACK'
+    return 'LOWER_BACK' if not clothes and .33 < y < .425 and abs(x - .5) < .11 else None
+
+
+def nothing(x, y, clothes): return None
+
+
+FIGURES = {'male': ((front, nothing), (back, nothing)), 'female': ((front, female_front_rest), (female_back, female_back_rest))}
+
+
 def color_of(rgb):
-    """The name of the reference color, or None for the grey body, the shorts and the outline."""
+    """The name of the reference color, or None for the grey body, the clothes and the outline."""
     r, g, b = (float(v) / 255 for v in rgb)
     h, s, v = colorsys.rgb_to_hsv(r, g, b)
     if s < .3 or v < .3: return None
@@ -57,7 +81,7 @@ def grid(img, box):
     return a[:h * CELL, :w * CELL].reshape(h, CELL, w, CELL, 3).swapaxes(1, 2).reshape(h, w, CELL * CELL, 3)
 
 
-def build(img, box, name_muscle):
+def build(img, box, name_muscle, name_rest):
     cells = grid(img, box)
     h, w = cells.shape[:2]
     lum = cells @ np.array([.299, .587, .114])
@@ -68,13 +92,17 @@ def build(img, box, name_muscle):
         for x in range(w):
             if outside[y, x]: continue
             c = cells[y, x]; names = [color_of(p) for p in c[::2]]
-            best = max(set(names), key=names.count)
+            best = max(sorted(set(names), key=lambda n: (n is None, n or '')), key=names.count)  # the same one on every run
             edge = any(outside[j, i] for j, i in around(y, x, h, w))
-            if best is None and edge or dark[y, x] > .5 and not shorts(c):
+            if best is None and edge or dark[y, x] > .5 and not cloth(c):
                 figure[y, x] = (*OUTLINE, 255); continue
             m = np.median(c, axis=0)
             if best is None:
-                figure[y, x] = (*(SHORTS if m.mean() < 90 else grey(m.mean() / 214)), 255); continue
+                clothes = m.mean() < 90
+                figure[y, x] = (*(CLOTHES if clothes else grey(m.mean() / 214)), 255)
+                rest = name_rest(x / w, y / h, clothes)
+                if rest: muscles[y, x] = IDS[rest]; painted[y, x] = '' if clothes else 'plain'
+                continue
             muscles[y, x] = IDS[name_muscle(best, x / w, y / h)]; painted[y, x] = best
             figure[y, x, 3] = 255; figure[y, x, :3] = np.clip(m, 0, 255)
     iron(figure)
@@ -83,7 +111,7 @@ def build(img, box, name_muscle):
     return figure, muscles
 
 
-def shorts(cell): return 40 < np.median(cell) < 75 and cell.std() < 14
+def cloth(cell): return 40 < np.median(cell) < 75 and cell.std() < 14
 
 
 def around(y, x, h, w): return [(j, i) for j, i in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)) if 0 <= j < h and 0 <= i < w]
@@ -105,11 +133,11 @@ def grey(light):
 
 
 def iron(figure):
-    """Dark dots in the shorts become shorts."""
-    is_shorts = (figure[..., :3] == SHORTS).all(2)
+    """Dark dots in the clothes become clothes."""
+    clothes = (figure[..., :3] == CLOTHES).all(2)
     for y, x in zip(*np.where((figure[..., :3] == OUTLINE).all(2))):
-        near = is_shorts[max(0, y - 2):y + 3, max(0, x - 2):x + 3]
-        if near.mean() > .5: figure[y, x, :3] = SHORTS
+        near = clothes[max(0, y - 2):y + 3, max(0, x - 2):x + 3]
+        if near.mean() > .5: figure[y, x, :3] = CLOTHES
 
 
 def tidy(muscles):
@@ -123,7 +151,7 @@ def tidy(muscles):
 def shade(figure, painted):
     """Keeps the light and shadow of each muscle, without its color."""
     lum = figure[..., :3] @ np.array([.299, .587, .114])
-    for color in HUES:
+    for color in (*HUES, 'plain'):
         at = painted == color
         if not at.any(): continue
         steps, count = np.unique((lum[at] / 6).round(), return_counts=True)
@@ -140,12 +168,12 @@ def main():
     pad = MARGIN * CELL
     box = [xs.min() - pad, ys.min() - pad, xs.max() + 1 + pad + CELL, ys.max() + 1 + pad + CELL]
     os.makedirs(f'{sys.argv[3]}/body', exist_ok=True)
-    for img, side, names in zip(images, ('front', 'back'), (front, back)):
-        figure, muscles = build(img, box, names)
-        Image.fromarray(figure).save(f'{sys.argv[3]}/body/{side}.png', optimize=True)
+    for img, side, names in zip(images, ('front', 'back'), FIGURES[sys.argv[4]]):
+        figure, muscles = build(img, box, *names)
+        Image.fromarray(figure).save(f'{sys.argv[3]}/body/{sys.argv[4]}_{side}.png', optimize=True)
         m = np.zeros((*muscles.shape, 3), np.uint8); m[..., 0] = muscles
-        Image.fromarray(m).save(f'{sys.argv[3]}/body/{side}_muscles.png', optimize=True)
-        print(side, muscles.shape, {n: int((muscles == i).sum()) for n, i in IDS.items() if (muscles == i).any()})
+        Image.fromarray(m).save(f'{sys.argv[3]}/body/{sys.argv[4]}_{side}_muscles.png', optimize=True)
+        print(sys.argv[4], side, muscles.shape, {n: int((muscles == i).sum()) for n, i in IDS.items() if (muscles == i).any()})
 
 
 main()
