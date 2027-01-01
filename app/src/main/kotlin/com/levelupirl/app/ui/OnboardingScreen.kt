@@ -93,7 +93,7 @@ fun OnboardingScreen() {
                 Text("Sex", style = MaterialTheme.typography.labelMedium, color = LevelUpColors.InkFaded)
                 PixelChoiceRow(Sex.entries, sex, { if (it == Sex.MALE) "Male" else "Female" }, { sex = it })
                 InkText(
-                    "Used only to compare your fitness tests with people like you, and to check your age. Of the date, only the year is saved. None of this leaves your phone.",
+                    "Used to compare your fitness tests with people like you, to check your age, to estimate calories and to show the body map that fits you. Of the date, only the year is saved. None of this leaves your phone.",
                     faded = true,
                 )
             }
